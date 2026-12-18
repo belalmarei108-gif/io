@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة المدير — طخطخة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0f0c;--p:#141a16;--l:#2a332d;--ink:#eef2ee;--dim:#9aa79e;--hot:#ff4d2e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Cairo,system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:18px}
+h1{font-size:36px;margin:0;font-weight:900}h2{margin:0 0 10px;font-size:20px}
+section{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:16px}
+input,select{font:inherit;color:inherit;background:#0d120f;border:1px solid var(--l);border-radius:8px;height:40px;padding:0 10px;width:100%}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
+button{font:inherit;font-weight:700;color:#fff;background:#1d2520;border:1px solid var(--l);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
+button.p{background:var(--hot);border-color:var(--hot)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+label{display:grid;gap:4px;font-size:14px;color:var(--dim)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px;border-bottom:1px solid var(--l);text-align:start;white-space:nowrap}
+td input{width:84px;height:36px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#msg{color:var(--dim)}
+.room{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--l)}
+</style>
+</head>
+<body>
+<main>
+  <h1>لوحة المدير</h1>
+  <section id="login">
+    <h2>الدخول</h2>
+    <div class="bar"><input id="key" type="password" placeholder="مفتاح المدير (ADMIN_KEY)" style="max-width:320px"><button class="p" id="go" type="button">دخول</button></div>
+    <p id="msg"></p>
+  </section>
+  <div id="panel" hidden style="display:grid;gap:18px">
+    <section><h2>إعدادات الجولة</h2><div class="grid" id="game"></div></section>
+    <section><h2>القنبلة</h2><div class="grid" id="grenade"></div></section>
+    <section><h2>الأسلحة</h2><div class="scroll"><table id="weapons"></table></div></section>
+    <div class="bar">
+      <button class="p" id="save" type="button">حفظ وتطبيق فوراً على كل اللاعبين</button>
+      <button id="reset" type="button">رجوع للإعدادات الأصلية</button>
+      <span id="saved"></span>
+    </div>
+    <section><h2>الغرف الشغالة</h2><div id="rooms"></div><button id="refresh" type="button">تحديث</button></section>
+  </div>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LABELS = { maxHp:'الصحة', matchMinutes:'مدة الجولة (دقائق)', killLimit:'عدد القتلات للفوز', respawnSec:'الرجوع بعد الموت (ث)', spawnProtectSec:'حماية بعد الرجوع (ث)',
+  radarRevealSec:'ظهور العدو عالرادار بعد ما يطخ (ث)', radarShowAll:'إظهار كل الأعداء عالرادار', maintenance:'وضع الصيانة (يمنع غرف جديدة)', maxVideoHeight:'أعلى دقة كاميرا',
+  regenDelaySec:'الصحة بترجع بعد (ث)', regenPerSec:'سرعة رجوع الصحة/ث', maxHitDamage:'أعلى ضرر للإصابة', headshotKills:'الراس بيقتل من أول طلقة', meleeMinSize:'قرب السكين (0-1)', perLife:'قنابل لكل حياة', fuseMs:'مهلة الانفجار (ms)', maxDamage:'أعلى ضرر' };
+const WCOLS = { name:'الاسم', enabled:'مفعّل', damage:'الضرر', headMult:'×راس', limbMult:'×أطراف', fireIntervalMs:'بين الطلقات ms', magazine:'المخزن', reloadMs:'التعبئة ms', auto:'أوتوماتيك', pellets:'خردق', rangeM:'المدى م', minFalloff:'أقل ضرر بالبعد', zoom:'التقريب', spread:'الانحراف', melee:'سلاح أبيض' };
+let key = sessionStorage.getItem('ak') || '', cfg = null;
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { 'content-type': 'application/json', 'x-admin-key': key } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+function field(group, k, v) {
+  const id = `${group}.${k}`;
+  return typeof v === 'boolean'
+    ? `<label>${esc(LABELS[k] || k)}<input type="checkbox" id="${id}" ${v ? 'checked' : ''}></label>`
+    : `<label>${esc(LABELS[k] || k)}<input type="number" step="any" id="${id}" value="${esc(v)}"></label>`;
+}
+function render(state) {
+  cfg = state.config;
+  $('game').innerHTML = Object.entries(cfg.game).map(([k, v]) => field('game', k, v)).join('');
+  $('grenade').innerHTML = Object.entries(cfg.grenade).map(([k, v]) => field('grenade', k, v)).join('');
+  const cols = Object.keys(Object.values(cfg.weapons)[0]);
+  $('weapons').innerHTML = `<tr><th>السلاح</th>${cols.map(c => `<th>${esc(WCOLS[c] || c)}</th>`).join('')}</tr>` +
+    Object.entries(cfg.weapons).map(([id, w]) => `<tr><td>${esc(id)}</td>${cols.map(c => `<td>${typeof w[c] === 'boolean'
+      ? `<input type="checkbox" id="w.${id}.${c}" ${w[c] ? 'checked' : ''}>`
+      : `<input ${typeof w[c] === 'number' ? 'type="number" step="any"' : ''} id="w.${id}.${c}" value="${esc(w[c])}">`}</td>`).join('')}</tr>`).join('');
+  $('rooms').innerHTML = state.rooms.length ? state.rooms.map(r => `<div class="room"><span><b>${esc(r.code)}</b> · ${esc(r.phase)} · ${r.players.map(p => esc(p.name) + ' (' + p.kills + ')').join('، ')}</span><button data-close="${esc(r.code)}" type="button">إغلاق</button></div>`).join('') : '<p>ما في غرف حالياً.</p>';
+}
+function collect() {
+  const out = structuredClone(cfg);
+  const read = (el, old) => typeof old === 'boolean' ? el.checked : typeof old === 'number' ? Number(el.value) : el.value;
+  for (const g of ['game', 'grenade']) for (const k of Object.keys(out[g])) out[g][k] = read($(`${g}.${k}`), out[g][k]);
+  for (const [id, w] of Object.entries(out.weapons)) for (const k of Object.keys(w)) w[k] = read($(`w.${id}.${k}`), w[k]);
+  return out;
+}
+async function load() {
+  try { render(await api('/api/admin/state')); $('login').hidden = true; $('panel').hidden = false; sessionStorage.setItem('ak', key); }
+  catch (e) { $('msg').textContent = 'ما زبط: ' + e.message; }
+}
+$('go').onclick = () => { key = $('key').value; load(); };
+$('key').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
+$('save').onclick = async () => { try { await api('/api/admin/config', { method: 'PUT', body: JSON.stringify(collect()) }); $('saved').textContent = 'انحفظ ✓ ' + new Date().toLocaleTimeString(); load(); } catch (e) { $('saved').textContent = 'خطأ: ' + e.message; } };
+$('reset').onclick = async () => { if (!$('reset').dataset.sure) { $('reset').dataset.sure = 1; $('reset').textContent = 'متأكد؟ اضغط كمان مرة'; return; } await api('/api/admin/reset', { method: 'POST' }); $('reset').textContent = 'رجوع للإعدادات الأصلية'; delete $('reset').dataset.sure; load(); };
+$('refresh').onclick = load;
+$('rooms').onclick = async e => { const c = e.target.dataset?.close; if (c) { await api('/api/admin/close-room', { method: 'POST', body: JSON.stringify({ code: c }) }); load(); } };
+if (key) load();
+}
+</script>
+</body>
+</html>

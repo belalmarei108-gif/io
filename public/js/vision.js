@@ -1,0 +1,172 @@
+// نظام التصويب: كشف الأشخاص بالكاميرا (MediaPipe Pose) مع قناع الجسم، وتحديد الراس/الجسم/الأطراف بدقة.
+import { toPoses, MODEL_URL, WASM_URL, POSE_OPTS } from './vision-core.js';
+
+const DET_W = 512;           // عرض الصورة اللي بتنفحص (أسرع بكثير من فحص الـ4K كاملة)
+
+let landmarker = null;         // وضع احتياطي على نفس المسار
+let worker = null, busy = false;
+let det, dctx, smp, sctx;
+let lastTs = -1;
+let boost = false;
+export function setBoost(on) { boost = !!on; }
+export const state = { poses: [], w: 0, h: 0, crop: 1, ms: 0, ready: false, mode: '' };
+
+async function fetchWithProgress(url, onProgress) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('model ' + res.status);
+  const total = Number(res.headers.get('content-length')) || 5_800_000;
+  const reader = res.body.getReader();
+  const chunks = []; let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); got += value.length;
+    onProgress?.(Math.min(0.95, got / total));
+  }
+  const out = new Uint8Array(got); let o = 0;
+  for (const c of chunks) { out.set(c, o); o += c.length; }
+  return out;
+}
+
+// الفحص بيصير بـWorker منفصل: الواجهة والطخ والصوت ما بيعلقوا أبداً حتى لو الجهاز بطيء.
+function startWorker(model) {
+  return new Promise((resolve, reject) => {
+    let w;
+    try { w = new Worker('/js/vision-worker.js', { type: 'module' }); } catch (e) { return reject(e); }
+    const to = setTimeout(() => { w.terminate(); reject(new Error('worker timeout')); }, 30000);
+    w.onmessage = e => {
+      const m = e.data;
+      if (m.type === 'ready') { clearTimeout(to); state.mode = 'worker-' + m.delegate; resolve(w); }
+      else if (m.type === 'error') { clearTimeout(to); w.terminate(); reject(new Error(m.message)); }
+      else if (m.type === 'result') {
+        busy = false;
+        state.poses = m.poses; state.w = m.w; state.h = m.h; state.crop = m.crop; state.vw = m.vw; state.vh = m.vh;
+        state.ms = state.ms * 0.85 + m.ms * 0.15;
+      }
+    };
+    w.onerror = e => { clearTimeout(to); reject(new Error(e.message || 'worker error')); };
+    w.postMessage({ type: 'init', model: model.buffer }, [model.buffer]);
+  });
+}
+
+export async function initVision(onProgress) {
+  if (state.ready) return;
+  const model = await fetchWithProgress(MODEL_URL, p => onProgress?.(p * 0.9));
+  det = document.createElement('canvas'); dctx = det.getContext('2d', { alpha: false });
+  smp = document.createElement('canvas'); smp.width = smp.height = 12; sctx = smp.getContext('2d', { willReadFrequently: true });
+  try {
+    if (typeof OffscreenCanvas === 'undefined') throw new Error('no offscreen');
+    worker = await startWorker(model.slice());
+  } catch (e) {
+    console.warn('worker unavailable, main-thread fallback:', e.message);
+    const { FilesetResolver, PoseLandmarker } = await import('/vendor/mediapipe/vision_bundle.mjs');
+    const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+    const opts = delegate => ({ baseOptions: { modelAssetBuffer: model, delegate }, ...POSE_OPTS });
+    try { landmarker = await PoseLandmarker.createFromOptions(fileset, opts('GPU')); state.mode = 'main-GPU'; }
+    catch { landmarker = await PoseLandmarker.createFromOptions(fileset, opts('CPU')); state.mode = 'main-CPU'; }
+  }
+  state.ready = true;
+  onProgress?.(1);
+}
+
+// فحص لقطة من الفيديو. crop = تقريب رقمي (القناص) فبنفحص بس النص المكبّر بدقة أعلى.
+export function detect(video, crop = 1) {
+  if (!state.ready || video.readyState < 2) return;
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw) return;
+  if (worker && busy) return;  // لسا اللقطة السابقة بالفحص: منتخطى (بدون تراكم)
+  const sw = vw / crop, sh = vh / crop, sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+  const w = DET_W, h = Math.round(DET_W * sh / sw);
+  if (det.width !== w || det.height !== h) { det.width = w; det.height = h; }
+  dctx.filter = boost ? 'brightness(1.7) contrast(1.1)' : 'none';
+  dctx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
+  let ts = performance.now(); if (ts <= lastTs) ts = lastTs + 1; lastTs = ts;
+  if (worker) {
+    busy = true;
+    createImageBitmap(det).then(bmp => worker.postMessage({ type: 'frame', bmp, ts, w, h, crop, vw, vh }, [bmp])).catch(() => { busy = false; });
+    return;
+  }
+  const t0 = performance.now();
+  const res = landmarker.detectForVideo(det, ts);
+  state.poses = toPoses(res, w, h); state.w = w; state.h = h; state.crop = crop; state.vw = vw; state.vh = vh;
+  state.ms = state.ms * 0.85 + (performance.now() - t0) * 0.15;
+}
+
+function inPoly(pt, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a.y > pt.y) !== (b.y > pt.y) && pt.x < (b.x - a.x) * (pt.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+// فحص نقطة (إحداثيات 0..1 بالصورة المفحوصة): مين انصاب ووين.
+export function hitAt(nx, ny) {
+  const { w, h, poses } = state;
+  if (!w) return null;
+  const pt = { x: nx * w, y: ny * h };
+  let best = null;
+  poses.forEach((p, i) => {
+    let mv = 0;
+    if (p.mask) {
+      const mx = Math.min(p.mw - 1, Math.max(0, Math.round(nx * p.mw))), my = Math.min(p.mh - 1, Math.max(0, Math.round(ny * p.mh)));
+      mv = p.mask[my * p.mw + mx];
+    }
+    const inHead = p.head && Math.hypot(pt.x - p.head.x, pt.y - p.head.y) <= p.head.r;
+    const inHeadCore = p.head && Math.hypot(pt.x - p.head.x, pt.y - p.head.y) <= p.head.r * 0.8;
+    // لازم القناع يأكد إنه في جسم حقيقي هون (إذا مخبّى ورا شي، القناع بيكون فاضي)
+    if (mv < 128 && !(inHeadCore && mv > 40)) return;
+    const zone = inHead ? 'head' : (p.torso && inPoly(pt, p.torso)) ? 'body' : 'limb';
+    const score = mv + p.size * 100;
+    if (!best || score > best.score) best = { pose: i, zone, score, size: p.size };
+  });
+  return best;
+}
+
+// لون التيشيرت: منقرأ وسط الجذع من الفيديو الأصلي.
+export function torsoColor(video, poseIdx) {
+  const p = state.poses[poseIdx];
+  if (!p || !p.torso || !state.vw) return null;
+  const t = p.torso;
+  const cx = (t[0].x + t[1].x + t[2].x + t[3].x) / 4 / state.w, cy = (t[0].y + t[1].y + t[2].y + t[3].y) / 4 / state.h;
+  const bw = Math.abs(t[0].x - t[1].x) / state.w * 0.45, bh = Math.abs((t[2].y + t[3].y) / 2 - (t[0].y + t[1].y) / 2) / state.h * 0.45;
+  // من إحداثيات المفحوص للفيديو الأصلي
+  const c = state.crop, vw = state.vw, vh = state.vh;
+  const vx = (0.5 + (cx - 0.5) / c) * vw, vy = (0.5 + (cy - 0.5) / c) * vh;
+  const sw = Math.max(4, bw / c * vw), sh = Math.max(4, bh / c * vh);
+  sctx.drawImage(video, vx - sw / 2, vy - sh / 2, sw, sh, 0, 0, 12, 12);
+  const d = sctx.getImageData(0, 0, 12, 12).data;
+  const R = [], G = [], B = [];
+  for (let i = 0; i < d.length; i += 4) { R.push(d[i]); G.push(d[i + 1]); B.push(d[i + 2]); }
+  const med = a => a.sort((x, y) => x - y)[a.length >> 1];
+  return [med(R), med(G), med(B)];
+}
+
+// متوسط لون مربع بنص الفيديو (لالتقاط لون التيشيرت)
+export function centerColor(video, frac = 0.3) {
+  if (!sctx) { smp = document.createElement('canvas'); smp.width = smp.height = 12; sctx = smp.getContext('2d', { willReadFrequently: true }); }
+  const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return null;
+  const s = Math.min(vw, vh) * frac;
+  sctx.drawImage(video, (vw - s) / 2, (vh - s) / 2, s, s, 0, 0, 12, 12);
+  const d = sctx.getImageData(0, 0, 12, 12).data;
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+  return [r / n, g / n, b / n].map(Math.round);
+}
+
+// مقارنة الألوان بفضاء Lab (أقرب لعين الإنسان) مع تخفيف أثر الإضاءة.
+function lab([r, g, b]) {
+  const f = c => { c /= 255; return c > 0.04045 ? ((c + 0.055) / 1.055) ** 2.4 : c / 12.92; };
+  const R = f(r), G = f(g), B = f(b);
+  let x = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047, y = R * 0.2126 + G * 0.7152 + B * 0.0722, z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
+  const k = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  x = k(x); y = k(y); z = k(z);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+export const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+export const rgbHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+export function colorDist(rgb, hex) {
+  const a = lab(rgb), b = lab(hexRgb(hex));
+  return Math.hypot((a[0] - b[0]) * 0.5, a[1] - b[1], a[2] - b[2]);
+}

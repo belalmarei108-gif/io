@@ -1,0 +1,3 @@
+{ "name": "طخطخة", "short_name": "طخطخة", "start_url": "/", "display": "fullscreen", "orientation": "any",
+  "background_color": "#0b0f0c", "theme_color": "#0b0f0c", "lang": "ar", "dir": "rtl",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }] }

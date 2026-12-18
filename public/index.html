@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0f0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>طخطخة — قتال بالكاميرا</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- ======= الشاشة الرئيسية ======= -->
+<section id="home" class="screen on">
+  <div class="hero">
+    <svg class="hero-ret" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="78" fill="none" stroke="currentColor" stroke-width="3"/>
+      <circle cx="100" cy="100" r="4" fill="currentColor"/>
+      <path d="M100 6v40M100 154v40M6 100h40M154 100h40" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    </svg>
+    <h1>طخطخة</h1>
+    <p class="tag">افتح الكاميرا، وجّه على خصمك، واطخ. قتال حقيقي بالشارع أو بالحديقة.</p>
+  </div>
+
+  <div class="panel">
+    <label class="fld">اسمك بالجولة
+      <input id="name" maxlength="16" autocomplete="nickname" placeholder="مثلاً: صقر">
+    </label>
+
+    <div class="fld">لون تيشيرتك <small>(هيك اللعبة بتعرف مين طخيت)</small>
+      <div class="swatches" id="swatches"></div>
+      <button class="btn ghost sm" id="pickShirt" type="button">التقط اللون من الكاميرا</button>
+    </div>
+
+    <div class="fld">لبسك بالكاميرا <small>(هيك بيشوفوك الباقيين)</small>
+      <div class="skins" id="skins"></div>
+    </div>
+
+    <div class="row2">
+      <button class="btn primary" id="create" type="button">إنشاء غرفة</button>
+      <button class="btn" id="practice" type="button">تدريب لحالي</button>
+    </div>
+    <div class="join">
+      <input id="code" maxlength="4" inputmode="latin" autocapitalize="characters" placeholder="رمز الغرفة" aria-label="رمز الغرفة">
+      <button class="btn" id="join" type="button">دخول</button>
+    </div>
+    <div class="links">
+      <button class="link" id="howBtn" type="button">طريقة اللعب</button>
+      <button class="link" id="setBtn" type="button">الإعدادات</button>
+    </div>
+  </div>
+  <p class="fine" id="status">جاري الاتصال بالسيرفر…</p>
+</section>
+
+<!-- ======= الردهة ======= -->
+<section id="lobby" class="screen">
+  <header class="lob-head">
+    <button class="btn ghost sm" id="leaveLobby" type="button">خروج</button>
+    <div class="code-box">
+      <span>رمز الغرفة</span>
+      <b id="roomCode" dir="ltr">----</b>
+    </div>
+    <button class="btn ghost sm" id="copyLink" type="button">نسخ الرابط</button>
+  </header>
+
+  <div class="modes" id="modes">
+    <button data-mode="ffa" type="button">كل واحد لحاله</button>
+    <button data-mode="teams" type="button">فريقين</button>
+  </div>
+
+  <label class="dur">اسمك <input id="lobbyName" maxlength="16"></label>
+  <label class="dur">عدد الجولات
+    <select id="rounds">
+      <option value="1">جولة وحدة</option>
+      <option value="3">3 جولات</option>
+      <option value="5">5 جولات</option>
+      <option value="7">7 جولات</option>
+      <option value="9">9 جولات</option>
+    </select>
+  </label>
+  <label class="dur">مدة كل جولة
+    <select id="duration">
+      <option value="5">5 دقايق</option>
+      <option value="10">10 دقايق</option>
+      <option value="15">15 دقيقة</option>
+      <option value="30">نص ساعة</option>
+      <option value="60">ساعة</option>
+      <option value="120">ساعتين</option>
+    </select>
+  </label>
+
+  <ul class="plist" id="plist"></ul>
+  <div id="voteBox" hidden>
+    <h3>اختار قائد فريقك</h3>
+    <div id="voteList"></div>
+    <p class="fine" id="voteHint"></p>
+  </div>
+
+  <div class="lob-foot">
+    <button class="btn" id="readyBtn" type="button">جاهز</button>
+    <button class="btn primary" id="startBtn" type="button">ابدأ الجولة</button>
+  </div>
+  <p class="fine" id="lobbyHint">شارك الرمز مع أصحابك. كل واحد يلبس لون مختلف.</p>
+  <p class="fine">الضرر: كل إصابة لحد 100 · الصحة 100</p>
+</section>
+
+<!-- ======= اللعب ======= -->
+<section id="game" class="screen">
+  <div id="stage">
+    <video id="cam" playsinline muted autoplay></video>
+  </div>
+  <canvas id="fx"></canvas>
+  <div id="scope" hidden><div class="scope-ret"></div></div>
+  <div id="vignette"></div>
+  <div id="flash"></div>
+
+  <!-- الرادار -->
+  <div id="radarBox"><canvas id="radar" width="300" height="300"></canvas><span id="gpsNote">GPS</span></div>
+
+  <!-- الأعلى -->
+  <div id="topbar">
+    <small id="timerLbl">باقي للجولة</small>
+    <div id="timer">10:00</div>
+    <div id="score"></div>
+  </div>
+  <ul id="feed"></ul>
+  <div id="ping" dir="ltr">-- ms</div>
+
+  <!-- المؤشر -->
+  <div id="xhair"><s></s><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="adsSight" hidden></div>
+  <div id="hitmark"></div>
+  <div id="lockTag"></div>
+  <div id="announce"></div>
+
+  <!-- السلاح -->
+  <div id="viewmodel"><svg id="gunSvg" viewBox="0 0 300 160"></svg><div id="muzzle"></div></div>
+
+  <!-- الأسفل -->
+  <div id="hpBox"><div id="hpBar"><i></i></div><span id="hpTxt">100</span></div>
+  <div id="reloadHint" hidden>فاضي! اضغط تعبئة</div>
+  <div id="ammoBox"><b id="ammo">12</b><span id="mag">/ 12</span><em id="wname">مسدس</em></div>
+  <div id="weapons"></div>
+
+  <div id="controls">
+    <button id="fire" class="ctl fire" type="button" aria-label="إطلاق"></button>
+    <button id="ads" class="ctl" type="button" aria-label="تقريب">تقريب</button>
+    <button id="reload" class="ctl" type="button" aria-label="تعبئة">تعبئة</button>
+    <button id="nade" class="ctl" type="button" aria-label="قنبلة"><span>قنبلة</span><small id="nadeN">2</small></button>
+  </div>
+  <div id="comms">
+    <button id="markBtn" class="ctl" type="button">تحديد</button>
+    <button id="talkTeam" class="radio" type="button" aria-label="لاسلكي الفريق: اضغط واحكي">
+      <svg viewBox="0 0 40 64" aria-hidden="true"><rect x="27" y="0" width="4" height="16" rx="2" fill="currentColor"/><rect x="6" y="14" width="28" height="48" rx="6" fill="currentColor"/><rect x="10" y="19" width="20" height="12" rx="2" fill="#0b0f0c" opacity=".55"/><g fill="#0b0f0c" opacity=".55"><circle cx="13" cy="40" r="2"/><circle cx="20" cy="40" r="2"/><circle cx="27" cy="40" r="2"/><circle cx="13" cy="47" r="2"/><circle cx="20" cy="47" r="2"/><circle cx="27" cy="47" r="2"/><circle cx="13" cy="54" r="2"/><circle cx="20" cy="54" r="2"/><circle cx="27" cy="54" r="2"/></g></svg>
+      <span id="talkTeamLbl">الفريق</span><small>اضغط واحكي</small>
+    </button>
+    <button id="talkLead" class="radio lead" type="button" hidden aria-label="لاسلكي القادة: اضغط واحكي مع قائد العدو">
+      <svg viewBox="0 0 40 64" aria-hidden="true"><rect x="27" y="0" width="4" height="16" rx="2" fill="currentColor"/><rect x="6" y="14" width="28" height="48" rx="6" fill="currentColor"/><rect x="10" y="19" width="20" height="12" rx="2" fill="#0b0f0c" opacity=".55"/></svg>
+      <span>القادة</span><small>احكي مع قائد العدو</small>
+    </button>
+  </div>
+  <div id="talking"></div>
+  <button id="menuBtn" class="ctl mini" type="button" aria-label="القائمة">☰</button>
+  <button id="lightBtn" class="ctl mini light" type="button" aria-label="فلاش" aria-pressed="false">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 2h10l-2 6H9z M9 9h6v4l-1 9h-4l-1-9z" fill="currentColor"/></svg>
+  </button>
+
+  <img id="specView" alt="" hidden>
+  <div id="dead" hidden>
+    <h2>انقتلت</h2>
+    <p id="deadBy"></p>
+    <p class="wait">وقّف واستنى لحد ما تبلش الجولة الجاية. ما بتقدر تطخ هلق.</p>
+    <div class="spec">
+      <span>تفرّج على:</span>
+      <div id="specList"></div>
+    </div>
+  </div>
+  <div id="nadeTimer" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/></svg><b>3</b></div>
+
+  <div id="pause" hidden>
+    <div class="panel">
+      <h2>القائمة</h2>
+      <div id="pauseBoard"></div>
+      <button class="btn" id="resume" type="button">رجوع للعب</button>
+      <button class="btn ghost" id="openSet2" type="button">الإعدادات</button>
+      <button class="btn ghost" id="stopMatch" type="button">إنهاء الجولة (للمضيف)</button>
+      <button class="btn danger" id="quit" type="button">خروج من الغرفة</button>
+    </div>
+  </div>
+</section>
+
+<!-- ======= النتيجة ======= -->
+<section id="end" class="screen">
+  <h2 id="endTitle">GAME OVER</h2>
+  <p id="endSub"></p>
+  <h3 class="bhead">أكثر واحد قتل</h3>
+  <ol id="board"></ol>
+  <div class="row2">
+    <button class="btn primary" id="again" type="button">للردهة</button>
+    <button class="btn ghost" id="endHome" type="button">الرئيسية</button>
+  </div>
+</section>
+
+<!-- ======= التحميل ======= -->
+<div id="loader" hidden>
+  <div class="panel">
+    <h2 id="loadTitle">تجهيز نظام التصويب</h2>
+    <div class="prog"><i id="loadBar"></i></div>
+    <p id="loadTxt">0%</p>
+  </div>
+</div>
+
+<!-- ======= التقاط لون التيشيرت ======= -->
+<div id="shirtModal" class="modal" hidden>
+  <div class="panel">
+    <h2>وجّه الكاميرا على تيشيرتك</h2>
+    <div class="shirt-cam"><video id="shirtCam" playsinline muted autoplay></video><i class="shirt-box"></i></div>
+    <div class="shirt-res"><span id="shirtSw"></span><button class="btn primary" id="shirtTake" type="button">اعتمد هاللون</button></div>
+    <button class="btn ghost" id="shirtClose" type="button">إلغاء</button>
+  </div>
+</div>
+
+<!-- ======= طريقة اللعب ======= -->
+<div id="howModal" class="modal" hidden>
+  <div class="panel scroll-y">
+    <h2>طريقة اللعب</h2>
+    <ol class="how">
+      <li>واحد بيعمل غرفة، والباقي بيدخلوا برمزها (أربع حروف) من تلفوناتهم.</li>
+      <li>كل لاعب بيلبس تيشيرت بلون واضح ومختلف عن الباقي ويختاره باللعبة. هيك لما تطخ حدا، اللعبة بتعرف مين هو.</li>
+      <li>وجّه الدائرة بنص الشاشة على خصمك واضغط زر الإطلاق. الكاميرا بتكشف الجسم: الراس ضرره أعلى، الجسم عادي، الإيدين والرجلين أقل.</li>
+      <li>إذا تخبيت ورا حيط أو شجرة والكاميرا ما شافتك، الطلقة ما بتصيبك.</li>
+      <li>القنبلة بتنفجر بعد 3 ثواني، وبتصيب كل خصم ظاهر بالكاميرا لحظتها. كل ما كان أقرب، الضرر أكبر.</li>
+      <li>الرادار بيستعمل GPS التلفون: زملاءك بيظهروا دائماً، والأعداء بيظهروا بس لما يطخوا. أدق شي بالأماكن المفتوحة.</li>
+      <li>الصحة بترجع لحالها إذا ما انصبت لثواني.</li>
+    </ol>
+    <p class="warn">العب بأماكن آمنة، ومع ناس عارفين إنكم عم تلعبوا. ما توجّه التلفون على ناس غرباء، وانتبه للسيارات وانت ماشي.</p>
+    <button class="btn primary" data-close type="button">تمام</button>
+  </div>
+</div>
+
+<!-- ======= الإعدادات ======= -->
+<div id="setModal" class="modal" hidden>
+  <div class="panel">
+    <h2>الإعدادات</h2>
+    <label class="opt">مستوى الصوت <input type="range" id="optVol" min="0" max="1" step="0.05"></label>
+    <label class="opt"><span>الضغط على الشاشة بيطخ</span><input type="checkbox" id="optTap"></label>
+    <label class="opt"><span>تقريب تلقائي لما توجّه على حدا</span><input type="checkbox" id="optAuto"></label>
+    <input type="checkbox" id="optLeft" hidden>
+    <label class="opt"><span>اهتزاز</span><input type="checkbox" id="optVib"></label>
+    <label class="opt"><span>إظهار الهيكل (للتجربة)</span><input type="checkbox" id="optSkel"></label>
+    <label class="opt">دقة الكاميرا
+      <select id="optRes">
+        <option value="2160">4K (2160p)</option>
+        <option value="1440">1440p</option>
+        <option value="1080">1080p</option>
+        <option value="720">720p (أسرع)</option>
+      </select>
+    </label>
+    <p class="fine" id="camInfo"></p>
+    <button class="btn primary" data-close type="button">حفظ</button>
+  </div>
+</div>
+
+<!-- ======= خريطة الفريق ======= -->
+<div id="mapModal" class="modal" hidden>
+  <div class="panel mapp">
+    <div class="maphead"><h2>وين فريقك</h2><button class="btn ghost sm" data-close type="button">سكّر</button></div>
+    <div id="map"></div>
+    <ul id="mateList"></ul>
+    <p class="fine">بيبين بس فريقك. العدو ما بيبين إلا إذا حدا منكم حدده.</p>
+  </div>
+</div>
+
+<!-- ======= الأذونات ======= -->
+<div id="permModal" class="modal" hidden>
+  <div class="panel">
+    <h2>اللعبة بدها تستعمل</h2>
+    <ul class="perms">
+      <li id="pCam"><b>الكاميرا</b><span>عشان تشوف وتطخ</span><em>…</em></li>
+      <li id="pMic"><b>المايك</b><span>عشان تحكي مع فريقك</span><em>…</em></li>
+      <li id="pLoc"><b>الموقع</b><span>عشان الخريطة تبين فريقك</span><em>…</em></li>
+    </ul>
+    <p class="fine" id="permHelp">اكبس "سماح"، والتلفون رح يسألك. اكبس "سماح" كمان مرة بالرسالة اللي بتطلع.</p>
+    <button class="btn primary" id="permRetry" type="button">سماح</button>
+    <button class="btn ghost" data-close type="button">إلغاء</button>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/vendor/leaflet/leaflet.js"></script>
+
+<script src="/socket.io/socket.io.min.js"></script>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "tatakha",
+  "version": "1.0.0",
+  "description": "لعبة قتال بالكاميرا (واقع معزز) متعددة اللاعبين",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.4.0",
+    "express": "^5.3.0",
+    "leaflet": "^1.9.4",
+    "socket.io": "^4.8.4"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}

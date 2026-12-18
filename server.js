@@ -1,0 +1,576 @@
+// خادم لعبة "طخطخة" — غرف متعددة، حساب الضرر على السيرفر، ولوحة تحكم للمدير.
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const http = require('http');
+const crypto = require('crypto');
+const express = require('express');
+const { Server } = require('socket.io');
+
+const PORT = Number(process.env.PORT) || 3000;
+const ADMIN_KEY = process.env.ADMIN_KEY || '';
+const CONFIG_PATH = process.env.CONFIG_PATH || path.join(__dirname, 'config.json');
+const DEFAULT_CONFIG = require('./config.default.json');
+
+// ---------- الإعدادات (قابلة للتعديل من لوحة المدير) ----------
+let config = loadConfig();
+function loadConfig() {
+  try {
+    const saved = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+    return mergeConfig(DEFAULT_CONFIG, saved);
+  } catch {
+    return structuredClone(DEFAULT_CONFIG);
+  }
+}
+function mergeConfig(base, over) {
+  const out = structuredClone(base);
+  if (!over || typeof over !== 'object') return out;
+  if (over.game) for (const k of Object.keys(out.game)) if (typeof over.game[k] === typeof out.game[k]) out.game[k] = over.game[k];
+  if (over.grenade) for (const k of Object.keys(out.grenade)) if (typeof over.grenade[k] === typeof out.grenade[k]) out.grenade[k] = over.grenade[k];
+  if (over.weapons) for (const id of Object.keys(out.weapons)) {
+    const w = over.weapons[id];
+    if (!w) continue;
+    for (const k of Object.keys(out.weapons[id])) if (typeof w[k] === typeof out.weapons[id][k]) out.weapons[id][k] = w[k];
+  }
+  return out;
+}
+function publicConfig() {
+  return { game: config.game, grenade: config.grenade, weapons: config.weapons, maintenance: config.game.maintenance };
+}
+
+// ---------- HTTP ----------
+const app = express();
+app.disable('x-powered-by');
+app.use(express.json({ limit: '64kb' }));
+app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules/leaflet/dist'), { maxAge: '30d' }));
+app.use('/vendor/mediapipe', express.static(path.join(__dirname, 'node_modules/@mediapipe/tasks-vision'), { maxAge: '30d', immutable: true }));
+app.use(express.static(path.join(__dirname, 'public'), {
+  setHeaders(res, p) {
+    if (p.endsWith('.task')) res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+    else res.setHeader('Cache-Control', 'no-cache');
+  }
+}));
+app.get('/api/config', (_req, res) => res.json(publicConfig()));
+app.get('/healthz', (_req, res) => res.json({ ok: true, rooms: rooms.size, players: io.engine.clientsCount }));
+
+function adminOnly(req, res, next) {
+  const key = req.get('x-admin-key') || '';
+  if (!ADMIN_KEY) return res.status(503).json({ error: 'ADMIN_KEY غير مضبوط على السيرفر' });
+  const a = Buffer.from(key), b = Buffer.from(ADMIN_KEY);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).json({ error: 'مفتاح خاطئ' });
+  next();
+}
+app.get('/api/admin/state', adminOnly, (_req, res) => {
+  res.json({
+    config,
+    rooms: [...rooms.values()].map(r => ({
+      code: r.code, phase: r.phase, players: [...r.players.values()].map(p => ({ id: p.id, name: p.name, kills: p.kills, deaths: p.deaths, hp: p.hp }))
+    }))
+  });
+});
+app.put('/api/admin/config', adminOnly, (req, res) => {
+  config = mergeConfig(DEFAULT_CONFIG, req.body);
+  try { fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2)); } catch (e) { console.error('save config', e.message); }
+  io.emit('config', publicConfig());
+  res.json({ ok: true, config });
+});
+app.post('/api/admin/reset', adminOnly, (_req, res) => {
+  config = structuredClone(DEFAULT_CONFIG);
+  try { fs.unlinkSync(CONFIG_PATH); } catch {}
+  io.emit('config', publicConfig());
+  res.json({ ok: true, config });
+});
+app.post('/api/admin/close-room', adminOnly, (req, res) => {
+  const r = rooms.get(String(req.body.code || '').toUpperCase());
+  if (!r) return res.status(404).json({ error: 'الغرفة غير موجودة' });
+  io.to(r.code).emit('kicked', 'أغلق المدير الغرفة');
+  for (const id of r.players.keys()) io.sockets.sockets.get(id)?.leave(r.code);
+  clearTimers(r);
+  rooms.delete(r.code);
+  res.json({ ok: true });
+});
+
+const server = http.createServer(app);
+const io = new Server(server, {
+  transports: ['websocket'],      // بدون long-polling: أسرع وأقل تعليق
+  perMessageDeflate: false,
+  pingInterval: 10000,
+  pingTimeout: 8000,
+  maxHttpBufferSize: 96 * 1024
+});
+
+// ---------- الغرف ----------
+const rooms = new Map();
+const MAX_PLAYERS = 8;
+const COLORS = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c00', '#212121', '#f5f5f5'];
+
+function newCode() {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let c;
+  do { c = Array.from({ length: 4 }, () => abc[crypto.randomInt(abc.length)]).join(''); } while (rooms.has(c));
+  return c;
+}
+const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+const isHex = c => /^#[0-9a-f]{6}$/i.test(c);
+const SKINS = ['none', 'soldier', 'ninja', 'knight', 'king', 'astro', 'pirate'];
+const TEAM_MAX = 4; // لحد 4 ضد 4
+
+function makePlayer(socket, name, color) {
+  return {
+    id: socket.id, name, color, team: 0, ready: false, skin: 'soldier',
+    hp: config.game.maxHp, alive: true, kills: 0, deaths: 0, damage: 0,
+    weapon: 'pistol', ammo: {}, reloadUntil: 0, lastShot: {}, grenades: config.grenade.perLife,
+    lastGrenade: 0, respawnAt: 0, spawnProtectUntil: 0, pos: null, revealUntil: 0
+  };
+}
+function resetLoadout(p) {
+  p.hp = config.game.maxHp; p.alive = true; p.reloadUntil = 0; p.grenades = config.grenade.perLife;
+  for (const [id, w] of Object.entries(config.weapons)) p.ammo[id] = w.magazine;
+  p.spawnProtectUntil = Date.now() + config.game.spawnProtectSec * 1000;
+}
+function roomView(r) {
+  return {
+    code: r.code, host: r.host, phase: r.phase, mode: r.mode, minutes: r.minutes, rounds: r.rounds, round: r.round, teamWins: r.teamWins, leaders: [leaderOf(r, 0), leaderOf(r, 1)], endsAt: r.endsAt,
+    players: [...r.players.values()].map(p => ({
+      id: p.id, name: p.name, color: p.color, team: p.team, skin: p.skin, vote: p.vote || null, ready: p.ready, hp: p.hp, alive: p.alive,
+      kills: p.kills, deaths: p.deaths, damage: p.damage, roundWins: p.roundWins || 0, shots: p.shots || 0, hits: p.hits || 0, respawnAt: p.respawnAt, weapon: p.weapon, offline: !!p.offline
+    }))
+  };
+}
+// قائد كل فريق: اللي اختاروه، وإلا أول واحد بالفريق
+// قائد كل فريق بالتصويت: كل لاعب بيختار واحد من زملاءه (مش حاله). الأكثر أصوات بيصير القائد.
+function leaderOf(r, team) {
+  const members = [...r.players.values()].filter(q => q.team === team);
+  if (!members.length) return null;
+  const tally = new Map();
+  for (const q of members) {
+    const t = q.vote && r.players.get(q.vote);
+    if (t && t.team === team && t !== q) tally.set(t.id, (tally.get(t.id) || 0) + 1);
+  }
+  let best = null, n = 0;
+  for (const q of members) { const c = tally.get(q.id) || 0; if (c > n) { best = q.id; n = c; } }
+  return best || members[0].id;
+}
+function votesMissing(r) {
+  if (r.mode !== 'teams') return [];
+  const out = [];
+  for (const t of [0, 1]) {
+    const m = [...r.players.values()].filter(q => q.team === t && !q.offline);
+    if (m.length < 2) continue;
+    for (const q of m) { const v = q.vote && r.players.get(q.vote); if (!v || v.team !== t || v === q) out.push(q.name); }
+  }
+  return out;
+}
+function selfView(p) {
+  return { hp: p.hp, alive: p.alive, ammo: p.ammo, reloadUntil: p.reloadUntil, grenades: p.grenades, weapon: p.weapon, respawnAt: p.respawnAt, spawnProtectUntil: p.spawnProtectUntil };
+}
+// تجميع التحديثات: بث واحد كل 50ms بدل بث لكل حدث => أقل ضغط على الشبكة.
+function dirty(r) {
+  if (r.flush) return;
+  r.flush = setTimeout(() => { r.flush = null; io.to(r.code).volatile.emit('room', roomView(r)); }, 50);
+}
+function sendSelf(p) { io.to(p.id).emit('self', selfView(p)); }
+function clearTimers(r) { clearInterval(r.radar); clearTimeout(r.flush); clearTimeout(r.timer); for (const t of r.respawnTimers.values()) clearTimeout(t); r.respawnTimers.clear(); }
+
+// الرادار: كل لاعب بيشوف زملاءه دائماً، والأعداء بس لما يطخوا (أو إذا المدير فعّل إظهار الكل).
+function radarTick(r) {
+  if (r.phase !== 'playing') return;
+  const now = Date.now();
+  const list = [...r.players.values()];
+  const g = config.game;
+  for (const p of list) {
+    if (p.alive && p.hp < g.maxHp && now - (p.lastHurt || 0) > g.regenDelaySec * 1000 && g.regenPerSec > 0) {
+      p.hp = Math.min(g.maxHp, p.hp + g.regenPerSec); sendSelf(p); dirty(r);
+    }
+  }
+  for (const me of list) {
+    const out = [];
+    for (const o of list) {
+      if (o === me || !o.pos || !o.alive || now - o.pos.t > 15000) continue;
+      const ally = r.mode === 'teams' && o.team === me.team;
+      const marked = (o.markedBy?.[me.team] || 0) > now;
+      // بس فريقك بيبين. العدو ما بيبين إلا إذا حدا من فريقك حدده (10 ثواني) أو المدير فعّل خيارات إضافية.
+      if (ally || marked || config.game.radarShowAll || (config.game.radarRevealSec > 0 && now < o.revealUntil)) out.push({ id: o.id, lat: o.pos.lat, lon: o.pos.lon, acc: o.pos.acc, ally, marked });
+    }
+    io.to(me.id).volatile.emit('radar', out);
+  }
+}
+
+// ===== الجولات: كل جولة بدون رجوع للحياة. لما يموت فريق كامل (أو كل اللاعبين إلا واحد) بتخلص الجولة =====
+function startMatch(r) {
+  clearTimers(r);
+  r.round = 0; r.teamWins = [0, 0];
+  for (const p of r.players.values()) { p.kills = 0; p.deaths = 0; p.damage = 0; p.roundWins = 0; p.shots = 0; p.hits = 0; p.heads = 0; p.weapon = 'pistol'; }
+  r.radar = setInterval(() => radarTick(r), 1000);
+  startRound(r);
+}
+// المشاهدة: الميت بيختار لاعب حي ويتفرج على كاميرته
+function specCount(r, id) { let n = 0; for (const q of r.players.values()) if (q.spectating === id) n++; return n; }
+function stopSpectatorsOf(r, id) {
+  for (const q of r.players.values()) if (q.spectating === id) { q.spectating = null; io.to(q.id).emit('specEnd', id); }
+  io.to(id).emit('specCount', 0);
+}
+function startRound(r) {
+  clearTimeout(r.timer);
+  for (const p of r.players.values()) { if (p.spectating) io.to(p.id).emit('specEnd', p.spectating); p.spectating = null; io.to(p.id).emit('specCount', 0); }
+  r.round++;
+  r.phase = 'playing';
+  const mins = r.minutes || config.game.matchMinutes;
+  r.goAt = Date.now() + 3600;           // عد تنازلي 3-2-1 قبل الجولة (ممنوع الطخ)
+  r.endsAt = r.goAt + mins * 60000;
+  for (const p of r.players.values()) { p.respawnAt = 0; p.markedBy = {}; resetLoadout(p); p.spawnProtectUntil = r.goAt; sendSelf(p); }
+  r.timer = setTimeout(() => endRound(r, 'time'), r.endsAt - Date.now());
+  io.to(r.code).emit('started', { endsAt: r.endsAt, goAt: r.goAt, now: Date.now(), round: r.round, rounds: r.rounds });
+  dirty(r);
+}
+function sidesAlive(r) {
+  const alive = [...r.players.values()].filter(p => p.alive && !p.offline);
+  if (r.mode === 'teams') return [0, 1].map(t => alive.filter(p => p.team === t));
+  return alive.map(p => [p]);
+}
+function checkRoundEnd(r) {
+  if (r.phase !== 'playing') return;
+  const sides = sidesAlive(r);
+  const left = r.mode === 'teams' ? sides.filter(x => x.length).length : sides.length;
+  if (left <= 1) setTimeout(() => endRound(r, 'elim'), 700);
+}
+function endRound(r, reason) {
+  if (r.phase !== 'playing') return;
+  clearTimeout(r.timer);
+  r.phase = 'between';
+  let winner = null; // {team} أو {id}
+  const sides = sidesAlive(r);
+  const hp = side => side.reduce((a, p) => a + p.hp, 0);
+  if (r.mode === 'teams') {
+    const [a, b] = sides;
+    const sa = a.length * 1000 + hp(a), sb = b.length * 1000 + hp(b);
+    if (sa !== sb) winner = { team: sa > sb ? 0 : 1 };
+    if (winner) r.teamWins[winner.team]++;
+  } else {
+    const alive = sides.map(x => x[0]).sort((x, y) => y.hp - x.hp);
+    if (alive.length && (alive.length === 1 || alive[0].hp > alive[1].hp)) winner = { id: alive[0].id, name: alive[0].name };
+    if (winner) r.players.get(winner.id).roundWins++;
+  }
+  const need = Math.floor(r.rounds / 2) + 1;
+  const best = r.mode === 'teams' ? Math.max(...r.teamWins) : Math.max(0, ...[...r.players.values()].map(p => p.roundWins));
+  const over = r.round >= r.rounds || (r.rounds > 1 && best >= need);
+  io.to(r.code).emit('roundEnd', { round: r.round, rounds: r.rounds, reason, winner, teamWins: r.teamWins, over, nextIn: over ? 0 : 6000 });
+  dirty(r);
+  if (over) r.timer = setTimeout(() => endMatch(r, 'rounds'), 4000);
+  else r.timer = setTimeout(() => { if (r.phase === 'between') startRound(r); }, 6000);
+}
+function endMatch(r, reason) {
+  if (r.phase !== 'playing' && r.phase !== 'between') return;
+  clearTimers(r);
+  r.phase = 'ended';
+  const board = [...r.players.values()].sort((a, b) => b.kills - a.kills || b.hits - a.hits || a.deaths - b.deaths || b.damage - a.damage)
+    .map(p => ({ id: p.id, name: p.name, color: p.color, team: p.team, kills: p.kills, deaths: p.deaths, damage: Math.round(p.damage), roundWins: p.roundWins,
+      shots: p.shots || 0, hits: p.hits || 0, heads: p.heads || 0 }));
+  io.to(r.code).emit('ended', { reason, board, mode: r.mode, teamWins: r.teamWins });
+  for (const p of r.players.values()) p.ready = false;
+  dirty(r);
+}
+
+function removePlayer(r, id) {
+  if (!r.players.delete(id)) return;
+  const t = r.respawnTimers.get(id); if (t) { clearTimeout(t); r.respawnTimers.delete(id); }
+  if (r.players.size === 0) { clearTimers(r); rooms.delete(r.code); return; }
+  if (r.host === id) r.host = r.players.keys().next().value;
+  if ((r.phase === 'playing' || r.phase === 'between') && [...r.players.values()].filter(p => !p.offline).length < 2) endMatch(r, 'alone');
+  else checkRoundEnd(r);
+  dirty(r);
+}
+
+function applyDamage(r, shooter, target, amount, kind, zone) {
+  const now = Date.now();
+  if (!target.alive || now < target.spawnProtectUntil) return false;
+  if (r.mode === 'teams' && shooter.team === target.team) return false;
+  amount = Math.max(0, Math.min(amount, config.game.maxHitDamage, target.hp)); // أي إصابة ما بتتعدى 100
+  target.hp -= amount;
+  target.lastHurt = now;
+  shooter.damage += amount;
+  if (kind !== 'grenade') { shooter.hits = (shooter.hits || 0) + 1; if (zone === 'head') shooter.heads = (shooter.heads || 0) + 1; }
+  io.to(target.id).emit('hurt', { by: shooter.id, amount: Math.round(amount), zone, kind });
+  io.to(shooter.id).emit('hitConfirm', { target: target.id, amount: Math.round(amount), zone, kind, kill: target.hp <= 0 });
+  if (target.hp <= 0) {
+    target.alive = false; target.hp = 0; target.deaths++; shooter.kills++;
+    io.to(r.code).emit('feed', { killer: shooter.id, victim: target.id, weapon: kind, zone });
+    stopSpectatorsOf(r, target.id);
+    checkRoundEnd(r);
+  }
+  sendSelf(target);
+  dirty(r);
+  return true;
+}
+
+// تحديد معدل الرسائل لكل لاعب: يمنع الإغراق والغش البسيط.
+function rateOk(socket, max = 40) {
+  const now = Date.now();
+  const s = socket.data;
+  if (now - (s.winStart || 0) > 1000) { s.winStart = now; s.count = 0; }
+  return ++s.count <= max;
+}
+
+io.on('connection', socket => {
+  socket.emit('config', publicConfig());
+
+  const ctx = () => {
+    const r = rooms.get(socket.data.room);
+    return r ? { r, p: r.players.get(socket.id) } : {};
+  };
+
+  socket.on('create', (msg, ack) => {
+    if (typeof ack !== 'function' || !rateOk(socket, 5)) return;
+    if (config.game.maintenance) return ack({ error: 'اللعبة تحت الصيانة حالياً' });
+    leave();
+    const code = newCode();
+    const r = { rounds: 3, round: 0, teamWins: [0, 0], leaders: [null, null], code, host: socket.id, phase: 'lobby', minutes: config.game.matchMinutes, mode: msg?.mode === 'teams' ? 'teams' : 'ffa', players: new Map(), respawnTimers: new Map(), endsAt: 0 };
+    rooms.set(code, r);
+    join(r, msg, ack);
+  });
+  socket.on('join', (msg, ack) => {
+    if (typeof ack !== 'function' || !rateOk(socket, 5)) return;
+    if (config.game.maintenance) return ack({ error: 'اللعبة تحت الصيانة حالياً' });
+    const r = rooms.get(clean(msg?.code, 4).toUpperCase());
+    if (!r) return ack({ error: 'ما في غرفة بهالرمز' });
+    leave();
+    join(r, msg, ack);
+  });
+  function join(r, msg, ack) {
+    const token = clean(msg?.token, 40);
+    const back = token && [...r.players.values()].find(x => x.token === token && x.offline);
+    if (back) {
+      const oldId = back.id;
+      clearTimeout(back.dropTimer);
+      r.players.delete(oldId);
+      back.id = socket.id; back.offline = false;
+      r.players.set(socket.id, back);
+      const t = r.respawnTimers.get(oldId); if (t) { r.respawnTimers.delete(oldId); r.respawnTimers.set(socket.id, t); }
+      if (r.host === oldId) r.host = socket.id;
+      socket.join(r.code); socket.data.room = r.code;
+      ack({ ok: true, code: r.code, me: socket.id, resumed: true });
+      sendSelf(back);
+      if (r.phase === 'playing' || r.phase === 'between') socket.emit('started', { endsAt: r.endsAt, goAt: r.goAt, now: Date.now(), round: r.round, rounds: r.rounds, resumed: true });
+      return dirty(r);
+    }
+    if (r.players.size >= MAX_PLAYERS) return ack({ error: 'الغرفة مليانة' });
+    const name = clean(msg?.name, 16) || 'لاعب';
+    let color = isHex(msg?.color) ? msg.color.toLowerCase() : COLORS[r.players.size % COLORS.length];
+    const p = makePlayer(socket, name, color);
+    p.token = token;
+    if (SKINS.includes(msg?.skin)) p.skin = msg.skin;
+    p.team = r.mode === 'teams' ? ([...r.players.values()].filter(x => x.team === 0).length <= [...r.players.values()].filter(x => x.team === 1).length ? 0 : 1) : 0;
+    resetLoadout(p);
+    r.players.set(socket.id, p);
+    socket.join(r.code);
+    socket.data.room = r.code;
+    ack({ ok: true, code: r.code, me: socket.id });
+    sendSelf(p);
+    if (r.phase === 'playing' || r.phase === 'between') {
+      p.alive = false; p.hp = 0; sendSelf(p); // بيدخل من الجولة الجاية
+      socket.emit('started', { endsAt: r.endsAt, goAt: r.goAt, now: Date.now(), round: r.round, rounds: r.rounds, resumed: true });
+    }
+    dirty(r);
+  }
+  function leave() {
+    const { r } = ctx();
+    if (!r) return;
+    socket.leave(r.code);
+    socket.data.room = null;
+    removePlayer(r, socket.id);
+  }
+  socket.on('leave', leave);
+  // انقطاع النت أثناء الجولة: منستنى 30 ثانية قبل ما نشيله، وإذا رجع بيكمل بنفس نتيجته.
+  socket.on('disconnect', () => {
+    const { r, p } = ctx();
+    if (!r) return;
+    if ((r.phase === 'playing' || r.phase === 'between') && p) {
+      p.offline = true;
+      const id = socket.id;
+      p.dropTimer = setTimeout(() => removePlayer(r, id), 30000);
+      checkRoundEnd(r);
+      dirty(r);
+    } else removePlayer(r, socket.id);
+  });
+
+  socket.on('profile', msg => {
+    const { r, p } = ctx(); if (!p || !rateOk(socket, 10)) return;
+    if (msg?.name) p.name = clean(msg.name, 16) || p.name;
+    if (isHex(msg?.color)) p.color = msg.color.toLowerCase();
+    if (SKINS.includes(msg?.skin)) p.skin = msg.skin;
+    if (r.mode === 'teams' && (msg?.team === 0 || msg?.team === 1) && r.phase !== 'playing' && msg.team !== p.team) {
+      if ([...r.players.values()].filter(x => x.team === msg.team).length >= TEAM_MAX) socket.emit('toast', 'هالفريق مليان (4 لاعبين)');
+      else { p.team = msg.team; p.vote = null; }
+    }
+    if (typeof msg?.ready === 'boolean') p.ready = msg.ready;
+    dirty(r);
+  });
+  socket.on('mode', mode => {
+    const { r } = ctx(); if (!r || r.host !== socket.id || r.phase === 'playing') return;
+    r.mode = mode === 'teams' ? 'teams' : 'ffa';
+    let i = 0; for (const p of r.players.values()) { p.team = r.mode === 'teams' ? (i++ % 2) : 0; p.vote = null; }
+    dirty(r);
+  });
+  // المضيف بيختار مدة الجولة
+  socket.on('duration', m => {
+    const { r } = ctx(); if (!r || r.host !== socket.id || r.phase === 'playing') return;
+    if ([5, 10, 15, 30, 60, 120].includes(m)) { r.minutes = m; dirty(r); }
+  });
+  socket.on('rounds', n => {
+    const { r } = ctx(); if (!r || r.host !== socket.id || r.phase === 'playing' || r.phase === 'between') return;
+    if ([1, 3, 5, 7, 9].includes(n)) { r.rounds = n; dirty(r); }
+  });
+  socket.on('start', () => {
+    const { r } = ctx(); if (!r || r.host !== socket.id || r.phase === 'playing' || r.phase === 'between') return;
+    if (r.players.size < 2) return socket.emit('toast', 'لازم لاعبين على الأقل');
+    if (r.mode === 'teams') {
+      const n = [0, 1].map(t => [...r.players.values()].filter(p => p.team === t).length);
+      if (!n[0] || !n[1]) return socket.emit('toast', 'لازم يكون في لاعب واحد على الأقل بكل فريق');
+      const miss = votesMissing(r);
+      if (miss.length) return socket.emit('toast', `لازم كل واحد يختار قائد فريقه. لسا: ${miss.join('، ')}`);
+    }
+    startMatch(r);
+  });
+  socket.on('stop', () => { const { r } = ctx(); if (r && r.host === socket.id) endMatch(r, 'host'); });
+
+  socket.on('weapon', id => {
+    const { r, p } = ctx(); if (!p || !config.weapons[id] || !config.weapons[id].enabled) return;
+    p.weapon = id; p.reloadUntil = 0; sendSelf(p); dirty(r);
+  });
+  socket.on('reload', () => {
+    const { p } = ctx(); if (!p || !p.alive) return;
+    const w = config.weapons[p.weapon];
+    if (p.ammo[p.weapon] >= w.magazine || Date.now() < p.reloadUntil) return;
+    p.reloadUntil = Date.now() + w.reloadMs;
+    const wid = p.weapon;
+    setTimeout(() => { if (p.weapon === wid && p.reloadUntil && Date.now() >= p.reloadUntil - 5) { p.ammo[wid] = w.magazine; p.reloadUntil = 0; sendSelf(p); } }, w.reloadMs);
+    sendSelf(p);
+  });
+
+  // الطلقة: العميل يحدد (بالكاميرا) هل في جسم تحت المؤشر ووين (راس/جسم/أطراف) ومين صاحبه.
+  // السيرفر يتحقق من سرعة الإطلاق والذخيرة والحالة ويحسب الضرر بنفسه.
+  socket.on('shoot', msg => {
+    const { r, p } = ctx(); if (!p || r.phase !== 'playing' || !p.alive || !rateOk(socket) || Date.now() < r.goAt) return;
+    const w = config.weapons[p.weapon]; if (!w || !w.enabled) return;
+    const now = Date.now();
+    if (now < p.reloadUntil) return;
+    if (now - (p.lastShot[p.weapon] || 0) < w.fireIntervalMs * 0.85) return;
+    if (!w.melee && p.ammo[p.weapon] <= 0) return;
+    p.lastShot[p.weapon] = now;
+    if (!w.melee) p.ammo[p.weapon]--;
+    p.shots = (p.shots || 0) + 1;
+    p.revealUntil = now + config.game.radarRevealSec * 1000; // الطخ بيكشف مكانك عالرادار
+    sendSelf(p);
+    if (now < p.spawnProtectUntil) p.spawnProtectUntil = 0; // لما تطخ بتخسر حماية البداية
+    const target = msg && r.players.get(msg.target);
+    if (!target || target === p) return;
+    const zone = ['head', 'body', 'limb'].includes(msg.zone) ? msg.zone : null; if (!zone) return;
+    // السكين: بس إذا الهدف قريب كثير (جسمه مالي الشاشة تقريباً)
+    if (w.melee && !(Number(msg.size) >= config.game.meleeMinSize)) return;
+    // الطلقة بالراس بتقتل من أول مرة
+    if (zone === 'head' && config.game.headshotKills) return applyDamage(r, p, target, config.game.maxHitDamage, p.weapon, zone);
+    const mult = zone === 'head' ? w.headMult : zone === 'limb' ? w.limbMult : 1;
+    // المسافة تقريبية من طول جسم الهدف بالصورة (0..1)، وكل سلاح إله مدى.
+    const size = Math.min(1, Math.max(0.02, Number(msg.size) || 0.3));
+    const distM = Math.min(60, 1.7 / (size * 0.9)); // تقدير بالأمتار لزاوية كاميرا تلفون عادية
+    let falloff = 1;
+    if (w.melee) return applyDamage(r, p, target, w.damage * mult, p.weapon, zone);
+    if (distM > w.rangeM) falloff = Math.max(w.minFalloff, 1 - (distM - w.rangeM) / (w.rangeM * 1.5));
+    const pellets = Math.max(1, Math.min(w.pellets, Number(msg.pellets) || 1));
+    applyDamage(r, p, target, w.damage * mult * falloff * pellets, p.weapon, zone);
+  });
+
+  // القنبلة: تنفجر بعد مهلة؛ العميل يرسل مين كان ظاهر بالكاميرا لحظة الانفجار وقديش قريب.
+  socket.on('grenadeThrow', () => {
+    const { r, p } = ctx(); if (!p || r.phase !== 'playing' || !p.alive || Date.now() < r.goAt) return;
+    if (p.grenades <= 0 || Date.now() - p.lastGrenade < config.grenade.fuseMs) return;
+    p.grenades--; p.lastGrenade = Date.now(); p.grenadeArmed = true; sendSelf(p);
+  });
+  socket.on('grenadeBoom', msg => {
+    const { r, p } = ctx(); if (!p || r.phase !== 'playing' || !p.grenadeArmed) return;
+    if (Date.now() - p.lastGrenade < config.grenade.fuseMs - 400) return;
+    p.grenadeArmed = false;
+    const hits = Array.isArray(msg?.hits) ? msg.hits.slice(0, MAX_PLAYERS) : [];
+    const seen = new Set();
+    for (const h of hits) {
+      const t = r.players.get(h?.target);
+      if (!t || t === p || seen.has(t.id)) continue;
+      seen.add(t.id);
+      // k: قديش الانفجار قريب منه (1 = نزلت عليه بالزبط = موت)
+      const k = Math.min(1, Math.max(0, Number(h.k) || 0));
+      if (k <= 0) continue;
+      const dmg = config.grenade.maxDamage * k;
+      applyDamage(r, p, t, dmg, 'grenade', 'blast');
+    }
+  });
+
+  // موقع GPS من التلفون (اختياري). ما بينبعث لحد إلا ضمن الغرفة وأثناء الجولة.
+  socket.on('pos', msg => {
+    const { p } = ctx(); if (!p || !rateOk(socket, 10)) return;
+    const lat = Number(msg?.lat), lon = Number(msg?.lon), acc = Number(msg?.acc);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) { p.pos = null; return; }
+    p.pos = { lat, lon, acc: Math.min(500, Math.max(1, acc || 30)), t: Date.now() };
+  });
+
+  // تحديد عدو: بيظهر لفريقك عالرادار وبالكاميرا لمدة 10 ثواني
+  socket.on('mark', id => {
+    const { r, p } = ctx(); if (!p || r.phase !== 'playing' || !p.alive || !rateOk(socket, 3)) return;
+    const t = r.players.get(id);
+    if (!t || t === p || (r.mode === 'teams' && t.team === p.team)) return;
+    const now = Date.now();
+    if (now - (p.lastMark || 0) < 3000) return;
+    p.lastMark = now;
+    t.markedBy = t.markedBy || {};
+    t.markedBy[p.team] = now + 10000;
+    for (const q of r.players.values()) {
+      if (q === t) continue;
+      if (r.mode !== 'teams' || q.team === p.team) io.to(q.id).emit('marked', { by: p.id, target: t.id, until: 10000 });
+    }
+    io.to(t.id).emit('toast', 'انكشف مكانك! حدا حددك');
+  });
+
+  // التصويت على قائد الفريق (من الزملاء بس، ومش حالك)
+  socket.on('vote', id => {
+    const { r, p } = ctx(); if (!p || r.mode !== 'teams' || r.phase === 'playing' || r.phase === 'between') return;
+    const t = r.players.get(id);
+    if (!t || t === p || t.team !== p.team) return;
+    p.vote = t.id; dirty(r);
+  });
+
+  // اللاسلكي: صوت مباشر (PCM 16kHz) بينبعث بقطع صغيرة. الفريق مع بعض، والقادة مع بعض.
+  socket.on('voice', (msg) => {
+    const { r, p } = ctx(); if (!p || !rateOk(socket, 60)) return;
+    const data = msg?.d;
+    if (!(data instanceof Buffer) || data.length > 8000) return;
+    const ch = msg.ch;
+    const out = { from: p.id, ch, d: data, s: msg.s | 0 };
+    for (const q of r.players.values()) {
+      if (q === p || q.offline) continue;
+      let ok = false;
+      const oneVsOne = r.players.size === 2;
+      if (r.mode !== 'teams' || oneVsOne) ok = ch === 'all';   // واحد ضد واحد: بدون قائد، بيحكوا مع بعض عادي
+      else if (ch === 'team') ok = q.team === p.team;
+      else if (ch === 'leaders') ok = leaderOf(r, p.team) === p.id && leaderOf(r, q.team) === q.id;
+      if (ok) io.to(q.id).volatile.emit('voice', out);
+    }
+  });
+
+  socket.on('spectate', id => {
+    const { r, p } = ctx(); if (!p || p.alive || !rateOk(socket, 5)) return;
+    const old = p.spectating;
+    const t = id && r.players.get(id);
+    const allowed = t && t !== p && t.alive && !t.offline && r.mode === 'teams' && t.team === p.team; // بس فريقك
+    p.spectating = allowed ? t.id : null;
+    if (old && old !== p.spectating) io.to(old).emit('specCount', specCount(r, old));
+    if (p.spectating) io.to(p.spectating).emit('specCount', specCount(r, p.spectating));
+    else if (id) socket.emit('toast', 'ما بتقدر تتفرج على هاللاعب');
+  });
+  socket.on('frame', buf => {
+    const { r, p } = ctx(); if (!p || !p.alive || !(buf instanceof Buffer) || buf.length > 90000) return;
+    for (const q of r.players.values()) if (q.spectating === p.id) io.to(q.id).volatile.emit('frame', { from: p.id, d: buf });
+  });
+
+  socket.on('ping2', (t, ack) => typeof ack === 'function' && ack(t));
+});
+
+server.listen(PORT, () => console.log(`طخطخة شغالة على http://localhost:${PORT}  (لوحة المدير: /admin.html${ADMIN_KEY ? '' : ' — اضبط ADMIN_KEY'})`));

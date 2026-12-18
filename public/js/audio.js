@@ -1,0 +1,127 @@
+// محرك الأصوات: كل الأصوات مولّدة بالكود (WebAudio) فما في ملفات تتحمل، وكل سلاح إله صوته.
+let ctx, master, comp, verb, verbIn, noiseBuf;
+let volume = 0.8;
+
+export function initAudio() {
+  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  ctx = new AC({ latencyHint: 'interactive' });
+  comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.2;
+  master = ctx.createGain(); master.gain.value = volume;
+  comp.connect(master).connect(ctx.destination);
+  // صدى خارجي (ريفيرب) مولّد
+  verb = ctx.createConvolver();
+  verb.buffer = impulse(2.6, 2.4);
+  verbIn = ctx.createGain(); verbIn.gain.value = 0.55;
+  verbIn.connect(verb).connect(comp);
+  // ضجيج أبيض
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+export const getCtx = () => { initAudio(); return ctx; };
+export function setVolume(v) { volume = v; if (master) master.gain.value = v; }
+
+function impulse(sec, decay) {
+  const len = Math.floor(ctx.sampleRate * sec);
+  const b = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c);
+    for (let i = 0; i < len; i++) {
+      // صدى متأخر شوي كأنه من البنايات
+      const t = i / len;
+      const early = i < ctx.sampleRate * 0.03 ? 0 : 1;
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, decay) * early;
+    }
+  }
+  return b;
+}
+const now = () => ctx.currentTime;
+
+function noise({ t = now(), dur = 0.2, type = 'lowpass', f = 2000, f2, q = 0.8, gain = 1, attack = 0.001, rev = 0.3, rate = 1 }) {
+  const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = rate;
+  const flt = ctx.createBiquadFilter(); flt.type = type; flt.frequency.setValueAtTime(f, t); flt.Q.value = q;
+  if (f2) flt.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(flt).connect(g).connect(comp);
+  if (rev) { const r = ctx.createGain(); r.gain.value = rev; g.connect(r).connect(verbIn); }
+  s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+}
+function tone({ t = now(), dur = 0.15, f = 440, f2, type = 'sine', gain = 0.5, attack = 0.002, rev = 0 }) {
+  const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(comp);
+  if (rev) { const r = ctx.createGain(); r.gain.value = rev; g.connect(r).connect(verbIn); }
+  o.start(t); o.stop(t + dur + 0.05);
+}
+const clack = (t, f = 3000, gain = 0.5) => { noise({ t, dur: 0.035, type: 'bandpass', f, q: 4, gain, rev: 0.05 }); tone({ t, dur: 0.03, f: f / 3, type: 'square', gain: gain * 0.15 }); };
+
+// بصمة صوت لكل سلاح
+const GUNS = {
+  knife:   t => { noise({ t, dur: 0.22, type: 'bandpass', f: 1800, f2: 7000, q: 2, gain: 0.7, rev: 0.05 }); }, // شخط
+  pistol:  t => { noise({ t, dur: 0.16, f: 5200, f2: 900, gain: 1, rev: 0.45 }); tone({ t, dur: 0.09, f: 190, f2: 55, gain: 0.8 }); clack(t + 0.06, 4200, 0.18); },
+  rifle:   t => { noise({ t, dur: 0.2, f: 3800, f2: 600, gain: 1, rev: 0.55 }); noise({ t, dur: 0.05, type: 'highpass', f: 2500, gain: 0.6, rev: 0 }); tone({ t, dur: 0.12, f: 140, f2: 45, gain: 1 }); },
+  smg:     t => { noise({ t, dur: 0.11, f: 4600, f2: 1200, gain: 0.85, rev: 0.35 }); tone({ t, dur: 0.06, f: 220, f2: 80, gain: 0.6 }); },
+  shotgun: t => { noise({ t, dur: 0.5, f: 2400, f2: 180, gain: 1, rev: 0.8, rate: 0.7 }); tone({ t, dur: 0.25, f: 95, f2: 32, gain: 1.2 });
+                  clack(t + 0.42, 1500, 0.5); clack(t + 0.6, 2200, 0.55); },
+  sniper:  t => { noise({ t, dur: 0.75, f: 6000, f2: 200, gain: 1, rev: 1.2 }); noise({ t, dur: 0.03, type: 'highpass', f: 4000, gain: 1, rev: 0 });
+                  tone({ t, dur: 0.35, f: 120, f2: 28, gain: 1.3 }); clack(t + 0.7, 1800, 0.5); clack(t + 0.95, 2600, 0.5); },
+};
+
+// صوت "آخ": تركيب صوت بشري بسيط (نبرة نازلة + فورمانتات حرف الألف ثم خ)
+function ouchAt(t, pitch = 1) {
+  const o = ctx.createOscillator(); o.type = 'sawtooth';
+  o.frequency.setValueAtTime(230 * pitch, t); o.frequency.linearRampToValueAtTime(300 * pitch, t + 0.08); o.frequency.exponentialRampToValueAtTime(140 * pitch, t + 0.45);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+  for (const [f, q, a] of [[750, 6, 1], [1200, 8, 0.6], [2500, 10, 0.25]]) {
+    const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f * pitch; b.Q.value = q;
+    const ga = ctx.createGain(); ga.gain.value = a;
+    o.connect(b).connect(ga).connect(g);
+  }
+  g.connect(comp); const r = ctx.createGain(); r.gain.value = 0.25; g.connect(r).connect(verbIn);
+  o.start(t); o.stop(t + 0.55);
+  noise({ t: t + 0.38, dur: 0.22, type: 'bandpass', f: 2600, q: 1.2, gain: 0.25, rev: 0.1 }); // "خ"
+}
+
+export const sfx = {
+  impact() { if (!ctx) return; const t = now(); noise({ t, dur: 0.07, f: 900, gain: 0.7, rev: 0.05 }); tone({ t, f: 120, f2: 60, dur: 0.06, gain: 0.5 }); },
+  ricochet() { if (!ctx) return; const t = now() + 0.05; tone({ t, f: 3200 + Math.random() * 1500, f2: 900, dur: 0.35, type: 'sine', gain: 0.12, rev: 0.4 }); noise({ t, dur: 0.05, type: 'highpass', f: 3000, gain: 0.2, rev: 0.1 }); },
+  stab() { if (!ctx) return; const t = now() + 0.08; noise({ t, dur: 0.12, f: 700, f2: 200, gain: 0.9, rev: 0 }); tone({ t, f: 90, f2: 45, dur: 0.12, gain: 0.8 }); },
+  ouch(p) { if (!ctx) return; ouchAt(now(), p || 0.9 + Math.random() * 0.25); },
+  killBeeps() { if (!ctx) return; const t = now(); tone({ t, f: 1760, dur: 0.09, type: 'square', gain: 0.2 }); tone({ t: t + 0.16, f: 1760, dur: 0.12, type: 'square', gain: 0.2 }); },
+  click() { if (!ctx) return; const t = now(); tone({ t, f: 1400, f2: 900, dur: 0.05, type: 'triangle', gain: 0.22 }); noise({ t, dur: 0.02, type: 'highpass', f: 3000, gain: 0.12, rev: 0 }); },
+  shot(id) { if (!ctx) return; (GUNS[id] || GUNS.pistol)(now()); },
+  empty() { if (!ctx) return; clack(now(), 5000, 0.35); },
+  reload(ms = 1500) {
+    if (!ctx) return; const t = now(), s = ms / 1000;
+    clack(t + 0.05, 1600, 0.45); noise({ t: t + 0.12, dur: 0.12, type: 'bandpass', f: 900, q: 2, gain: 0.25, rev: 0 });
+    clack(t + s * 0.65, 2200, 0.55); clack(t + s * 0.9, 3200, 0.5);
+  },
+  swap() { if (!ctx) return; const t = now(); clack(t, 1200, 0.35); clack(t + 0.12, 2600, 0.35); },
+  hit() { if (!ctx) return; tone({ f: 2600, dur: 0.05, type: 'triangle', gain: 0.35 }); },
+  head() { if (!ctx) return; const t = now(); tone({ t, f: 1900, dur: 0.25, gain: 0.35, rev: 0.3 }); tone({ t, f: 2850, dur: 0.3, gain: 0.25, rev: 0.3 }); },
+  kill() { if (!ctx) return; const t = now(); tone({ t, f: 520, dur: 0.12, type: 'triangle', gain: 0.4 }); tone({ t: t + 0.09, f: 780, dur: 0.25, type: 'triangle', gain: 0.4, rev: 0.3 }); },
+  hurt() { if (!ctx) return; const t = now(); tone({ t, f: 90, f2: 40, dur: 0.3, gain: 1 }); noise({ t, dur: 0.18, f: 600, gain: 0.5, rev: 0 }); },
+  heartbeat() { if (!ctx) return; const t = now(); tone({ t, f: 60, f2: 40, dur: 0.12, gain: 0.9 }); tone({ t: t + 0.22, f: 55, f2: 38, dur: 0.12, gain: 0.7 }); },
+  death() { if (!ctx) return; const t = now(); tone({ t, f: 300, f2: 40, dur: 1.4, type: 'sawtooth', gain: 0.25, rev: 0.6 }); },
+  pin() { if (!ctx) return; const t = now(); tone({ t, f: 3400, dur: 0.4, gain: 0.25, rev: 0.2 }); tone({ t, f: 5100, dur: 0.25, gain: 0.12 }); clack(t + 0.25, 1400, 0.4); },
+  beep(last) { if (!ctx) return; tone({ f: last ? 1320 : 990, dur: 0.08, type: 'square', gain: 0.18 }); },
+  boom() {
+    if (!ctx) return; const t = now();
+    noise({ t, dur: 2.2, f: 1800, f2: 60, gain: 1, attack: 0.004, rev: 1.4, rate: 0.6 });
+    tone({ t, f: 70, f2: 22, dur: 1.2, gain: 1.4 });
+    noise({ t: t + 0.05, dur: 1.4, type: 'bandpass', f: 4000, f2: 600, q: 0.5, gain: 0.25, rev: 0.4 }); // شظايا
+  },
+  spawn() { if (!ctx) return; const t = now(); tone({ t, f: 440, dur: 0.12, type: 'triangle', gain: 0.3 }); tone({ t: t + 0.1, f: 660, dur: 0.2, type: 'triangle', gain: 0.3 }); },
+  start() { if (!ctx) return; const t = now(); [523, 659, 784, 1046].forEach((f, i) => tone({ t: t + i * 0.12, f, dur: 0.3, type: 'triangle', gain: 0.3, rev: 0.4 })); },
+  streak() { if (!ctx) return; const t = now(); tone({ t, f: 880, dur: 0.15, type: 'square', gain: 0.15 }); tone({ t: t + 0.15, f: 1320, dur: 0.35, type: 'square', gain: 0.15, rev: 0.4 }); },
+};
