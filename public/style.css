@@ -588,3 +588,13 @@ body[data-gun=knife] #viewmodel.kick{transform:translate(-62%,-40%) rotate(-10de
 #xhair s{left:-11px;top:-11px;width:22px;height:22px;border-width:1.5px;opacity:.55}
 body.ads #xhair i{opacity:.9}
 #xhair.on{opacity:1}
+
+/* المايك مكانه متل الصورة: يمين الرادار شوي */
+#micBtn{position:absolute;left:calc(12px + var(--safe-l) + var(--R) + 22px);top:calc(14px + var(--safe-t));margin:0;width:48px;height:48px}
+.tb1{gap:16px}
+@media (orientation:portrait){#micBtn{display:grid;left:calc(10px + var(--safe-l) + var(--R) + 10px);top:calc(12px + var(--safe-t));width:38px;height:38px}}
+/* ألوان الأزرار أقرب للصورة: زجاج غامق شفاف، وإطار أبيض مزرق لامع */
+#game{--gl-b:rgba(205,235,255,.78);--gl-bg:rgba(14,22,30,.42);--gl-glow:0 0 14px rgba(140,210,255,.45),inset 0 0 16px rgba(140,210,255,.18)}
+#fire{border-color:rgba(215,240,255,.9);box-shadow:0 0 22px rgba(140,210,255,.6),inset 0 0 20px rgba(140,210,255,.3)}
+#reload,#markBtn,#trBtns .round,#micBtn,#lightBtn{border-color:rgba(215,240,255,.85)}
+#hpBar i{box-shadow:0 0 14px rgba(150,215,255,.95)}
