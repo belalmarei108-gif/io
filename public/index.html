@@ -22,47 +22,57 @@
 
 <!-- ======= الشاشة الرئيسية ======= -->
 <section id="home" class="screen on">
-  <button class="btn primary" id="fullBtn" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> كبّر الشاشة</button>
-  <div class="hero">
-    <svg class="hero-ret" viewBox="0 0 200 200" aria-hidden="true">
-      <circle cx="100" cy="100" r="78" fill="none" stroke="currentColor" stroke-width="3"/>
-      <circle cx="100" cy="100" r="4" fill="currentColor"/>
-      <path d="M100 6v40M100 154v40M6 100h40M154 100h40" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
-    </svg>
-    <h1>طخطخة</h1>
-    <p class="tag">افتح الكاميرا، وجّه على خصمك، واطخ. قتال حقيقي بالشارع أو بالحديقة.</p>
+  <div class="hm-bg" aria-hidden="true"><i class="hm-sweep"></i><i class="hm-grid"></i></div>
+
+  <header class="hm-top">
+    <button class="hm-chip" id="fullBtn" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> كبّر الشاشة</button>
+    <div class="hm-links">
+      <button class="hm-chip" id="howBtn" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.4 2.5c-.6.3-.9.8-.9 1.5v.6M12 17.2v.3"/></svg> طريقة اللعب</button>
+      <button class="hm-chip ico" id="setBtn" type="button" aria-label="الإعدادات"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg></button>
+    </div>
+  </header>
+
+  <div class="hm-wrap">
+    <div class="hm-brand">
+      <div class="hm-logo">
+        <svg class="hm-ret" viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="80" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="6 7" opacity=".55"/>
+          <circle cx="100" cy="100" r="62" fill="none" stroke="currentColor" stroke-width="3.5"/>
+          <circle cx="100" cy="100" r="4.5" fill="currentColor"/>
+          <path d="M100 18v44M100 138v44M18 100h44M138 100h44" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <h1>طخطخة</h1>
+      </div>
+      <p class="hm-tag">افتح الكاميرا، وجّه على خصمك، واطخ.<br>قتال حقيقي بالشارع أو بالحديقة.</p>
+      <div class="hm-badges"><span>📷 كاميرا حقيقية</span><span>👥 من 1 ضد 1 لـ 4 ضد 4</span><span>🎙 لاسلكي</span></div>
+    </div>
+
+    <div class="hm-card">
+      <label class="hm-fld"><span>اسمك بالجولة</span>
+        <input id="name" maxlength="16" autocomplete="nickname" placeholder="مثلاً: صقر">
+      </label>
+      <div class="hm-fld"><span>لون تيشيرتك <small>(هيك اللعبة بتعرف مين طخيت)</small></span>
+        <div class="hm-shirt">
+          <div class="swatches" id="swatches"></div>
+          <button class="hm-cam" id="pickShirt" type="button" aria-label="التقط اللون من الكاميرا" title="التقط اللون من الكاميرا"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+        </div>
+      </div>
+      <div class="skins" id="skins" hidden></div>
+
+      <button class="hm-play" id="create" type="button"><b>إنشاء غرفة</b><small>العب مع أصحابك</small><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+      <div class="join">
+        <input id="code" maxlength="4" inputmode="latin" autocapitalize="characters" placeholder="رمز الغرفة" aria-label="رمز الغرفة">
+        <button class="btn hm-join" id="join" type="button">دخول</button>
+      </div>
+      <button class="btn hm-prac" id="practice" type="button">🎯 تدريب لحالي</button>
+    </div>
   </div>
-
-  <div class="panel">
-    <label class="fld">اسمك بالجولة
-      <input id="name" maxlength="16" autocomplete="nickname" placeholder="مثلاً: صقر">
-    </label>
-
-    <div class="fld">لون تيشيرتك <small>(هيك اللعبة بتعرف مين طخيت)</small>
-      <div class="swatches" id="swatches"></div>
-      <button class="btn ghost sm" id="pickShirt" type="button">التقط اللون من الكاميرا</button>
-    </div>
-
-    <div class="skins" id="skins" hidden></div>
-
-    <div class="row2">
-      <button class="btn primary" id="create" type="button">إنشاء غرفة</button>
-      <button class="btn" id="practice" type="button">تدريب لحالي</button>
-    </div>
-    <div class="join">
-      <input id="code" maxlength="4" inputmode="latin" autocapitalize="characters" placeholder="رمز الغرفة" aria-label="رمز الغرفة">
-      <button class="btn" id="join" type="button">دخول</button>
-    </div>
-    <div class="links">
-      <button class="link" id="howBtn" type="button">طريقة اللعب</button>
-      <button class="link" id="setBtn" type="button">الإعدادات</button>
-    </div>
-  </div>
-  <p class="fine" id="status">جاري الاتصال بالسيرفر…</p>
+  <p class="fine hm-status" id="status">جاري الاتصال بالسيرفر…</p>
 </section>
 
 <!-- ======= الردهة ======= -->
 <section id="lobby" class="screen">
+  <div class="hm-bg" aria-hidden="true"><i class="hm-grid"></i></div>
   <header class="lob-head">
     <button class="btn ghost sm" id="leaveLobby" type="button">خروج</button>
     <div class="code-box">
@@ -72,6 +82,9 @@
     <button class="btn ghost sm" id="copyLink" type="button">نسخ الرابط</button>
   </header>
 
+  <div class="lb-wrap">
+  <div class="lb-card lb-set">
+  <h3 class="lb-h">إعدادات الجولة</h3>
   <div class="modes" id="modes">
     <button data-mode="ffa" type="button">كل واحد لحاله</button>
     <button data-mode="teams" type="button">فريقين</button>
@@ -87,7 +100,7 @@
       <option value="9">9 جولات</option>
     </select>
   </label>
-  <label class="dur">مدة كل جولة <small style="color:var(--dim)">(الجولة بتخلص على الوقت بس، واللي بيموت بيرجع بعد 10 ثواني)</small>
+  <label class="dur">مدة الجولة
     <select id="duration">
       <option value="3">3 دقايق</option>
       <option value="5">5 دقايق</option>
@@ -102,6 +115,11 @@
     </select>
   </label>
 
+  <p class="fine lb-note">الجولة بتخلص على الوقت بس، واللي بيموت بيرجع بعد 10 ثواني.</p>
+  <p class="fine" id="lobbyHint">شارك الرمز مع أصحابك. كل واحد يلبس لون مختلف.</p>
+  </div>
+  <div class="lb-card lb-ppl">
+  <h3 class="lb-h">اللاعبين</h3>
   <ul class="plist" id="plist"></ul>
   <div id="voteBox" hidden>
     <h3>اختار قائد فريقك</h3>
@@ -113,8 +131,8 @@
     <button class="btn" id="readyBtn" type="button">جاهز</button>
     <button class="btn primary" id="startBtn" type="button">ابدأ الجولة</button>
   </div>
-  <p class="fine" id="lobbyHint">شارك الرمز مع أصحابك. كل واحد يلبس لون مختلف.</p>
-  <p class="fine">الضرر: كل إصابة لحد 100 · الصحة 100</p>
+  </div>
+  </div>
 </section>
 
 <!-- ======= اللعب ======= -->
