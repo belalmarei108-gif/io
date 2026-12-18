@@ -3,7 +3,7 @@
 
 // إعدادات كل سلاح: قديش بيتمايل، بيميل، قوة الارتداد، سرعة الرجوع، سرعة التصويب
 export const VM_CFG = {
-  pistol:  { swayAmount: 1.0, tilt: 1.0, recoilForce: 1.0, recoverySpeed: 16, adsSpeed: 12, kickRot: 7,  kickBack: 4,   weight: 0.7 },
+  pistol:  { swayAmount: 1.0, tilt: 1.0, recoilForce: 1.0, recoverySpeed: 16, adsSpeed: 12, kickRot: 5,  kickBack: 4,   weight: 0.7, reloadRot: 46, reloadX: -8, reloadY: 14, rack: 1 },
   smg:     { swayAmount: 0.9, tilt: 0.9, recoilForce: 0.55, recoverySpeed: 20, adsSpeed: 10, kickRot: 2.5, kickBack: 2.5, weight: 0.9 },
   rifle:   { swayAmount: 0.8, tilt: 0.8, recoilForce: 0.75, recoverySpeed: 15, adsSpeed: 9,  kickRot: 3,  kickBack: 3.5, weight: 1.1 },
   shotgun: { swayAmount: 0.75, tilt: 0.85, recoilForce: 1.6, recoverySpeed: 9, adsSpeed: 8,  kickRot: 9,  kickBack: 7,   weight: 1.3 },
@@ -98,9 +98,11 @@ function loop(now) {
   // التعبئة: بينزل ويميل وبيرجع
   let rl = 0;
   if (st.reload > 0) { st.reload += dt / st.reloadDur; if (st.reload >= 1) st.reload = 0; else rl = Math.sin(Math.PI * Math.min(1, st.reload)); }
-  const X = st.sx + bx + st.rx - st.ads * 3 + dr * 8 + rl * 4;
-  const Y = st.sy + by + st.ry - st.ads * 4 + dr * 45 + rl * 22;
-  const R = st.sr + st.rr + dr * 14 + rl * -18 + Math.sin(st.bob) * st.walk * 1.2;
+  // سحب الأقسام بآخر التعبئة (المسدس): هزّة سريعة لورا
+  const rk = cfg.rack && st.reload > 0.78 && st.reload < 0.95 ? Math.sin(Math.PI * (st.reload - 0.78) / 0.17) : 0;
+  const X = st.sx + bx + st.rx - st.ads * 3 + dr * 8 + rl * (cfg.reloadX ?? 4);
+  const Y = st.sy + by + st.ry - st.ads * 4 + dr * 45 + rl * (cfg.reloadY ?? 22) + rk * 5;
+  const R = st.sr + st.rr + dr * 14 + rl * (cfg.reloadRot ?? -18) + Math.sin(st.bob) * st.walk * 1.2;
   const S = 1 + st.ads * 0.04;
   el.style.transform = `translate(${X.toFixed(2)}%,${Y.toFixed(2)}%) rotate(${R.toFixed(2)}deg) scale(${S.toFixed(3)})`;
 }

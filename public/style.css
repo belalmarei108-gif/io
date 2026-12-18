@@ -1160,3 +1160,10 @@ body.vweak #gate .gt2-scope i,body.vweak #gate .gt-start{animation:none!importan
   #gate .gt-in.gt2{right:calc(4vw + var(--safe-r,0px))}
   #gate .gt2-logo{font-size:clamp(56px,17vh,140px)}
 }
+
+/* المسدس من ورا (متل ما بتمسكه قدامك) + التصويب من شباك الريد دوت بالنص */
+#game{--pw:min(56vw,118vh)}
+body.fpimg[data-gun=pistol] #game #viewmodel{width:var(--pw)!important;height:var(--pw)!important;right:auto!important;bottom:auto!important;left:calc(57% - var(--pw) * .5)!important;top:calc(100% - var(--pw) * .5)!important;transform-origin:50% 21.5%!important;transition:left .16s ease-out,top .16s ease-out}
+body.fpimg.ads[data-gun=pistol] #game #viewmodel{left:calc(50% - var(--pw) * .47)!important;top:calc(50% - var(--pw) * .175)!important;right:auto!important;bottom:auto!important}
+body.fpimg[data-gun=pistol] #rds,body.fpimg.ads[data-gun=pistol] #rdsCenter{display:none!important}
+@media (orientation:portrait){#game{--pw:min(92vw,52vh)}}

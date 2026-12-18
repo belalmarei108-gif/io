@@ -887,9 +887,9 @@ function buildWeapons() {
 }
 $('weapons').addEventListener('click', e => { const id = e.target.closest('[data-w]')?.dataset.w; if (id && id !== me.weapon) setGun(id); });
 // مكان فوهة كل سلاح بالصورة (نسبة من العرض والطول) عشان ضو الطلقة يطلع منها
-const GUN_IMG = { pistol: { mx: .30, my: .244 }, rifle: { mx: .129, my: .118 }, smg: { mx: .132, my: .169 }, shotgun: { mx: .106, my: .073 }, sniper: { mx: .01, my: .176 }, knife: { mx: .3, my: .1 } };
+const GUN_IMG = { pistol: { mx: .5, my: .3, src: '/img/fp/pistol-rear.svg' }, rifle: { mx: .129, my: .118 }, smg: { mx: .132, my: .169 }, shotgun: { mx: .106, my: .073 }, sniper: { mx: .01, my: .176 }, knife: { mx: .3, my: .1 } };
 // نحمّل الصور من البداية عشان ما يصير تأخير لما يبدّل
-for (const k of Object.keys(GUN_IMG)) { const im = new Image(); im.src = `/img/fp/${k}.webp`; }
+for (const k of Object.keys(GUN_IMG)) { const im = new Image(); im.src = GUN_IMG[k].src || `/img/fp/${k}.webp`; }
 initViewmodel($('viewmodel')); vmStart();
 function setGun(id, silent) {
   if (!cfg?.weapons[id]) id = enabledWeapons()[0]?.[0] || 'pistol';
@@ -900,7 +900,7 @@ function setGun(id, silent) {
   const gi = $('gunImg'), m = GUN_IMG[id] || GUN_IMG.pistol;
   gi.onload = () => document.body.classList.add('fpimg');
   gi.onerror = () => document.body.classList.remove('fpimg');
-  gi.src = `/img/fp/${GUN_IMG[id] ? id : 'pistol'}.webp`;
+  gi.src = m.src || `/img/fp/${GUN_IMG[id] ? id : 'pistol'}.webp`;
   $('viewmodel').style.setProperty('--mx', m.mx * 100 + '%'); $('viewmodel').style.setProperty('--my', m.my * 100 + '%');
   document.body.dataset.gun = id; vmSetGun(id);
   for (const b of $('weapons').children) b.setAttribute('aria-pressed', b.dataset.w === id);
@@ -1206,7 +1206,7 @@ let lowHpT = null;
 function onHurt({ by, amount, zone, kind }) {
   sfx.hurt(); vibrate(kind === 'grenade' ? [100, 50, 150] : 80);
   { const el = document.createElement('b'); el.className = 'hurtN'; el.textContent = Math.round(amount * HP_X); $('dmgLayer').appendChild(el); setTimeout(() => el.remove(), 900);
-    const f = $('flash'); f.style.transition = 'none'; f.style.background = '#ff1a1a'; f.style.opacity = 0.35; requestAnimationFrame(() => { f.style.transition = 'opacity .45s'; f.style.opacity = 0; setTimeout(() => { f.style.background = ''; }, 500); }); }
+    const f = $('flash'); f.style.transition = 'none'; f.style.background = 'radial-gradient(ellipse at center, rgba(255,20,20,.25), #c40000 90%)'; f.style.opacity = 0.6; requestAnimationFrame(() => { f.style.transition = 'opacity .45s'; f.style.opacity = 0; setTimeout(() => { f.style.background = ''; }, 500); }); }
   const v = $('vignette'); v.style.opacity = Math.min(1, 0.35 + amount / 60);
   setTimeout(() => { v.style.opacity = me.hp < 35 && me.alive ? 0.45 : 0; }, 350);
   $('stage').classList.remove('shake'); void $('stage').offsetWidth; $('stage').classList.add('shake');
