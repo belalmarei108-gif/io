@@ -11,7 +11,8 @@
     "regenPerSec": 10,
     "maxHitDamage": 100,
     "headshotKills": true,
-    "meleeMinSize": 0.72
+    "meleeMinSize": 0.72,
+    "respawnSec": 10
   },
   "grenade": {
     "perLife": 2,

@@ -46,7 +46,7 @@ socket.on('config', c => { cfg = c; buildWeapons(); if (c.maintenance) $('status
 socket.on('toast', toast);
 socket.on('kicked', m => { toast(m); goHome(); });
 socket.on('room', r => { room = r; renderLobby(); renderScore(); renderComms(); if (!me.alive) renderSpec(); });
-socket.on('self', s => { if (practice) return; const wasAlive = me.alive; me = s; if (!wasAlive && s.alive) onRespawn(); if (wasAlive && !s.alive) onDeath(); renderHud(); });
+socket.on('self', s => { if (practice) return; const wasAlive = me.alive; me = s; if (!s.alive) respTick(); if (!wasAlive && s.alive) onRespawn(); if (wasAlive && !s.alive) onDeath(); renderHud(); });
 socket.on('started', ({ endsAt, goAt, now, round, rounds, resumed }) => {
   clockOff = now - Date.now(); if (room) { room.endsAt = endsAt; room.round = round; room.rounds = rounds; }
   goAtLocal = (goAt || 0) - clockOff;
@@ -363,7 +363,7 @@ function renderLobby() {
   $('startBtn').hidden = !host;
   $('duration').value = String(room.minutes || 10);
   $('duration').disabled = !host;
-  $('rounds').value = String(room.rounds || 3);
+  $('rounds').value = String(room.rounds || 1);
   $('rounds').disabled = !host;
   if (document.activeElement !== $('lobbyName')) $('lobbyName').value = mine?.name || prefs.name;
   $('startBtn').disabled = room.players.length < 2;
@@ -710,14 +710,23 @@ function onHurt({ by, amount, zone, kind }) {
 function onDeath() {
   zoomOff(); endHold(); streak = 0;
   sfx.ouch(0.95); setTimeout(() => sfx.death(), 300); vibrate([200, 80, 200]);
-  $('dead').hidden = false; document.body.classList.add('dead'); renderSpec();
+  $('dead').hidden = false; document.body.classList.add('dead'); renderSpec(); respTick();
+}
+// عدّاد الرجوع للعب
+let respT = 0;
+function respTick() {
+  clearTimeout(respT);
+  if (me.alive || !playing) return;
+  const left = me.respawnAt ? Math.max(0, Math.ceil((me.respawnAt - clockOff - Date.now()) / 1000)) : 0;
+  $('respIn').textContent = left;
+  if (left > 0) respT = setTimeout(respTick, 250);
 }
 function onRespawn() { $('dead').hidden = true; document.body.classList.remove('dead'); stopWatching(); sfx.spawn(); $('vignette').style.opacity = 0; }
 function onRoundEnd({ round, rounds, winner, teamWins, over, nextIn }) {
   endHold(); zoomOff(); stopWatching();
   nextRoundAt = over ? 0 : Date.now() + (nextIn || 6000);
   let t;
-  if (!winner) t = 'تعادل';
+  if (!winner) t = 'خلص الوقت · تعادل';
   else if (winner.team != null) t = (winner.team === myTeam() ? 'فريقك ربح الجولة' : 'فريقك خسر الجولة') + ` · ${teamWins[0]} - ${teamWins[1]}`;
   else t = winner.id === meId ? 'ربحت الجولة!' : `${esc(winner.name)} ربح الجولة`;
   announce(t); sfx.streak();

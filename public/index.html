@@ -87,13 +87,17 @@
       <option value="9">9 جولات</option>
     </select>
   </label>
-  <label class="dur">مدة كل جولة
+  <label class="dur">مدة كل جولة <small style="color:var(--dim)">(الجولة بتخلص على الوقت بس، واللي بيموت بيرجع بعد 10 ثواني)</small>
     <select id="duration">
+      <option value="3">3 دقايق</option>
       <option value="5">5 دقايق</option>
       <option value="10">10 دقايق</option>
-      <option value="15">15 دقيقة</option>
+      <option value="15">ربع ساعة</option>
+      <option value="20">20 دقيقة</option>
       <option value="30">نص ساعة</option>
+      <option value="45">45 دقيقة</option>
       <option value="60">ساعة</option>
+      <option value="90">ساعة ونص</option>
       <option value="120">ساعتين</option>
     </select>
   </label>
@@ -190,7 +194,7 @@
   <div id="dead" hidden>
     <h2>انقتلت</h2>
     <p id="deadBy"></p>
-    <p class="wait">وقّف واستنى لحد ما تبلش الجولة الجاية. ما بتقدر تطخ هلق.</p>
+    <p class="wait">وقّف واستنى… بترجع تلعب بعد <b id="respIn">10</b> ثواني</p>
     <div class="spec">
       <span>تفرّج على:</span>
       <div id="specList"></div>

@@ -196,7 +196,18 @@ function radarTick(r) {
   }
 }
 
-// ===== الجولات: كل جولة بدون رجوع للحياة. لما يموت فريق كامل (أو كل اللاعبين إلا واحد) بتخلص الجولة =====
+// ===== الجولات على الوقت (متل كول أوف ديوتي): اللي بيموت بيرجع بعد ثواني، والجولة ما بتخلص إلا لما يخلص التايمر =====
+const respawnMs = () => (config.game.respawnSec ?? 10) * 1000;
+function scheduleRespawn(r, p, ms = respawnMs()) {
+  const old = r.respawnTimers.get(p.id); if (old) clearTimeout(old);
+  p.respawnAt = Date.now() + ms;
+  r.respawnTimers.set(p.id, setTimeout(() => {
+    r.respawnTimers.delete(p.id);
+    if (r.phase !== 'playing' || !r.players.has(p.id) || p.alive) return;
+    if (p.spectating) { io.to(p.id).emit('specEnd', p.spectating); p.spectating = null; }
+    resetLoadout(p); p.respawnAt = 0; sendSelf(p); dirty(r);
+  }, ms));
+}
 function startMatch(r) {
   clearTimers(r);
   r.round = 0; r.teamWins = [0, 0];
@@ -213,12 +224,13 @@ function stopSpectatorsOf(r, id) {
 function startRound(r) {
   clearTimeout(r.timer);
   for (const p of r.players.values()) { if (p.spectating) io.to(p.id).emit('specEnd', p.spectating); p.spectating = null; io.to(p.id).emit('specCount', 0); }
+  for (const t of r.respawnTimers.values()) clearTimeout(t); r.respawnTimers.clear();
   r.round++;
   r.phase = 'playing';
   const mins = r.minutes || config.game.matchMinutes;
   r.goAt = Date.now() + 3600;           // عد تنازلي 3-2-1 قبل الجولة (ممنوع الطخ)
   r.endsAt = r.goAt + mins * 60000;
-  for (const p of r.players.values()) { p.respawnAt = 0; p.markedBy = {}; resetLoadout(p); p.spawnProtectUntil = r.goAt; sendSelf(p); }
+  for (const p of r.players.values()) { p.respawnAt = 0; p.rk = 0; p.markedBy = {}; resetLoadout(p); p.spawnProtectUntil = r.goAt; sendSelf(p); }
   r.timer = setTimeout(() => endRound(r, 'time'), r.endsAt - Date.now());
   io.to(r.code).emit('started', { endsAt: r.endsAt, goAt: r.goAt, now: Date.now(), round: r.round, rounds: r.rounds });
   dirty(r);
@@ -230,25 +242,23 @@ function sidesAlive(r) {
 }
 function checkRoundEnd(r) {
   if (r.phase !== 'playing') return;
-  const sides = sidesAlive(r);
-  const left = r.mode === 'teams' ? sides.filter(x => x.length).length : sides.length;
-  if (left <= 1) setTimeout(() => endRound(r, 'elim'), 700);
+  // الجولة ما بتخلص لما حدا يموت، بس على الوقت
 }
 function endRound(r, reason) {
   if (r.phase !== 'playing') return;
   clearTimeout(r.timer);
   r.phase = 'between';
   let winner = null; // {team} أو {id}
-  const sides = sidesAlive(r);
-  const hp = side => side.reduce((a, p) => a + p.hp, 0);
+  for (const t of r.respawnTimers.values()) clearTimeout(t); r.respawnTimers.clear();
+  // الفايز بالجولة: اللي قتل أكتر فيها (أو الفريق اللي قتل أكتر)
+  const ps = [...r.players.values()];
   if (r.mode === 'teams') {
-    const [a, b] = sides;
-    const sa = a.length * 1000 + hp(a), sb = b.length * 1000 + hp(b);
-    if (sa !== sb) winner = { team: sa > sb ? 0 : 1 };
+    const k = [0, 1].map(t => ps.filter(p => p.team === t).reduce((a, p) => a + (p.rk || 0), 0));
+    if (k[0] !== k[1]) winner = { team: k[0] > k[1] ? 0 : 1 };
     if (winner) r.teamWins[winner.team]++;
   } else {
-    const alive = sides.map(x => x[0]).sort((x, y) => y.hp - x.hp);
-    if (alive.length && (alive.length === 1 || alive[0].hp > alive[1].hp)) winner = { id: alive[0].id, name: alive[0].name };
+    const top = ps.sort((x, y) => (y.rk || 0) - (x.rk || 0));
+    if (top.length && (top[0].rk || 0) > 0 && (top.length === 1 || top[0].rk > (top[1].rk || 0))) winner = { id: top[0].id, name: top[0].name };
     if (winner) r.players.get(winner.id).roundWins++;
   }
   const need = Math.floor(r.rounds / 2) + 1;
@@ -293,10 +303,10 @@ function applyDamage(r, shooter, target, amount, kind, zone) {
   io.to(target.id).emit('hurt', { by: shooter.id, amount: Math.round(amount), zone, kind });
   io.to(shooter.id).emit('hitConfirm', { target: target.id, amount: Math.round(amount), zone, kind, kill: target.hp <= 0 });
   if (target.hp <= 0) {
-    target.alive = false; target.hp = 0; target.deaths++; shooter.kills++;
+    target.alive = false; target.hp = 0; target.deaths++; shooter.kills++; shooter.rk = (shooter.rk || 0) + 1;
     io.to(r.code).emit('feed', { killer: shooter.id, victim: target.id, weapon: kind, zone });
     stopSpectatorsOf(r, target.id);
-    checkRoundEnd(r);
+    scheduleRespawn(r, target);
   }
   sendSelf(target);
   dirty(r);
@@ -324,7 +334,7 @@ io.on('connection', socket => {
     if (config.game.maintenance) return ack({ error: 'اللعبة تحت الصيانة حالياً' });
     leave();
     const code = newCode();
-    const r = { rounds: 3, round: 0, teamWins: [0, 0], leaders: [null, null], code, host: socket.id, phase: 'lobby', minutes: config.game.matchMinutes, mode: msg?.mode === 'teams' ? 'teams' : 'ffa', players: new Map(), respawnTimers: new Map(), endsAt: 0 };
+    const r = { rounds: 1, round: 0, teamWins: [0, 0], leaders: [null, null], code, host: socket.id, phase: 'lobby', minutes: config.game.matchMinutes, mode: msg?.mode === 'teams' ? 'teams' : 'ffa', players: new Map(), respawnTimers: new Map(), endsAt: 0 };
     rooms.set(code, r);
     join(r, msg, ack);
   });
@@ -367,7 +377,7 @@ io.on('connection', socket => {
     ack({ ok: true, code: r.code, me: socket.id });
     sendSelf(p);
     if (r.phase === 'playing' || r.phase === 'between') {
-      p.alive = false; p.hp = 0; sendSelf(p); // بيدخل من الجولة الجاية
+      p.alive = false; p.hp = 0; if (r.phase === 'playing') scheduleRespawn(r, p, 3000); sendSelf(p); // بيدخل بعد 3 ثواني
       socket.emit('started', { endsAt: r.endsAt, goAt: r.goAt, now: Date.now(), round: r.round, rounds: r.rounds, resumed: true });
     }
     dirty(r);
@@ -414,7 +424,7 @@ io.on('connection', socket => {
   // المضيف بيختار مدة الجولة
   socket.on('duration', m => {
     const { r } = ctx(); if (!r || r.host !== socket.id || r.phase === 'playing') return;
-    if ([5, 10, 15, 30, 60, 120].includes(m)) { r.minutes = m; dirty(r); }
+    if ([3, 5, 10, 15, 20, 30, 45, 60, 90, 120].includes(m)) { r.minutes = m; dirty(r); }
   });
   socket.on('rounds', n => {
     const { r } = ctx(); if (!r || r.host !== socket.id || r.phase === 'playing' || r.phase === 'between') return;
