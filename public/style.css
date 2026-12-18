@@ -598,3 +598,14 @@ body.ads #xhair i{opacity:.9}
 #fire{border-color:rgba(215,240,255,.9);box-shadow:0 0 22px rgba(140,210,255,.6),inset 0 0 20px rgba(140,210,255,.3)}
 #reload,#markBtn,#trBtns .round,#micBtn,#lightBtn{border-color:rgba(215,240,255,.85)}
 #hpBar i{box-shadow:0 0 14px rgba(150,215,255,.95)}
+
+/* اللعب بالعرض بس */
+#rotate{display:none;position:absolute;inset:0;z-index:50;background:rgba(5,9,12,.94);color:#eaf6ff;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
+#rotate svg{width:130px;height:130px}
+#rotate .rotPh{transform-origin:60px 52px;animation:rotPh 2s ease-in-out infinite}
+@keyframes rotPh{0%,25%{transform:rotate(90deg);opacity:0}50%,100%{transform:rotate(0);opacity:1}}
+#rotate b{font-size:26px;font-weight:900}
+#rotate span{color:#b9c6cf;font-size:15px;max-width:280px}
+@media (orientation:portrait){ #rotate{display:flex} }
+#rotHint{display:block;margin-top:6px;max-width:300px;font-size:13px;color:#ffd23f;line-height:1.6}
+#rotHint b{font-size:inherit;font-weight:900}

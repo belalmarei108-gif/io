@@ -143,6 +143,7 @@ $('join').onclick = async () => {
 };
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
 $('practice').onclick = async () => {
+  goFull();
   if (!(await prepare())) return;
   practice = true; meId = 'me';
   room = { code: 'تدريب', host: 'me', phase: 'playing', mode: 'ffa', endsAt: Date.now() + 30 * 60000, round: 1, rounds: 1,
@@ -387,7 +388,13 @@ function goHome() {
   releaseWake(); stopGeo();
   show('home');
 }
-function goFull() { try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); } catch {} }
+// إذا الرابط مفتوح من جوّا إنستغرام/فيسبوك/تيك توك: الشاشة غالباً ما بتلف، فبنقله يفتحه بكروم أو سفاري
+if (/Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Snapchat|Line\//i.test(navigator.userAgent)) $('rotHint').innerHTML = 'إنت فاتح اللعبة من جوّا تطبيق (متل إنستغرام)، وهون الشاشة ما بتلف.<br>اكبس على <b>⋯</b> فوق واختار <b>فتح بالمتصفح</b> (كروم أو سفاري).';
+// شاشة كاملة، وبنقفل التلفون على العرض (متل الفيلم) لو المتصفح بيسمح
+function goFull() {
+  const lock = () => { try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {} };
+  try { const p = document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); if (p) p.then(lock, lock); else lock(); } catch { lock(); }
+}
 
 // ---------- الدخول للعب ----------
 function enterGame(title) {
