@@ -15,7 +15,7 @@ export function setMicStream(s) {
 }
 // الآيفون والآيباد: بنخلي الصوت يطلع من السماعة حتى لو الجهاز على الصامت، وبنصحّي الصوت إذا نام
 export function wakeAudio() {
-  try { if (navigator.audioSession && navigator.audioSession.type !== 'play-and-record') navigator.audioSession.type = 'play-and-record'; } catch {}
+  // ما منجبر 'play-and-record' (الآيفون كان يطلّع الصوت من سماعة الأذن وواطي). المتصفح بيختار لحاله والصوت من السبيكر
   if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
 }
 export async function initVoice(audioCtxFactory) {
@@ -33,7 +33,7 @@ export async function startTalk(channel, send) {
   if (micStream && !micStream.getAudioTracks().some(t => t.readyState === 'live')) { micStream = null; src = null; }
   if (!micStream) {
     try {
-      micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
     } catch { return false; }
   }
   if (!src) {

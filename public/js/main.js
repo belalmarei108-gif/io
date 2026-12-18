@@ -19,7 +19,7 @@ const store = {
 };
 const prefs = {
   name: store.get('name', ''), color: store.get('color', SWATCHES[0]), skin: 'none',
-  vol: store.get('vol', 0.8), tap: store.get('tap', false), left: store.get('left', false),
+  vol: store.get('vol2', 1), tap: store.get('tap', false), left: store.get('left', false),
   vib: store.get('vib', true), mute: store.get('mute', false), qual: store.get('qual', 'auto'),
   vw: store.get('vw', 1), vv: store.get('vv', 1), vf: store.get('vf', 1), vm: store.get('vm', 1), mic: store.get('mic', 1), walkie: store.get('walkie', 1), auto: store.get('auto', true), skel: store.get('skel', false), res: store.get('res', /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? '720' : '1080'),
 };
@@ -124,7 +124,7 @@ function send(ev, data, ack) { if (practice) return practiceServer(ev, data); so
 function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); syncMusic(); }
 
 // ---------- موسيقى الواجهة: بتشتغل بالواجهة الأولى بس، وبصوت واطي، وبتوقف لما يفوت على الغرفة أو التدريب ----------
-const MUSIC_VOL = 0.22;
+const MUSIC_VOL = 0.5; // الأغنية واضحة
 let menuMusic = null, musicGain = null, musicWanted = true;
 function musicSetup() {
   if (menuMusic) return true;
@@ -193,8 +193,20 @@ function needName() {
   if (!prefs.name) { toast('اكتب اسمك أول'); $('name').focus(); return true; }
   return false;
 }
+// تنبيه قبل اللعب (مرة كل ما تفتح اللعبة): نظافة الكاميرا، لا تغطيها، النت، القوانين — وبيكبس أوكي
+function preNotice() {
+  if (sessionStorage.getItem('preOk') && navigator.onLine) return Promise.resolve(true);
+  return new Promise(res => {
+    const upd = () => { $('preNet').hidden = navigator.onLine; $('preOk').disabled = !navigator.onLine; };
+    upd(); addEventListener('online', upd); addEventListener('offline', upd);
+    openModal('preModal');
+    $('preOk').onclick = () => { sessionStorage.setItem('preOk', '1'); $('preModal').hidden = true; removeEventListener('online', upd); removeEventListener('offline', upd); res(true); };
+    const w = setInterval(() => { if ($('preModal').hidden) { clearInterval(w); res(!!sessionStorage.getItem('preOk')); } }, 300);
+  });
+}
 $('create').onclick = async () => {
   if (needName()) return;
+  if (!(await preNotice())) return;
   if (!(await requirePerms())) return;
   if (!(await prepare())) return;
   socket.emit('create', { name: prefs.name, color: prefs.color, skin: prefs.skin, token }, onJoined);
@@ -203,12 +215,14 @@ $('join').onclick = async () => {
   if (needName()) return;
   const code = $('code').value.trim();
   if (code.length !== 4) return toast('الرمز أربع حروف');
+  if (!(await preNotice())) return;
   if (!(await requirePerms())) return;
   if (!(await prepare())) return;
   socket.emit('join', { code, name: prefs.name, color: prefs.color, skin: prefs.skin, token }, onJoined);
 };
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
 $('practice').onclick = async () => {
+  if (!(await preNotice())) return;
   await goFull();
   if (!(await prepare())) return;
   practice = true; meId = 'me';
@@ -243,6 +257,7 @@ function gateRow(id, st) { const li = $(id); if (!li) return; li.className = st 
 async function openGate() {
   const g = $('gate'); if (g.dataset.busy) return; g.dataset.busy = '1';
   goFull(); // من أول كبسة: شاشة كاملة وبالعرض (أندرويد). الآيفون ما بيسمح
+  if (!camStream) setSession('playback');
   if (musicSetup()) syncMusic();
   initAudio();
   // الأذونات بنطلبها مرة وحدة بس (أول مرة). بعدها الكبسة بس بتشغّل الأغنية
@@ -252,12 +267,14 @@ async function openGate() {
     return;
   }
   store.set('permsAsked', true); g.classList.add('asking');
+  setSession('auto');
   let cam = false, mic = false, loc = false;
   gateRow('gCam', 0); gateRow('gMic', 0);
   try {
     const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: true });
     cam = st.getVideoTracks().length > 0; mic = st.getAudioTracks().length > 0; st.getTracks().forEach(t => t.stop());
     if (cam) store.set('camOK', true);
+    setSession('playback');
   } catch {
     try { const v = await navigator.mediaDevices.getUserMedia({ video: true }); cam = true; v.getTracks().forEach(t => t.stop()); } catch {}
     try { const a = await navigator.mediaDevices.getUserMedia({ audio: true }); mic = true; a.getTracks().forEach(t => t.stop()); } catch {}
@@ -359,7 +376,8 @@ function saveSettings() {
   prefs.vib = $('optVib').checked; prefs.skel = $('optSkel').checked; prefs.res = $('optRes').value; prefs.auto = $('optAuto').checked;
   const oldQual = prefs.qual; prefs.mute = $('optMute').checked; prefs.qual = $('optQual').value;
   for (const [id, k] of SOUND_OPTS) prefs[k] = +$(id).value;
-  for (const k of ['vol', 'tap', 'left', 'vib', 'skel', 'res', 'auto', 'mute', 'qual', 'vw', 'vv', 'vf', 'vm', 'mic', 'walkie']) store.set(k, prefs[k]);
+  for (const k of ['tap', 'left', 'vib', 'skel', 'res', 'auto', 'mute', 'qual', 'vw', 'vv', 'vf', 'vm', 'mic', 'walkie']) store.set(k, prefs[k]);
+  store.set('vol2', prefs.vol);
   applySound();
   if (oldQual !== prefs.qual) { const r = applyQuality(); if (r && r !== prefs.res) { prefs.res = r; store.set('res', r); $('optRes').value = r; } }
   renderHud();
@@ -370,7 +388,7 @@ function saveSettings() {
 const SOUND_OPTS = [['optVWeapons', 'vw'], ['optVVoices', 'vv'], ['optVFx', 'vf'], ['optVMusic', 'vm'], ['optMic', 'mic'], ['optWalkie', 'walkie']];
 function applySound() {
   setVolume(prefs.vol); setMuted(prefs.mute);
-  setBusVolume('weapons', prefs.vw * 1.45); // الطخ والقنبلة عاليين setBusVolume('voices', prefs.vv); setBusVolume('fx', prefs.vf); setBusVolume('music', prefs.vm);
+  setBusVolume('weapons', prefs.vw * 1.8); // الطخ والقنبلة عاليين setBusVolume('voices', prefs.vv); setBusVolume('fx', prefs.vf); setBusVolume('music', prefs.vm);
   setMicGain(prefs.mic); setVoiceVolume(prefs.mute ? 0 : prefs.walkie);
 }
 applySound(); document.body.classList.remove('left');
@@ -453,8 +471,11 @@ async function prepare() {
   startDetectLoop();
   return true;
 }
+// الآيفون: بالواجهة 'playback' (الأغنية بتطلع عالية حتى لو التلفون على الصامت)، وباللعب 'auto' عشان المايك يشتغل
+function setSession(t) { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch {} }
 async function startCamera(force) {
   if (camStream && !force) return true;
+  setSession('auto');
   if (!navigator.mediaDevices?.getUserMedia) { toast('المتصفح ما بيدعم الكاميرا. افتح الرابط بـ Chrome أو Safari وعلى https'); return false; }
   camStream?.getTracks().forEach(t => t.stop());
   const apple = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -469,7 +490,7 @@ async function startCamera(force) {
     ...(phone ? [] : [true]),
   ];
   // الكاميرا والمايك بطلب واحد: التلفونات (خصوصاً الآيفون) بتوقف المايك إذا انطلب لحال والكاميرا شغالة
-  const AUD = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
+  const AUD = { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
   for (const v of tries) {
     try { camStream = await navigator.mediaDevices.getUserMedia({ video: v, audio: AUD }); break; }
     catch (e) {
@@ -637,6 +658,7 @@ function stopCamera() {
   try { if (torchOn) camTrack?.applyConstraints({ advanced: [{ torch: false }] }); } catch {}
   camStream?.getTracks().forEach(t => t.stop()); camStream = null; camTrack = null; torchOn = false;
   try { video.srcObject = null; } catch {}
+  setSession('playback');
 }
 addEventListener('pagehide', stopCamera);
 document.addEventListener('visibilitychange', () => { if (document.hidden && !playing && !roomCode) stopCamera(); });

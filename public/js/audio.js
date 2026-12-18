@@ -3,6 +3,7 @@ let ctx, master, comp, verb, verbIn, noiseBuf;
 let volume = 0.8;
 // مجموعات الصوت: كل مجموعة إلها مستوى لحالها بالإعدادات
 let cur; const bus = {};
+const BOOST = 2.2;
 const busVol = { weapons: 1, voices: 1, fx: 1, music: 1 };
 let muted = false;
 const SAMPLES = ['pistol', 'shotgun', 'rifle', 'sniper', 'bolt', 'smg', 'lqm', 'draw', 'slash', 'pin', 'boom', 'alarm', 'sonar', 'fart', 'meme', 'arab'];
@@ -14,12 +15,13 @@ export function initAudio() {
   if (!AC) return;
   ctx = new AC({ latencyHint: 'interactive' });
   comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.2;
-  master = ctx.createGain(); master.gain.value = volume;
-  comp.connect(master).connect(ctx.destination);
-  for (const k of Object.keys(busVol)) { bus[k] = ctx.createGain(); bus[k].gain.value = busVol[k]; bus[k].connect(comp); }
+  // صوت عالي: منكبّر الصوت كله (BOOST) وبعدين ليميتر بيمنع التشويش/التكسير
+  comp.threshold.value = -4; comp.knee.value = 2; comp.ratio.value = 20; comp.attack.value = 0.001; comp.release.value = 0.12;
+  master = ctx.createGain(); master.gain.value = volume * BOOST;
+  master.connect(comp).connect(ctx.destination);
+  for (const k of Object.keys(busVol)) { bus[k] = ctx.createGain(); bus[k].gain.value = busVol[k]; bus[k].connect(master); }
   cur = bus.fx;
-  master.gain.value = muted ? 0 : volume;
+  master.gain.value = muted ? 0 : volume * BOOST;
   // الأصوات الحقيقية: منحمّلها بالخلفية (صغيرة)، ولحد ما تجهز منستعمل الأصوات المركّبة
   for (const k of SAMPLES) fetch(`/audio/sfx/${k}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => new Promise((ok, no) => { const p = ctx.decodeAudioData(a, ok, no); p?.catch?.(no); })).then(b => { buf[k] = b; }).catch(() => {});
   // صدى خارجي (ريفيرب) مولّد
@@ -33,8 +35,8 @@ export function initAudio() {
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
 export const getCtx = () => { initAudio(); return ctx; };
-export function setVolume(v) { volume = v; if (master) master.gain.value = muted ? 0 : v; }
-export function setMuted(m) { muted = !!m; if (master) master.gain.value = muted ? 0 : volume; }
+export function setVolume(v) { volume = v; if (master) master.gain.value = muted ? 0 : v * BOOST; }
+export function setMuted(m) { muted = !!m; if (master) master.gain.value = muted ? 0 : volume * BOOST; }
 export function setBusVolume(k, v) { busVol[k] = v; if (bus[k]) bus[k].gain.value = v; }
 export const musicBus = () => { initAudio(); return bus.music; };
 // تشغيل صوت حقيقي من ملف. إذا لسا ما تحمّل بيرجع false عشان نستعمل البديل
