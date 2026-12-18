@@ -61,6 +61,10 @@ app.use(express.static(path.join(__dirname, 'public'), {
 app.get('/api/config', (_req, res) => res.json(publicConfig()));
 // بنتأكد من جوجل إنه الدخول حقيقي، وبنرجّع رقم الحساب الثابت (sub) والاسم والصورة
 // نسخة احتياطية من إعدادات اللاعب (الحساب، الجهاز...) بكوكي طويلة العمر، عشان ما يرجع ينسأل
+app.get('/api/top', (_req, res) => {
+  const d = new Date().toISOString().slice(0, 10); if (d !== topDay) { topDay = d; top = new Map(); }
+  res.json([...top.values()].sort((a, b) => b.kills - a.kills || b.wins - a.wins).slice(0, 10));
+});
 app.post('/api/remember', (req, res) => {
   const b = req.body && typeof req.body === 'object' ? req.body : {};
   const v = encodeURIComponent(JSON.stringify(b));
@@ -144,6 +148,16 @@ const SKINS = ['none', 'soldier', 'ninja', 'knight', 'king', 'astro', 'pirate'];
 const OFFLINE_MS = 25000;
 const TEAM_MAX = 10; // لحد 10 ضد 10
 
+// زومبي: فريق 0 = بشر، فريق 1 = زومبي. بيتعامل متل الفرق (ما في طخ على زملاءك)
+const teamish = r => r.mode === 'teams' || r.mode === 'zombie';
+const MODES = ['teams', 'duel', 'zombie'];
+// أبطال اليوم (بالذاكرة، بيتصفّر كل يوم)
+let topDay = '', top = new Map();
+function topAdd(p, k, v) {
+  const d = new Date().toISOString().slice(0, 10); if (d !== topDay) { topDay = d; top = new Map(); }
+  const key = p.token || p.name; const e = top.get(key) || { name: p.name, color: p.color, kills: 0, wins: 0, lvl: p.lvl || 0 };
+  e.name = p.name; e.color = p.color; e.lvl = p.lvl || e.lvl; e[k] += v; top.set(key, e);
+}
 function makePlayer(socket, name, color) {
   return {
     id: socket.id, name, color, team: 0, ready: false, skin: 'none',
@@ -162,7 +176,7 @@ function roomView(r) {
     code: r.code, host: r.host, phase: r.phase, mode: r.mode, minutes: r.minutes, rounds: r.rounds, round: r.round, teamWins: r.teamWins, leaders: [leaderOf(r, 0), leaderOf(r, 1)], endsAt: r.endsAt,
     players: [...r.players.values()].map(p => ({
       id: p.id, name: p.name, color: p.color, team: p.team, skin: p.skin, vote: p.vote || null, ready: p.ready, hp: p.hp, alive: p.alive,
-      kills: p.kills, deaths: p.deaths, damage: p.damage, roundWins: p.roundWins || 0, shots: p.shots || 0, hits: p.hits || 0, respawnAt: p.respawnAt, weapon: p.weapon, offline: !!p.offline
+      kills: p.kills, deaths: p.deaths, damage: p.damage, roundWins: p.roundWins || 0, shots: p.shots || 0, hits: p.hits || 0, respawnAt: p.respawnAt, weapon: p.weapon, offline: !!p.offline, lvl: p.lvl || 0
     }))
   };
 }
@@ -216,7 +230,7 @@ function radarTick(r) {
     const out = [];
     for (const o of list) {
       if (o === me || !o.pos || !o.alive || now - o.pos.t > 15000) continue;
-      const ally = r.mode === 'teams' && o.team === me.team;
+      const ally = teamish(r) && o.team === me.team;
       const marked = (o.markedBy?.[me.team] || 0) > now;
       // الأعداء ما بيبينوا أبداً على الرادار ولا الخريطة: بس فريقك.
       if (ally) out.push({ id: o.id, lat: o.pos.lat, lon: o.pos.lon, acc: o.pos.acc, ally });
@@ -259,6 +273,10 @@ function startRound(r) {
   const mins = r.minutes || config.game.matchMinutes;
   r.goAt = Date.now() + 3600;           // عد تنازلي 3-2-1 قبل الجولة (ممنوع الطخ)
   r.endsAt = r.goAt + mins * 60000;
+  if (r.mode === 'zombie') { // كل جولة: زومبي واحد عشوائي والباقي بشر
+    const ps = [...r.players.values()].filter(p => !p.offline); for (const p of r.players.values()) p.team = 0;
+    const z = ps[Math.floor(Math.random() * ps.length)]; if (z) { z.team = 1; r.firstZ = z.id; }
+  }
   for (const p of r.players.values()) { p.respawnAt = 0; p.rk = 0; p.markedBy = {}; resetLoadout(p); p.spawnProtectUntil = r.goAt; sendSelf(p); }
   r.timer = setTimeout(() => endRound(r, 'time'), r.endsAt - Date.now());
   io.to(r.code).emit('started', { endsAt: r.endsAt, goAt: r.goAt, now: Date.now(), round: r.round, rounds: r.rounds });
@@ -266,7 +284,7 @@ function startRound(r) {
 }
 function sidesAlive(r) {
   const alive = [...r.players.values()].filter(p => p.alive && !p.offline);
-  if (r.mode === 'teams') return [0, 1].map(t => alive.filter(p => p.team === t));
+  if (teamish(r)) return [0, 1].map(t => alive.filter(p => p.team === t));
   return alive.map(p => [p]);
 }
 function checkRoundEnd(r) {
@@ -281,17 +299,20 @@ function endRound(r, reason) {
   for (const t of r.respawnTimers.values()) clearTimeout(t); r.respawnTimers.clear();
   // الفايز بالجولة: اللي قتل أكتر فيها (أو الفريق اللي قتل أكتر)
   const ps = [...r.players.values()];
-  if (r.mode === 'teams') {
+  if (r.mode === 'zombie') { // البشر بيربحوا إذا ضل منهم حدا لآخر الوقت
+    winner = { team: ps.some(p => p.team === 0 && !p.offline) ? 0 : 1 }; r.teamWins[winner.team]++;
+    for (const p of ps) if (p.team === winner.team) topAdd(p, 'wins', 1);
+  } else if (r.mode === 'teams') {
     const k = [0, 1].map(t => ps.filter(p => p.team === t).reduce((a, p) => a + (p.rk || 0), 0));
     if (k[0] !== k[1]) winner = { team: k[0] > k[1] ? 0 : 1 };
     if (winner) r.teamWins[winner.team]++;
   } else {
     const top = ps.sort((x, y) => (y.rk || 0) - (x.rk || 0));
     if (top.length && (top[0].rk || 0) > 0 && (top.length === 1 || top[0].rk > (top[1].rk || 0))) winner = { id: top[0].id, name: top[0].name };
-    if (winner) r.players.get(winner.id).roundWins++;
+    if (winner) { r.players.get(winner.id).roundWins++; topAdd(r.players.get(winner.id), 'wins', 1); }
   }
   const need = Math.floor(r.rounds / 2) + 1;
-  const best = r.mode === 'teams' ? Math.max(...r.teamWins) : Math.max(0, ...[...r.players.values()].map(p => p.roundWins));
+  const best = teamish(r) ? Math.max(...r.teamWins) : Math.max(0, ...[...r.players.values()].map(p => p.roundWins));
   const over = r.round >= r.rounds || (r.rounds > 1 && best >= need);
   // انتظار أقصر بين الجولات: النتيجة 3 ثواني (1 ضد 1) أو 4، وبعدين عد 3-2-1 وبتبلش لحالها
   const wait = r.mode === 'duel' ? 3000 : 4000;
@@ -325,7 +346,7 @@ function removePlayer(r, id) {
 function applyDamage(r, shooter, target, amount, kind, zone) {
   const now = Date.now();
   if (!target.alive || now < target.spawnProtectUntil) return false;
-  if (r.mode === 'teams' && shooter.team === target.team) return false;
+  if (teamish(r) && shooter.team === target.team) return false;
   amount = Math.max(0, Math.min(amount, config.game.maxHitDamage, target.hp)); // أي إصابة ما بتتعدى 100
   target.hp -= amount;
   target.lastHurt = now;
@@ -336,6 +357,11 @@ function applyDamage(r, shooter, target, amount, kind, zone) {
   if (target.hp <= 0) {
     target.alive = false; target.hp = 0; target.deaths++; shooter.kills++; shooter.rk = (shooter.rk || 0) + 1;
     io.to(r.code).emit('feed', { killer: shooter.id, victim: target.id, weapon: kind, zone });
+    topAdd(shooter, 'kills', 1);
+    if (r.mode === 'zombie' && shooter.team === 1 && target.team === 0) {
+      target.team = 1; io.to(r.code).emit('infected', { id: target.id, by: shooter.id });
+      if (![...r.players.values()].some(p => p.team === 0 && !p.offline)) setTimeout(() => endRound(r, 'infected'), 800);
+    }
     stopSpectatorsOf(r, target.id);
     if (r.mode === 'duel') setTimeout(() => endRound(r, 'kill'), 600); // 1 ضد 1: أول قتلة بتنهي الجولة
     else scheduleRespawn(r, target);
@@ -366,7 +392,7 @@ io.on('connection', socket => {
     if (config.game.maintenance) return ack({ error: 'اللعبة تحت الصيانة حالياً' });
     leave();
     const code = newCode();
-    const r = { rounds: 1, round: 0, teamWins: [0, 0], leaders: [null, null], code, host: socket.id, phase: 'lobby', minutes: config.game.matchMinutes, mode: ['teams', 'duel'].includes(msg?.mode) ? msg.mode : 'ffa', players: new Map(), respawnTimers: new Map(), endsAt: 0 };
+    const r = { rounds: 1, round: 0, teamWins: [0, 0], leaders: [null, null], code, host: socket.id, phase: 'lobby', minutes: config.game.matchMinutes, mode: MODES.includes(msg?.mode) ? msg.mode : 'ffa', players: new Map(), respawnTimers: new Map(), endsAt: 0 };
     if (r.mode === 'duel') r.rounds = 5;
     rooms.set(code, r);
     join(r, msg, ack);
@@ -401,7 +427,7 @@ io.on('connection', socket => {
     const name = clean(msg?.name, 16) || 'لاعب';
     let color = isHex(msg?.color) ? msg.color.toLowerCase() : COLORS[r.players.size % COLORS.length];
     const p = makePlayer(socket, name, color);
-    p.token = token;
+    p.token = token; p.lvl = Math.max(0, Math.min(99, msg?.lvl | 0));
     if (SKINS.includes(msg?.skin)) p.skin = msg.skin;
     p.team = r.mode === 'teams' ? ([...r.players.values()].filter(x => x.team === 0).length <= [...r.players.values()].filter(x => x.team === 1).length ? 0 : 1) : 0;
     resetLoadout(p);
@@ -454,9 +480,10 @@ io.on('connection', socket => {
     const { r } = ctx(); if (!r || r.host !== socket.id || r.phase === 'playing') return;
     if (mode === r.mode) return; // نفس الوضع: ما منغيّر الفرق اللي اختاروها
     if (mode === 'duel' && r.players.size > 2) return socket.emit('toast', 'وضع 1 ضد 1 بس للاعبين اثنين');
-    r.mode = ['teams', 'duel'].includes(mode) ? mode : 'ffa';
+    r.mode = MODES.includes(mode) ? mode : 'ffa';
     if (r.mode === 'duel' && r.rounds < 3) r.rounds = 5; // 1 ضد 1: أحسن من 5 جولات
     let i = 0; for (const p of r.players.values()) { p.team = r.mode === 'teams' ? (i++ % 2) : 0; p.vote = null; }
+    if (r.mode === 'zombie' && r.rounds < 3) r.rounds = 3;
     dirty(r);
   });
   // المضيف بيختار مدة الجولة
@@ -539,7 +566,7 @@ io.on('connection', socket => {
     const fresh = q => q.pos && Date.now() - q.pos.t < 20000;
     for (const q of r.players.values()) {
       if (q === p || q.offline || !q.alive) continue;
-      if (r.mode === 'teams' && q.team === p.team) continue;
+      if (teamish(r) && q.team === p.team) continue;
       let d = null;
       if (fresh(p) && fresh(q)) {
         const k = Math.cos(p.pos.lat * Math.PI / 180);
@@ -579,7 +606,7 @@ io.on('connection', socket => {
   socket.on('mark', id => {
     const { r, p } = ctx(); if (!p || r.phase !== 'playing' || !p.alive || !rateOk(socket, 3)) return;
     const t = r.players.get(id);
-    if (!t || t === p || (r.mode === 'teams' && t.team === p.team)) return;
+    if (!t || t === p || (teamish(r) && t.team === p.team)) return;
     const now = Date.now();
     if (now - (p.lastMark || 0) < 3000) return;
     p.lastMark = now;
@@ -601,6 +628,11 @@ io.on('connection', socket => {
   });
 
   // اللاسلكي: صوت مباشر (PCM 16kHz) بينبعث بقطع صغيرة. الفريق مع بعض، والقادة مع بعض.
+  // رسائل سريعة (يلا، ساعدوني، هون العدو...): لفريقك، أو للكل إذا مش فرق
+  socket.on('qc', i => {
+    const { r, p } = ctx(); if (!p || !rateOk(socket, 3) || !Number.isInteger(i) || i < 0 || i > 7) return;
+    for (const q of r.players.values()) if (q !== p && (!teamish(r) || q.team === p.team)) io.to(q.id).emit('qc', { from: p.id, i });
+  });
   socket.on('voice', (msg) => {
     const { r, p } = ctx(); if (!p || !rateOk(socket, 60)) return;
     const data = msg?.d;
@@ -608,7 +640,7 @@ io.on('connection', socket => {
     const ch = msg.ch;
     // الدور بالحكي: كل قناة إلها "دور" واحد. اللي عم يحكي بيمسك الدور لحد ما يسكت ~0.9 ثانية،
     // وبعدها اللي بعده بيآخذ الدور لحاله. اللي بيحكي بنص كلام غيره بيوصله "استنى".
-    const key = ch === 'team' && r.mode === 'teams' && r.players.size > 2 ? 'T' + p.team : ch === 'leaders' ? 'L' : 'A';
+    const key = ch === 'team' && teamish(r) && r.players.size > 2 ? 'T' + p.team : ch === 'leaders' ? 'L' : 'A';
     r.floor ||= new Map();
     const f = r.floor.get(key), now = Date.now();
     if (f && f.id !== p.id && now - f.t < 900 && r.players.has(f.id)) {
@@ -638,7 +670,7 @@ io.on('connection', socket => {
     const { r, p } = ctx(); if (!p || p.alive || !rateOk(socket, 5)) return;
     const old = p.spectating;
     const t = id && r.players.get(id);
-    const allowed = t && t !== p && t.alive && !t.offline && r.mode === 'teams' && t.team === p.team; // بس فريقك
+    const allowed = t && t !== p && t.alive && !t.offline && teamish(r) && t.team === p.team; // بس فريقك
     p.spectating = allowed ? t.id : null;
     if (old && old !== p.spectating) io.to(old).emit('specCount', specCount(r, old));
     if (p.spectating) io.to(p.spectating).emit('specCount', specCount(r, p.spectating));

@@ -1,0 +1,46 @@
+# طخطخة (Takhtakha) — Guide for Claude
+
+Read this first. It is the full handoff for anyone (Claude) continuing work on this game.
+
+## Who you work for
+- Owner: Belal. He writes in **Levantine Arabic** (often by voice, with typos) — **always reply in Levantine Arabic**, short and clear, no jargon.
+- He is not a programmer. When he asks for a change, **just do it end-to-end**: edit the code, test it, commit, and push to `main`. Don't ask him to run commands.
+- Pushing to `main` on GitHub (`belalmarei108-gif/io`) **auto-deploys to Render** (render.yaml). That is how he "opens the app and finds it changed".
+- Push command (retry up to 4 times on network errors):
+  `git -c push.negotiate=true push -q origin main`
+- Be honest: say what was tested (browser/Playwright) and what wasn't (real iPhone/iPad/Android/Safari).
+- Never recreate a specific existing commercial game; build original mechanics only.
+- Never commit secrets (.env, config.json). ADMIN_KEY and GOOGLE_CLIENT_ID come from Render env vars.
+- ElevenLabs (if connected) spends his credits — only use it when he asks for professional voices; check `estimate_only` first; never retry a generation.
+
+## What the game is
+A multiplayer **AR shooting game in the phone browser**: you point the rear camera at real people and shoot them. Landscape only (except an upright fallback inside Instagram). Arabic UI.
+
+## Stack / files
+- `server.js` — Node + Express 5 + Socket.IO. Rooms (4-letter code, up to 20 players, 10 v 10), modes: `ffa`, `teams`, `duel` (1v1, best of 5, a kill ends the round), `zombie` (one random zombie, killed humans become zombies; humans win if any survive the timer). Time-based rounds, respawn after 10s, damage zones, grenades, radar (allies only), walkie floor control, 25s offline grace then removed, `/api/top` (today's top players, in memory), `/api/remember` (long-lived cookie backup of the player's saved setup), `/api/google` (Google login if GOOGLE_CLIENT_ID set), `/robots.txt`, `/sitemap.xml`, compression.
+- `public/index.html` — all screens (gate START box, login, device picker, shirt-color step, home, lobby, game HUD, settings, end screen, coach tutorial, pre-play notice, Instagram helpers).
+- `public/style.css` — styles. Later blocks at the end override earlier ones (the AR HUD block "واجهة AR جديدة" is the current game layout).
+- `public/js/main.js` — client logic (big file). Key parts: store (localStorage `tt.*` + cookie backup KEEP list), onboarding (`afterGate`, `setupSteps`: name → device → shirt color → home, each asked once ever), quality by device (`DEVICES`, `applyQuality`), camera/vision loop, firing/HUD (ammo segments, mags + floor-scan pickup, damage numbers, HP×5), grenades + "اهرب" warning, walkie (`bindTalk`, hold T on laptops), XP/levels (`addXp`, `RANKS`), quick chat (`QC`), zombie events, WhatsApp invite, daily top, end stats.
+- `public/js/vision.js` + `vision-worker.js` + `vision-core.js` — MediaPipe PoseLandmarker in a **module Worker** (the worker patches `self.import` so the wasm loader works; if this breaks, vision falls back to the main thread and the game freezes on laptops/iPads). `hitAt` = head / body / limbs.
+- `public/js/audio.js` — sound buses (weapons/voices/fx/music), BOOST + limiter, samples in `public/audio/sfx/` (real recordings), Arabic lines, `voice()` plays ElevenLabs clips `vrun/vwin/vlose`, `egy()` = Egyptian line on every death.
+- `public/js/voice.js` — walkie (16kHz, noise gate, filters).
+- `public/js/fpanim.js` — first-person weapon animation (sway, recoil, ADS). Weapon images: `public/img/fp/*.webp`.
+- `public/audio/menu.mp3` — menu music (home screen only).
+- `config.default.json` — game balance (copy to config.json to override; config.json is gitignored).
+- `public/admin.html` — admin panel (needs ADMIN_KEY).
+
+## Run & test
+- Install: `npm install`. Run: `PORT=3000 node server.js`.
+- Check syntax after edits: `node --check server.js && node --check public/js/main.js`.
+- Test with Playwright Chromium (preinstalled in Claude Code cloud): fake camera via `--use-fake-device-for-media-stream`; for a person video use `--use-file-for-fake-video-capture=<file.y4m>` and strip `facingMode` from getUserMedia in an init script. Pre-set localStorage to skip onboarding: `tt.account`, `tt.device`, `tt.colorSet`, `tt.permsAsked`, `tt.coachDone`, `tt.preOk`.
+- Socket tests: `socket.io-client` against localhost.
+- Take screenshots at 844x390 (phone landscape) and 1080x810 (iPad) and look at them before saying a layout is done.
+
+## Things Belal cares about (keep them working)
+- Ask things **once in a lifetime** (login, device, shirt color, permissions, tutorial, pre-play notice). Never nag.
+- No freezing on laptops/iPads (vision must stay in the Worker; quality from the device picker).
+- Real (not cartoon) weapon sounds, loud sound, menu music on home only.
+- Buttons that don't work must be removed.
+- Inside Instagram: show "انتقل إلى سفاري/كروم" button (x-safari-https on iOS, intent:// on Android) + arrow guide to ⋯ as fallback.
+- Every grenade warns enemies nearby ("اهرب اهرب").
+- Reply in Arabic, then he tests on his iPhone 15.

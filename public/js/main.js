@@ -15,7 +15,7 @@ const SWATCHES = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c0
 // ---------- التفضيلات ----------
 // كل إشي بنسأله مرة وحدة (الحساب، الجهاز، الأذونات، الشرح، التنبيه) بينحفظ للأبد.
 // سفاري بيمسح localStorage إذا ما فتحت الموقع 7 أيام، فمنعمل نسخة احتياطية بكوكي من السيرفر (بتعيش سنتين) ومنرجّع منها.
-const KEEP = ['account', 'device', 'colorSet', 'permsAsked', 'coachDone', 'preOk', 'token', 'name', 'color', 'camOK', 'qual', 'res'];
+const KEEP = ['account', 'device', 'colorSet', 'xp', 'permsAsked', 'coachDone', 'preOk', 'token', 'name', 'color', 'camOK', 'qual', 'res'];
 try {
   const m = document.cookie.match(/(?:^|; )ttb=([^;]*)/);
   if (m) { const b = JSON.parse(decodeURIComponent(m[1])); for (const k of KEEP) if (b[k] != null && localStorage.getItem('tt.' + k) == null) localStorage.setItem('tt.' + k, JSON.stringify(b[k])); }
@@ -49,13 +49,23 @@ let room = null, meId = null, roomCode = null;
 let me = { hp: 100, alive: true, ammo: {}, reloadUntil: 0, grenades: 2, weapon: 'pistol' };
 let practice = false, playing = false;
 let clockOff = 0;               // فرق الساعة مع السيرفر
-let streak = 0;
+let streak = 0, bestStreak = 0, matchXp = 0;
+const teamish = () => room?.mode === 'teams' || room?.mode === 'zombie';
+// ---------- المستويات (XP) بتنحفظ مع الحساب ----------
+const RANKS = ['مجنّد', 'جندي', 'عريف', 'رقيب', 'ملازم', 'نقيب', 'قنّاص', 'قائد', 'بطل', 'أسطورة'];
+const lvlOf = xp => Math.floor(Math.sqrt((xp || 0) / 40));
+const rankOf = l => RANKS[Math.min(RANKS.length - 1, Math.floor(l / 2))];
+function addXp(n, why) {
+  if (practice || !n) return; const before = lvlOf(store.get('xp', 0)); const xp = store.get('xp', 0) + n; store.set('xp', xp); matchXp += n;
+  const l = lvlOf(xp); if (l > before) { announce(`ترقية! مستوى ${l} — ${rankOf(l)}`, 'big win'); sfx.streak(); }
+  renderAcc();
+}
 
 // ---------- الاتصال ----------
 const socket = io({ transports: ['websocket'], reconnectionDelay: 500, reconnectionDelayMax: 3000 });
 socket.on('connect', () => {
   $('status').textContent = 'متصل بالسيرفر ✓';
-  if (roomCode && !practice) socket.emit('join', { code: roomCode, name: prefs.name, color: prefs.color, skin: prefs.skin, token }, r => {
+  if (roomCode && !practice) socket.emit('join', { code: roomCode, name: prefs.name, color: prefs.color, skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, r => {
     if (r?.error) { toast(r.error); goHome(); } else { meId = r.me; if (r.resumed) toast('رجع الاتصال ✓'); }
   });
 });
@@ -228,7 +238,7 @@ $('create').onclick = async () => {
   if (!(await preNotice())) return;
   if (!(await requirePerms())) return;
   if (!(await prepare())) return;
-  socket.emit('create', { name: prefs.name, color: prefs.color, skin: prefs.skin, token }, onJoined);
+  socket.emit('create', { name: prefs.name, color: prefs.color, skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, onJoined);
 };
 $('join').onclick = async () => {
   if (needName()) return;
@@ -237,7 +247,7 @@ $('join').onclick = async () => {
   if (!(await preNotice())) return;
   if (!(await requirePerms())) return;
   if (!(await prepare())) return;
-  socket.emit('join', { code, name: prefs.name, color: prefs.color, skin: prefs.skin, token }, onJoined);
+  socket.emit('join', { code, name: prefs.name, color: prefs.color, skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, onJoined);
 };
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
 $('practice').onclick = async () => {
@@ -324,7 +334,7 @@ if (!account && store.get('name', '')) { account = { kind: 'guest', id: token, n
 function renderAcc() {
   $('acc').hidden = !account;
   if (!account) return;
-  $('accName').textContent = account.name;
+  { const l = lvlOf(store.get('xp', 0)); $('accName').innerHTML = `${esc(account.name)} <small class="lvl">Lv ${l} · ${rankOf(l)}</small>`; }
   const av = $('accAv');
   if (account.pic) { av.style.backgroundImage = `url("${account.pic.replace(/"/g, '')}")`; av.textContent = ''; }
   else { av.style.backgroundImage = ''; av.textContent = (account.name || '؟').trim().charAt(0); av.style.background = prefs.color; }
@@ -660,20 +670,20 @@ function renderLobby() {
   const mine = room.players.find(p => p.id === meId);
   $('modes').classList.toggle('locked', !host);
   const note = document.querySelector('.lb-note');
-  if (note) note.textContent = room.mode === 'duel' ? '1 ضد 1: أول قتلة بتنهي الجولة، وبعد 3 ثواني بتبلش الجاية (3-2-1).' : 'الجولة بتخلص على الوقت بس، واللي بيموت بيرجع بعد 10 ثواني.';
+  if (note) note.textContent = room.mode === 'zombie' ? '🧟 زومبي: واحد عشوائي بيبلش زومبي، وكل حدا بيقتله بيصير زومبي معه. البشر بيربحوا إذا ضل منهم حدا لآخر الوقت.' : room.mode === 'duel' ? '1 ضد 1: أول قتلة بتنهي الجولة، وبعد 3 ثواني بتبلش الجاية (3-2-1).' : 'الجولة بتخلص على الوقت بس، واللي بيموت بيرجع بعد 10 ثواني.';
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === room.mode);
   const skinName = id => SKINS.find(k => k.id === id)?.name || '';
   const row = p => {
     const isLead = room.mode === 'teams' && room.leaders?.[p.team] === p.id && room.players.filter(q => q.team === p.team).length > 1;
     const canLead = false;
     const team = '';
-    return `<li><span class="sw" style="background:${esc(p.color)}"></span><span class="nm">${isLead ? '<span class="crown">♛ </span>' : ''}${esc(p.name)}${p.id === meId ? ' (أنت)' : ''}</span>${team}${canLead ? `<button class="tg" data-lead="${esc(p.id)}" type="button">خلّيه قائد</button>` : ''}${p.id === room.host ? '<span class="tg">المضيف</span>' : ''}<span class="tg ${p.ready ? 'rd' : ''}">${p.offline ? 'منقطع' : p.ready ? 'جاهز' : 'مش جاهز'}</span></li>`;
+    return `<li><span class="sw" style="background:${esc(p.color)}"></span><span class="nm">${isLead ? '<span class="crown">♛ </span>' : ''}${esc(p.name)}${p.id === meId ? ' (أنت)' : ''} <small class="lvl">Lv ${p.lvl || 0}</small></span>${team}${canLead ? `<button class="tg" data-lead="${esc(p.id)}" type="button">خلّيه قائد</button>` : ''}${p.id === room.host ? '<span class="tg">المضيف</span>' : ''}<span class="tg ${p.ready ? 'rd' : ''}">${p.offline ? 'منقطع' : p.ready ? 'جاهز' : 'مش جاهز'}</span></li>`;
   };
   if (room.mode === 'teams') {
     const t = [0, 1].map(k => room.players.filter(p => p.team === k));
-    const join = k => mine && mine.team !== k && t[k].length < 4 ? ` <button class="tg t${k}" data-join="${k}" type="button">انضم ${k ? 'للأزرق' : 'للأحمر'}</button>` : '';
-    $('plist').innerHTML = `<li class="teamhead">${t[0].length} ضد ${t[1].length}</li><li class="teamhead" style="color:#ff8a73">الفريق الأحمر (${t[0].length}/4)${join(0)}</li>` + t[0].map(row).join('') +
-      `<li class="teamhead" style="color:var(--ally)">الفريق الأزرق (${t[1].length}/4)${join(1)}</li>` + t[1].map(row).join('');
+    const join = k => mine && mine.team !== k && t[k].length < 10 ? ` <button class="tg t${k}" data-join="${k}" type="button">انضم ${k ? 'للأزرق' : 'للأحمر'}</button>` : '';
+    $('plist').innerHTML = `<li class="teamhead">${t[0].length} ضد ${t[1].length}</li><li class="teamhead" style="color:#ff8a73">الفريق الأحمر (${t[0].length}/10)${join(0)}</li>` + t[0].map(row).join('') +
+      `<li class="teamhead" style="color:var(--ally)">الفريق الأزرق (${t[1].length}/10)${join(1)}</li>` + t[1].map(row).join('');
   } else $('plist').innerHTML = room.players.map(row).join('');
   // التصويت على القائد: مربعات بأسماء زملاءك (بدون اسمك)
   const mates = room.mode === 'teams' && mine ? room.players.filter(p => p.team === mine.team && p.id !== meId) : [];
@@ -699,7 +709,7 @@ function renderLobby() {
   const close = [];
   for (let i = 0; i < room.players.length; i++) for (let j = i + 1; j < room.players.length; j++) {
     const a = room.players[i], b = room.players[j];
-    if (room.mode === 'teams' && a.team === b.team) continue;
+    if (teamish() && a.team === b.team) continue;
     const rgb = [1, 3, 5].map(k => parseInt(a.color.slice(k, k + 2), 16));
     if (colorDist(rgb, b.color) < 25) close.push(`${a.name} و ${b.name}`);
   }
@@ -714,6 +724,31 @@ $('lobbyName').addEventListener('change', e => { const n = e.target.value.trim()
 $('readyBtn').onclick = () => { const mine = room?.players.find(p => p.id === meId); send('profile', { ready: !mine?.ready }); goFull(); };
 $('startBtn').onclick = () => { goFull(); send('start'); };
 $('leaveLobby').onclick = () => { send('leave'); goHome(); };
+// دعوة على واتساب بكبسة وحدة
+$('waInvite').onclick = () => {
+  const url = location.origin + '/?room=' + roomCode;
+  open('https://wa.me/?text=' + encodeURIComponent(`تعال العب معي طخطخة 🎯🔫\nرمز الغرفة: ${roomCode}\n${url}`), '_blank');
+};
+// ---------- رسائل سريعة للفريق ----------
+const QC = ['يلا! 🔥', 'ساعدوني! 🆘', 'هون العدو! 👀', 'استنوني ✋', 'تمام 👍', 'ارجعوا! ↩', 'غطّوني 🛡', 'أنا جاي 🏃'];
+$('qcMenu').innerHTML = QC.map((t, i) => `<button type="button" data-i="${i}">${t}</button>`).join('');
+$('qcBtn').onclick = () => { $('qcMenu').hidden = !$('qcMenu').hidden; sfx.click?.(); };
+$('qcMenu').onclick = e => { const i = +e.target.closest('[data-i]')?.dataset.i; if (Number.isNaN(i)) return; $('qcMenu').hidden = true; if (practice) return toast(QC[i]); socket.emit('qc', i); toast('بعتت: ' + QC[i]); };
+socket.on('qc', ({ from, i }) => { if (!QC[i]) return; sfx.click?.(); vibrate(40); qcBubble(`${nameOf(from)}: ${QC[i]}`); });
+function qcBubble(t) { const d = document.createElement('div'); d.className = 'qcB'; d.textContent = t; $('game').append(d); setTimeout(() => d.remove(), 3200); }
+// زومبي: حدا انعدى
+socket.on('infected', ({ id, by }) => {
+  if (id === meId) { announce('🧟 صرت زومبي!', 'big over'); toast('هلأ إنت زومبي: اصطاد البشر'); vibrate([200, 100, 200]); }
+  else qcBubble(`🧟 ${nameOf(id)} صار زومبي`);
+});
+// ---------- أبطال اليوم بالصفحة الرئيسية ----------
+async function loadTop() {
+  try {
+    const t = await (await fetch('/api/top')).json(); $('topBox').hidden = !t.length;
+    $('topList').innerHTML = t.slice(0, 5).map(e => `<li><i style="background:${esc(e.color)}"></i><b>${esc(e.name)}</b><small>Lv ${e.lvl || 0}</small><span>${e.kills} قتلة</span></li>`).join('');
+  } catch {}
+}
+loadTop(); setInterval(() => { if ($('home').classList.contains('on')) loadTop(); }, 60000);
 $('copyLink').onclick = async () => {
   const url = location.origin + '/?room=' + roomCode;
   try { if (navigator.share) await navigator.share({ title: 'طخطخة', text: `تعال العب معي! رمز الغرفة ${roomCode}`, url }); else { await navigator.clipboard.writeText(url); toast('انسخ الرابط ✓'); } }
@@ -744,7 +779,7 @@ function goHome() {
   playing = false; practice = false; roomCode = null; room = null; zoomOff();
   history.replaceState(null, '', '/');
   releaseWake(); stopGeo();
-  show('home');
+  show('home'); loadTop();
 }
 // إذا الرابط مفتوح من جوّا إنستغرام/فيسبوك/تيك توك: الشاشة غالباً ما بتلف، فبنقله يفتحه بكروم أو سفاري
 // جوّا إنستغرام/فيسبوك/تيك توك/سناب: التطبيق بيقفل الشاشة على الطول وما بتلف.
@@ -754,7 +789,7 @@ if (inApp) {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), path = location.host + location.pathname + location.search;
   document.body.classList.add('inapp');
   $('rotHint').innerHTML = 'إنت فاتح اللعبة من جوّا تطبيق (متل إنستغرام)، وهون الشاشة ما بتلف.<br>اكبس الزر وبتفتح ب' + (ios ? 'سفاري' : 'كروم') + ' لحالها، أو من <b>⋯</b> فوق اختار <b>فتح بالمتصفح</b>.';
-  $('inappBtns').hidden = false; $('openExt').textContent = ios ? '🧭 افتح بسفاري' : '🌐 افتح بكروم';
+  $('inappBtns').hidden = false; $('openExt').textContent = ios ? '🧭 انتقل إلى سفاري' : '🌐 انتقل إلى كروم';
   // رابط حقيقي (مش من الكود) عشان إنستغرام يسمح فيه؛ إذا ما فتح خلال ثانية: منسخ الرابط ومنبين سهم على ⋯
   $('openExt').href = ios ? 'x-safari-https://' + path : 'intent://' + path + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(location.href) + ';end';
   $('openExt').addEventListener('click', () => {
@@ -762,6 +797,8 @@ if (inApp) {
     setTimeout(() => { if (!document.hidden) $('extGuide').hidden = false; }, 1200);
   });
   $('egClose').onclick = () => { $('extGuide').hidden = true; };
+  $('inappBar').hidden = false; $('openExt2').href = $('openExt').href; $('openExt2').textContent = ios ? 'انتقل إلى سفاري' : 'انتقل إلى كروم';
+  $('openExt2').addEventListener('click', () => { try { navigator.clipboard?.writeText(location.href); } catch {} setTimeout(() => { if (!document.hidden) $('extGuide').hidden = false; }, 1200); });
   $('playPortrait').onclick = () => { document.body.classList.add('portraitOK'); sessionStorage.setItem('portraitOK', '1'); };
   if (sessionStorage.getItem('portraitOK')) document.body.classList.add('portraitOK');
 }
@@ -787,7 +824,7 @@ function goFull() {
 // ---------- الدخول للعب ----------
 function enterGame(title) {
   refillMags();
-  playing = true; streak = 0; marks.clear(); nextRoundAt = 0; lastBeep = -1;
+  playing = true; streak = 0; marks.clear(); if (!room || (room.round || 1) <= 1) { bestStreak = 0; matchXp = 0; } nextRoundAt = 0; lastBeep = -1;
   $('feed').innerHTML = '';
   $('stage').appendChild(video);
   show('game'); relayout();
@@ -1090,7 +1127,7 @@ const idCache = new Map();
 function identify(poseIdx) {
   if (!room) return null;
   const enemies = room.players.filter(p => p.id !== meId && p.alive !== false && !p.offline && (room.mode !== 'teams' || p.team !== myTeam()));
-  const allies = room.players.filter(p => p.id !== meId && room.mode === 'teams' && p.team === myTeam());
+  const allies = room.players.filter(p => p.id !== meId && teamish() && p.team === myTeam());
   if (practice) return { id: 'dummy', name: 'هدف تدريب' };
   const rgb = torsoColor(video, poseIdx);
   if (!rgb) return enemies.length === 1 && !allies.length ? enemies[0] : null;
@@ -1111,7 +1148,7 @@ let predicted = 0;
 function onHitConfirm({ target, amount, zone, kind, kill }) {
   const fresh = kind !== 'grenade' && performance.now() - predicted < 400;
   if (!fresh || kill) { const hm = $('hitmark'); hm.className = ''; void hm.offsetWidth; hm.className = 'go' + (zone === 'head' ? ' hs' : '') + (kill ? ' kill' : ''); }
-  if (kill) { sfx.lqm(); setTimeout(() => sfx.ouch(), 120); streak++; vibrate([30, 30, 60]); streakAnnounce(); }
+  if (kill) { sfx.lqm(); setTimeout(() => sfx.ouch(), 120); streak++; bestStreak = Math.max(bestStreak, streak); vibrate([30, 30, 60]); streakAnnounce(); addXp(zone === 'head' ? 15 : 10); }
   else if (!fresh) { if (zone === 'head') sfx.head(); else sfx.hit(); }
   dmgNum(Math.round(amount * HP_X), zone === 'head' ? 'hs' : kill ? 'kill' : '');
   if (kind === 'grenade') toast(`قنبلتك صابت ${nameOf(target)} (${amount})`);
@@ -1203,18 +1240,22 @@ function onFeed({ killer, victim, weapon, zone }) {
 function onEnded({ reason, board }) {
   playing = false; endHold(); zoomOff(); releaseWake();
   const win = board[0];
-  if (arguments[0].mode === 'teams') {
+  if (arguments[0].mode === 'teams' || arguments[0].mode === 'zombie') {
     const tw = arguments[0].teamWins || [0, 0];
     $('endTitle').textContent = tw[0] === tw[1] ? `تعادل ${tw[0]} - ${tw[1]}` : ((tw[0] > tw[1] ? 0 : 1) === myTeam() ? 'فريقك ربح المباراة!' : 'فريقك خسر') + ` (${tw[0]} - ${tw[1]})`;
   } else $('endTitle').textContent = win?.id === meId ? 'ربحت المباراة!' : `الفايز: ${win?.name || '-'}`;
   $('endSub').textContent = $('endTitle').textContent;
   const tw = arguments[0].teamWins || [0, 0];
-  const iWon = arguments[0].mode === 'teams' ? (tw[0] !== tw[1] && (tw[0] > tw[1] ? 0 : 1) === myTeam()) : win?.id === meId;
+  const iWon = (arguments[0].mode === 'teams' || arguments[0].mode === 'zombie') ? (tw[0] !== tw[1] && (tw[0] > tw[1] ? 0 : 1) === myTeam()) : win?.id === meId;
   $('endTitle').textContent = iWon ? 'VICTORY' : 'GAME OVER';
   $('endTitle').classList.toggle('win', iWon);
   const md = arguments[0].mode, np = board.length;
-  $('endSub').textContent = (md === 'teams' ? 'TEAM DEATHMATCH' : md === 'duel' ? '1 VS 1' : 'FREE FOR ALL') + ` - ${np} PLAYERS`;
+  $('endSub').textContent = (md === 'zombie' ? 'ZOMBIE INFECTION' : md === 'teams' ? 'TEAM DEATHMATCH' : md === 'duel' ? '1 VS 1' : 'FREE FOR ALL') + ` - ${np} PLAYERS`;
   $('end').classList.toggle('vic', iWon);
+  // إحصائياتك بآخر المباراة + نقاط الخبرة
+  addXp(20 + (iWon ? 50 : 0));
+  { const mine = board.find(p => p.id === meId); const acc = mine?.shots ? Math.round(mine.hits / mine.shots * 100) : 0;
+    $('myStats').innerHTML = mine ? `<span>🎯 دقتك <b>${acc}%</b></span><span>💀 قتلات <b>${mine.kills}</b></span><span>🧠 بالراس <b>${mine.heads || 0}</b></span><span>🔥 أطول سلسلة <b>${bestStreak}</b></span><span>⭐ <b>+${matchXp} XP</b></span>` : ''; }
   $('board').innerHTML = board.map((p, i) => {
     const acc = p.shots ? Math.round(p.hits / p.shots * 100) : 0;
     return `<li><span class="pos">${i + 1}</span><span class="sw" style="background:${esc(p.color)}"></span><b>${i === 0 && p.kills ? '<span class="crownk">♛ </span>' : ''}${esc(p.name)}${p.id === meId ? ' (أنت)' : ''}</b>
@@ -1274,15 +1315,16 @@ function renderHud() {
 function renderScore() {
   if (!room || !playing) return;
   const ps = room.players;
-  if (room.mode === 'teams') {
-    const s = room.teamWins || [0, 0];
+  if (teamish()) {
+    const s = room.teamWins || [0, 0]; const Z = room.mode === 'zombie';
     const al = [0, 1].map(t => ps.filter(p => p.team === t && p.alive && !p.offline).length);
     const mt = myTeam();
-    $('score').innerHTML = `<span class="tR${mt === 0 ? ' mine' : ''}">أحمر ${s[0]}</span><span class="rnd">${room.round}/${room.rounds}</span><span class="tB${mt === 1 ? ' mine' : ''}">أزرق ${s[1]}</span>`;
+    $('score').innerHTML = Z ? `<span class="tR${mt === 0 ? ' mine' : ''}">👤 بشر ${al[0]}</span><span class="rnd">${room.round}/${room.rounds}</span><span class="tB${mt === 1 ? ' mine' : ''}">🧟 زومبي ${al[1]}</span>`
+      : `<span class="tR${mt === 0 ? ' mine' : ''}">أحمر ${s[0]}</span><span class="rnd">${room.round}/${room.rounds}</span><span class="tB${mt === 1 ? ' mine' : ''}">أزرق ${s[1]}</span>`;
     // مين معك بالفريق (باسمه ولون تيشيرته)
     const mates = ps.filter(p => p.team === mt && p.id !== meId);
     $('teamBar').hidden = false;
-    $('teamBar').innerHTML = `<b class="t${mt}">${mt ? 'الأزرق' : 'الأحمر'}</b>` + (mates.length ? mates.map(p => `<span class="${p.alive && !p.offline ? '' : 'off'}"><i style="background:${esc(p.color)}"></i>${esc(p.name)}</span>`).join('') : '<span>لحالك</span>');
+    $('teamBar').innerHTML = `<b class="t${mt}">${Z ? (mt ? '🧟 زومبي' : '👤 بشر') : mt ? 'الأزرق' : 'الأحمر'}</b>` + (mates.length ? mates.map(p => `<span class="${p.alive && !p.offline ? '' : 'off'}"><i style="background:${esc(p.color)}"></i>${esc(p.name)}</span>`).join('') : '<span>لحالك</span>');
   } else {
     $('teamBar').hidden = true;
     const alive = ps.filter(p => p.alive && !p.offline).length;
@@ -1442,7 +1484,7 @@ setInterval(() => {
   const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
   // فوق: حجم المباراة (متل 4 ضد 4)، وبالتدريب بتضل "تدريب"
   const tc = [0, 1].map(t => room.players.filter(p => p.team === t).length);
-  $('modeTitle').textContent = room.mode === 'teams' ? `${tc[1]} ضد ${tc[0]}` : room.players.length === 2 ? '1 ضد 1' : 'الكل ضد الكل';
+  $('modeTitle').textContent = room.mode === 'zombie' ? `🧟 ${tc[0]} بشر ضد ${tc[1]} زومبي` : room.mode === 'teams' ? `${tc[1]} ضد ${tc[0]}` : room.players.length === 2 ? '1 ضد 1' : 'الكل ضد الكل';
   $('timerLbl').textContent = between ? 'الجاية بعد' : '';
   $('timer').textContent = mmss(sec);
   $('timer').classList.toggle('hurry', !practice && !between && sec <= 30);
@@ -1614,7 +1656,7 @@ $('shirtTake').onclick = () => {
 let watching = null, specWatchers = 0;
 function renderSpec() {
   if (!room || me.alive) return;
-  const can = room.mode === 'teams' ? room.players.filter(p => p.id !== meId && p.alive && !p.offline && p.team === myTeam()) : [];
+  const can = teamish() ? room.players.filter(p => p.id !== meId && p.alive && !p.offline && p.team === myTeam()) : [];
   $('specList').innerHTML = room.mode !== 'teams' ? '<span>المشاهدة بس بوضع الفرق (على فريقك)</span>' : can.length
     ? can.map(p => `<button type="button" data-spec="${esc(p.id)}" aria-pressed="${p.id === watching}"><i style="background:${esc(p.color)}"></i>${esc(p.name)}</button>`).join('') + (watching ? '<button type="button" data-spec="">إيقاف</button>' : '')
     : '<span>ما في حدا حي تتفرج عليه</span>';
@@ -1682,7 +1724,7 @@ function bindTalk(btn, chFn) {
   btn.addEventListener('contextmenu', e => e.preventDefault());
 }
 // القائد بيختار: يحكي مع فريقه أو مع قائد العدو (كبسة على "فريقي / العدو")
-const talkCh = () => room?.mode === 'teams' && room.players.length > 2 ? (leadMode && amLeader() ? 'leaders' : 'team') : 'all';
+const talkCh = () => teamish() && room.players.length > 2 ? (leadMode && amLeader() ? 'leaders' : 'team') : 'all';
 bindTalk($('talkTeam'), talkCh);
 // باللابتوب/الكمبيوتر: امسك زر T (أو V) عالكيبورد واحكي
 {
