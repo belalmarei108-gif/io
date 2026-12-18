@@ -239,7 +239,7 @@ $('fullBtn2').onclick = $('fullBtn').onclick;
 document.addEventListener('fullscreenchange', syncFull); syncFull();
 $('setBtn').onclick = () => { loadSettings(); openModal('setModal'); };
 // ---------- شاشة البداية: أول كبسة بتشغّل الأغنية وبتطلب الكاميرا والمايك والموقع ----------
-function gateRow(id, st) { const li = $(id); li.className = st === true ? 'ok' : st === false ? 'no' : st === 0 ? 'wait' : ''; li.querySelector('em').textContent = st === true ? '✓' : st === false ? '✗' : st === 0 ? '…' : ''; }
+function gateRow(id, st) { const li = $(id); if (!li) return; li.className = st === true ? 'ok' : st === false ? 'no' : st === 0 ? 'wait' : ''; li.querySelector('em').textContent = st === true ? '✓' : st === false ? '✗' : st === 0 ? '…' : ''; }
 async function openGate() {
   const g = $('gate'); if (g.dataset.busy) return; g.dataset.busy = '1';
   goFull(); // من أول كبسة: شاشة كاملة وبالعرض (أندرويد). الآيفون ما بيسمح
