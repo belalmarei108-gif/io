@@ -74,6 +74,7 @@
       </div>
       <div class="skins" id="skins" hidden></div>
 
+      <button id="rejoin" class="hm-rejoin" type="button" hidden>↩ ارجع للغرفة <b></b></button>
       <button class="hm-play" id="create" type="button"><b>إنشاء غرفة</b><small>العب مع أصحابك</small><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
       <div class="join">
         <input id="code" maxlength="4" inputmode="latin" autocapitalize="characters" placeholder="رمز الغرفة" aria-label="رمز الغرفة">
@@ -103,6 +104,7 @@
   <div class="modes" id="modes">
     <button data-mode="ffa" type="button">كل واحد لحاله</button>
     <button data-mode="teams" type="button">فريقين</button>
+    <button data-mode="duel" type="button">1 ضد 1</button>
   </div>
 
   <label class="dur">اسمك <input id="lobbyName" maxlength="16"></label>
@@ -204,7 +206,9 @@
   <div id="announce"></div>
 
   <!-- السلاح بالإيد (من عين اللاعب) -->
-  <div id="viewmodel"><img id="gunImg" alt="" draggable="false" decoding="async"><svg id="gunSvg" viewBox="0 0 400 400"></svg><div id="muzzle"></div></div>
+  <div id="nextRound" hidden><span>الجولة الجاية بعد</span><b>3</b></div>
+    <div id="nadeWarn" hidden role="alert"><b>⚠ اهرب اهرب! المكان فيه قنبلة</b><small></small></div>
+    <div id="viewmodel"><img id="gunImg" alt="" draggable="false" decoding="async"><svg id="gunSvg" viewBox="0 0 400 400"></svg><div id="muzzle"></div></div>
 
   <div id="reloadHint" hidden>فاضي! اضغط تعبئة</div>
   <div id="talking"></div>
@@ -284,10 +288,14 @@
     <h2>خليها لعبة على الآيفون</h2>
     <p>سفاري على الآيفون ما بيسمح لأي موقع يخفي الكلمات والروابط اللي فوق. الحل إنك تحط اللعبة على شاشة التلفون وبتصير متل التطبيق بالضبط، بدون ولا شي فوق:</p>
     <ol class="how">
-      <li>اكبس على زر <b>المشاركة</b> <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px"><path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8"/></svg> تحت بنص الشاشة (أو جنب الرابط فوق).</li>
-      <li>انزل واختار <b>إضافة إلى الشاشة الرئيسية</b> (Add to Home Screen).</li>
-      <li>اكبس <b>إضافة</b>.</li>
-      <li>سكّر سفاري وافتح اللعبة من أيقونة <b>طخطخة</b> اللي صارت على شاشتك. هيك بتفتح كلها لعبة.</li>
+      <li><b>ابدأ:</b> واحد بيعمل غرفة، والباقي بيدخلوا برمزها (4 حروف). الأوضاع: كل واحد لحاله، فريقين، أو 1 ضد 1.</li>
+      <li><b>لون التيشيرت:</b> كل لاعب يلبس لون واضح ومختلف ويختاره باللعبة، هيك اللعبة بتعرف مين انصاب.</li>
+      <li><b>الطخ:</b> وجّه الدائرة على خصمك واكبس زر الإطلاق. الراس أقوى ضرر، الجسم عادي، الإيدين والإجرين أقل.</li>
+      <li><b>التكبير:</b> كبسة التصويب على اليمين بتكبّر بدون ما تحدد على حدا.</li>
+      <li><b>القنبلة:</b> كبسة سريعة = رمية لقدّام. مسكة وسحب = تصويب بالقوس. اللي قريب منها بيسمع إنذار "اهرب اهرب".</li>
+      <li><b>اللاسلكي:</b> امسك زر المايك واحكي. إذا حدا عم يحكي بتستنى دورك. القادة بيقدروا يحكوا مع قائد العدو.</li>
+      <li><b>الموت:</b> بترجع تلعب بعد 10 ثواني. الجولة بتخلص على الوقت (وبالـ1 ضد 1 على أول قتلة).</li>
+      <li><b>الإعدادات ⚙:</b> صوت الأسلحة والأصوات والموسيقى لحال، الكتم، قوة المايك، والجودة.</li>
     </ol>
     <button data-close type="button" class="btn primary">تمام</button>
   </div>
@@ -314,12 +322,33 @@
 <div id="setModal" class="modal" hidden>
   <div class="panel">
     <h2>الإعدادات</h2>
-    <label class="opt">مستوى الصوت <input type="range" id="optVol" min="0" max="1" step="0.05"></label>
+    <div class="set-col">
+    <h3 class="opt-h">الصوت</h3>
+    <label class="opt"><span>كتم كل الأصوات</span><input type="checkbox" id="optMute"></label>
+    <label class="opt">الصوت العام <input type="range" id="optVol" min="0" max="1" step="0.05"></label>
+    <label class="opt">الأسلحة <input type="range" id="optVWeapons" min="0" max="1.5" step="0.05"></label>
+    <label class="opt">الأصوات والضحك <input type="range" id="optVVoices" min="0" max="1.5" step="0.05"></label>
+    <label class="opt">المؤثرات <input type="range" id="optVFx" min="0" max="1.5" step="0.05"></label>
+    <label class="opt">الموسيقى <input type="range" id="optVMusic" min="0" max="1.5" step="0.05"></label>
+    </div>
+    <div class="set-col">
+    <h3 class="opt-h">اللاسلكي</h3>
+    <label class="opt">قوة المايك <input type="range" id="optMic" min="0.3" max="3" step="0.1"></label>
+    <label class="opt">صوت اللاسلكي <input type="range" id="optWalkie" min="0" max="2" step="0.05"></label>
+    <h3 class="opt-h">اللعب</h3>
     <label class="opt"><span>الضغط على الشاشة بيطخ</span><input type="checkbox" id="optTap"></label>
     <label class="opt"><span>تقريب تلقائي لما توجّه على حدا</span><input type="checkbox" id="optAuto"></label>
     <input type="checkbox" id="optLeft" hidden>
     <label class="opt"><span>اهتزاز</span><input type="checkbox" id="optVib"></label>
     <label class="opt"><span>إظهار الهيكل (للتجربة)</span><input type="checkbox" id="optSkel"></label>
+    <label class="opt">الجودة
+      <select id="optQual">
+        <option value="auto">تلقائي (حسب جهازك)</option>
+        <option value="low">منخفضة (أسرع)</option>
+        <option value="med">متوسطة</option>
+        <option value="high">عالية</option>
+      </select>
+    </label>
     <label class="opt">دقة الكاميرا
       <select id="optRes">
         <option value="2160">4K (2160p)</option>
@@ -329,6 +358,7 @@
       </select>
     </label>
     <p class="fine" id="camInfo"></p>
+    </div>
     <button class="btn primary" data-close type="button">حفظ</button>
   </div>
 </div>

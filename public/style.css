@@ -847,3 +847,42 @@ body.fpimg[data-gun=sniper] #viewmodel{width:min(46vw,96vh);bottom:-6%}
 body.lite #gate .hm-sweep{display:none}
 @media (orientation:landscape) and (max-height:480px){#gate .gt-in{gap:8px}#gate .hm-ret{width:clamp(110px,36vh,170px)}#gate .hm-logo h1{font-size:clamp(44px,16vh,76px)}}
 #home > #gate{position:fixed;inset:0;z-index:60}
+
+/* الإعدادات: كل شي بيبين وبينزل بالسحب، ما بيعلّق */
+.modal .panel{max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+.opt-h{margin:14px 0 2px;font-size:13px;letter-spacing:.5px;color:var(--hot);opacity:.9;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:4px}
+#setModal .panel{width:min(560px,94vw);max-width:none}
+#setModal .set-col{display:grid;gap:6px;align-content:start}
+@media (orientation:landscape) and (min-width:640px){
+  #setModal .panel{width:min(900px,96vw);grid-template-columns:1fr 1fr;column-gap:26px;align-content:start}
+  #setModal .panel > h2,#setModal .panel > button{grid-column:1/-1}
+}
+@media (orientation:landscape) and (max-height:480px){
+  #setModal .panel{padding:12px 16px;gap:8px}
+  #setModal .opt{min-height:38px}
+  #setModal h2{font-size:20px;margin:0}
+  #setModal .panel > button{position:sticky;bottom:-12px;z-index:1}
+}
+/* تحذير القنبلة */
+#nadeWarn{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9;pointer-events:none;text-align:center;
+  background:rgba(180,10,10,.82);border:2px solid #ff5a4a;border-radius:14px;padding:10px 18px;color:#fff;box-shadow:0 0 40px rgba(255,40,30,.6)}
+#nadeWarn b{display:block;font-size:clamp(18px,4.2vw,30px);font-weight:900}
+#nadeWarn small{display:block;font-size:13px;opacity:.9;margin-top:2px}
+#nadeWarn.go{animation:nw .5s ease-in-out infinite alternate}
+@keyframes nw{from{box-shadow:0 0 18px rgba(255,40,30,.5);filter:brightness(1)}to{box-shadow:0 0 60px rgba(255,40,30,.95);filter:brightness(1.25)}}
+body.lite #nadeWarn.go{animation:none}
+
+/* الحركة صارت من fpanim.js (تمايل/ارتداد/تصويب) */
+body.fpimg #viewmodel,body.fpimg.ads #viewmodel,body.fpimg[data-gun] #viewmodel,body.fpimg #viewmodel.kick{transition:none}
+
+/* الفوز: وهج أخضر */
+body.winfx #stage::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:6;box-shadow:inset 0 0 18vmin rgba(57,255,106,.75);background:rgba(57,255,106,.12);animation:winfx 2.2s ease-out forwards}
+@keyframes winfx{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+#nextRound{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:9;pointer-events:none;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.2);
+  border-radius:14px;padding:8px 18px;color:#fff;display:flex;gap:10px;align-items:center;font-weight:800}
+#nextRound b{font-size:30px;color:var(--gold,#ffd34d);min-width:1ch;text-align:center}
+
+.hm-rejoin{width:100%;min-height:44px;border-radius:12px;border:1px dashed var(--gold,#ffd34d);background:rgba(255,211,77,.12);color:#fff;font-weight:800;margin-bottom:8px}
+.hm-rejoin b{letter-spacing:2px;color:var(--gold,#ffd34d);font-family:Rajdhani,monospace}
+
+.modes button{white-space:nowrap;font-size:clamp(12px,1.6vw,15px)}

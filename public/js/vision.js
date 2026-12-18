@@ -103,6 +103,13 @@ function inPoly(pt, poly) {
 }
 
 // فحص نقطة (إحداثيات 0..1 بالصورة المفحوصة): مين انصاب ووين.
+// الإيدين والإجرين: خطوط بين المفاصل (كتف-كوع-رسغ، ورك-ركبة-كاحل)
+const LIMBS = [[11, 13], [13, 15], [12, 14], [14, 16], [23, 25], [25, 27], [24, 26], [26, 28]];
+function segDist(p, a, b) {
+  const vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy || 1;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / l2));
+  return Math.hypot(p.x - a.x - vx * t, p.y - a.y - vy * t);
+}
 export function hitAt(nx, ny) {
   const { w, h, poses } = state;
   if (!w) return null;
@@ -112,14 +119,36 @@ export function hitAt(nx, ny) {
     let mv = 0;
     if (p.mask) {
       const mx = Math.min(p.mw - 1, Math.max(0, Math.round(nx * p.mw))), my = Math.min(p.mh - 1, Math.max(0, Math.round(ny * p.mh)));
-      mv = p.mask[my * p.mw + mx];
+      // أعلى قيمة بمربع 3×3 حوالين النقطة (القناع أحياناً بيكون ضعيف عالأطراف والملابس الغامقة)
+      for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+        const x = mx + ox, y = my + oy; if (x < 0 || y < 0 || x >= p.mw || y >= p.mh) continue;
+        mv = Math.max(mv, p.mask[y * p.mw + x] * (ox || oy ? 0.85 : 1));
+      }
     }
-    const inHead = p.head && Math.hypot(pt.x - p.head.x, pt.y - p.head.y) <= p.head.r;
-    const inHeadCore = p.head && Math.hypot(pt.x - p.head.x, pt.y - p.head.y) <= p.head.r * 0.8;
-    // لازم القناع يأكد إنه في جسم حقيقي هون (إذا مخبّى ورا شي، القناع بيكون فاضي)
-    if (mv < 128 && !(inHeadCore && mv > 40)) return;
-    const zone = inHead ? 'head' : (p.torso && inPoly(pt, p.torso)) ? 'body' : 'limb';
-    const score = mv + p.size * 100;
+    const noMask = !p.mask;
+    const hd = p.head ? Math.hypot(pt.x - p.head.x, pt.y - p.head.y) : Infinity;
+    const inHead = hd <= p.head?.r;
+    const inTorso = p.torso && inPoly(pt, p.torso);
+    // سماكة الأطراف حسب عرض الكتفين
+    let limbD = Infinity, thick = 0;
+    if (p.lm) {
+      const lm = p.lm, vis = k => (lm[k]?.visibility ?? 1) > 0.3;
+      const sh = lm[11] && lm[12] ? Math.hypot((lm[11].x - lm[12].x) * w, (lm[11].y - lm[12].y) * h) : 0;
+      thick = Math.max(4, sh * 0.2);
+      for (const [a, b] of LIMBS) {
+        if (!lm[a] || !lm[b] || !vis(a) || !vis(b)) continue;
+        limbD = Math.min(limbD, segDist(pt, { x: lm[a].x * w, y: lm[a].y * h }, { x: lm[b].x * w, y: lm[b].y * h }));
+      }
+    }
+    const nearLimb = limbD <= thick;
+    // القناع لازم يأكد إنه في جسم (إذا مخبّى ورا شي بيكون فاضي)، بس منكون أرحم جوّا الجذع وعالأطراف
+    let zone = null;
+    if (inHead && (noMask || mv > 40 || hd <= p.head.r * 0.8 && mv > 20)) zone = 'head';
+    else if (inTorso && (noMask || mv > 45)) zone = 'body';
+    else if (nearLimb && (noMask || mv > 55)) zone = 'limb';
+    else if (mv >= 128) zone = inTorso ? 'body' : 'limb';
+    if (!zone) return;
+    const score = mv + p.size * 100 + (zone === 'head' ? 40 : zone === 'body' ? 30 : 0);
     if (!best || score > best.score) best = { pose: i, zone, score, size: p.size };
   });
   return best;

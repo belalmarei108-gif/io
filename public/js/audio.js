@@ -1,6 +1,12 @@
 // محرك الأصوات: كل الأصوات مولّدة بالكود (WebAudio) فما في ملفات تتحمل، وكل سلاح إله صوته.
 let ctx, master, comp, verb, verbIn, noiseBuf;
 let volume = 0.8;
+// مجموعات الصوت: كل مجموعة إلها مستوى لحالها بالإعدادات
+let cur; const bus = {};
+const busVol = { weapons: 1, voices: 1, fx: 1, music: 1 };
+let muted = false;
+const SAMPLES = ['rifle', 'sniper', 'bolt', 'smg', 'reload', 'draw', 'slash', 'pin', 'boom', 'alarm', 'sonar', 'fart', 'meme', 'arab'];
+const buf = {};
 
 export function initAudio() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -11,6 +17,11 @@ export function initAudio() {
   comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.2;
   master = ctx.createGain(); master.gain.value = volume;
   comp.connect(master).connect(ctx.destination);
+  for (const k of Object.keys(busVol)) { bus[k] = ctx.createGain(); bus[k].gain.value = busVol[k]; bus[k].connect(comp); }
+  cur = bus.fx;
+  master.gain.value = muted ? 0 : volume;
+  // الأصوات الحقيقية: منحمّلها بالخلفية (صغيرة)، ولحد ما تجهز منستعمل الأصوات المركّبة
+  for (const k of SAMPLES) fetch(`/audio/sfx/${k}.mp3`).then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => ctx.decodeAudioData(a, ok, no))).then(b => { buf[k] = b; }).catch(() => {});
   // صدى خارجي (ريفيرب) مولّد
   verb = ctx.createConvolver();
   verb.buffer = impulse(2.6, 2.4);
@@ -22,7 +33,19 @@ export function initAudio() {
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
 export const getCtx = () => { initAudio(); return ctx; };
-export function setVolume(v) { volume = v; if (master) master.gain.value = v; }
+export function setVolume(v) { volume = v; if (master) master.gain.value = muted ? 0 : v; }
+export function setMuted(m) { muted = !!m; if (master) master.gain.value = muted ? 0 : volume; }
+export function setBusVolume(k, v) { busVol[k] = v; if (bus[k]) bus[k].gain.value = v; }
+export const musicBus = () => { initAudio(); return bus.music; };
+// تشغيل صوت حقيقي من ملف. إذا لسا ما تحمّل بيرجع false عشان نستعمل البديل
+const voiceLimit = { last: 0 };
+function play(name, { t = now(), gain = 1, rate = 1, b = cur, offset = 0, dur } = {}) {
+  const B = buf[name]; if (!B) return false;
+  const s = ctx.createBufferSource(); s.buffer = B; s.playbackRate.value = rate;
+  const g = ctx.createGain(); g.gain.value = gain; s.connect(g).connect(b);
+  s.start(t, offset, dur); return s;
+}
+function on(b, fn) { const prev = cur; cur = bus[b]; try { fn(); } finally { cur = prev; } }
 
 function impulse(sec, decay) {
   const len = Math.floor(ctx.sampleRate * sec);
@@ -48,7 +71,7 @@ function noise({ t = now(), dur = 0.2, type = 'lowpass', f = 2000, f2, q = 0.8, 
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(gain, t + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(flt).connect(g).connect(comp);
+  s.connect(flt).connect(g).connect(cur || comp);
   if (rev) { const r = ctx.createGain(); r.gain.value = rev; g.connect(r).connect(verbIn); }
   s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
 }
@@ -59,7 +82,7 @@ function tone({ t = now(), dur = 0.15, f = 440, f2, type = 'sine', gain = 0.5, a
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(gain, t + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(comp);
+  o.connect(g).connect(cur || comp);
   if (rev) { const r = ctx.createGain(); r.gain.value = rev; g.connect(r).connect(verbIn); }
   o.start(t); o.stop(t + dur + 0.05);
 }
@@ -123,7 +146,7 @@ function ouchAt(t, pitch = 1) {
     const ga = ctx.createGain(); ga.gain.value = a;
     o.connect(b).connect(ga).connect(g);
   }
-  g.connect(comp); const r = ctx.createGain(); r.gain.value = 0.25; g.connect(r).connect(verbIn);
+  g.connect(bus.voices || comp); const r = ctx.createGain(); r.gain.value = 0.25; g.connect(r).connect(verbIn);
   o.start(t); o.stop(t + 0.55);
   noise({ t: t + 0.38, dur: 0.22, type: 'bandpass', f: 2600, q: 1.2, gain: 0.25, rev: 0.1 }); // "خ"
 }
@@ -131,29 +154,40 @@ function ouchAt(t, pitch = 1) {
 export const sfx = {
   impact() { if (!ctx) return; const t = now(); noise({ t, dur: 0.07, f: 900, gain: 0.7, rev: 0.05 }); tone({ t, f: 120, f2: 60, dur: 0.06, gain: 0.5 }); },
   ricochet() { if (!ctx) return; const t = now() + 0.05; tone({ t, f: 3200 + Math.random() * 1500, f2: 900, dur: 0.35, type: 'sine', gain: 0.12, rev: 0.4 }); noise({ t, dur: 0.05, type: 'highpass', f: 3000, gain: 0.2, rev: 0.1 }); },
-  stab() { if (!ctx) return; const t = now() + 0.08; noise({ t, dur: 0.12, f: 700, f2: 200, gain: 0.9, rev: 0 }); tone({ t, f: 90, f2: 45, dur: 0.12, gain: 0.8 }); },
+  stab() { if (!ctx) return; const t = now() + 0.05; if (play('slash', { t, gain: 0.9, b: bus.weapons })) return; noise({ t, dur: 0.12, f: 700, f2: 200, gain: 0.9, rev: 0 }); tone({ t, f: 90, f2: 45, dur: 0.12, gain: 0.8 }); },
   ouch(p) { if (!ctx) return; ouchAt(now(), p || 0.9 + Math.random() * 0.25); },
   killBeeps() { if (!ctx) return; const t = now(); tone({ t, f: 1760, dur: 0.09, type: 'square', gain: 0.2 }); tone({ t: t + 0.16, f: 1760, dur: 0.12, type: 'square', gain: 0.2 }); },
   click() { if (!ctx) return; const t = now(); tone({ t, f: 1400, f2: 900, dur: 0.05, type: 'triangle', gain: 0.22 }); noise({ t, dur: 0.02, type: 'highpass', f: 3000, gain: 0.12, rev: 0 }); },
-  shot(id) { if (!ctx) return; (GUNS[id] || GUNS.pistol)(now()); },
-  empty() { if (!ctx) return; clack(now(), 5000, 0.35); },
+  // الطخ: أصوات حقيقية (بندقية، قناصة، رشاش) والباقي مركّب. تغيير بسيط بالنبرة كل طلقة عشان ما يتكرر نفس الصوت
+  shot(id) {
+    if (!ctx) return; const t = now(), r = 0.96 + Math.random() * 0.08;
+    on('weapons', () => {
+      if (id === 'rifle' && play('rifle', { t, rate: r, gain: 1 })) { tone({ t, dur: 0.1, f: 120, f2: 40, gain: 0.7 }); return; }
+      if (id === 'sniper' && play('sniper', { t, rate: r, gain: 1.1 })) { tone({ t, dur: 0.35, f: 95, f2: 25, gain: 1 }); play('bolt', { t: t + 0.85, gain: 0.9 }); return; }
+      if (id === 'smg' && play('smg', { t, rate: r, gain: 0.95 })) { noise({ t: t + 0.05, dur: 0.22, f: 1600, f2: 300, gain: 0.2, attack: 0.005, rev: 0.5 }); return; }
+      (GUNS[id] || GUNS.pistol)(t);
+    });
+  },
+  empty() { if (!ctx) return; on('weapons', () => clack(now(), 5000, 0.35)); },
   reload(ms = 1500) {
     if (!ctx) return; const t = now(), s = ms / 1000;
+    let ok = false; on('weapons', () => { ok = !!play('reload', { t, gain: 0.9, rate: Math.min(1.25, Math.max(0.85, 1.35 / s)) }); }); if (ok) return;
     clack(t + 0.05, 1600, 0.45); noise({ t: t + 0.12, dur: 0.12, type: 'bandpass', f: 900, q: 2, gain: 0.25, rev: 0 });
     clack(t + s * 0.65, 2200, 0.55); clack(t + s * 0.9, 3200, 0.5);
   },
-  swap() { if (!ctx) return; const t = now(); clack(t, 1200, 0.35); clack(t + 0.12, 2600, 0.35); },
+  swap() { if (!ctx) return; const t = now(); on('weapons', () => { if (!play('draw', { t, gain: 0.8, rate: 1.1 })) { clack(t, 1200, 0.35); clack(t + 0.12, 2600, 0.35); } }); },
   hit() { if (!ctx) return; tone({ f: 2600, dur: 0.05, type: 'triangle', gain: 0.35 }); },
   head() { if (!ctx) return; const t = now(); tone({ t, f: 1900, dur: 0.25, gain: 0.35, rev: 0.3 }); tone({ t, f: 2850, dur: 0.3, gain: 0.25, rev: 0.3 }); },
   kill() { if (!ctx) return; const t = now(); tone({ t, f: 520, dur: 0.12, type: 'triangle', gain: 0.4 }); tone({ t: t + 0.09, f: 780, dur: 0.25, type: 'triangle', gain: 0.4, rev: 0.3 }); },
   hurt() { if (!ctx) return; const t = now(); tone({ t, f: 90, f2: 40, dur: 0.3, gain: 1 }); noise({ t, dur: 0.18, f: 600, gain: 0.5, rev: 0 }); },
   heartbeat() { if (!ctx) return; const t = now(); tone({ t, f: 60, f2: 40, dur: 0.12, gain: 0.9 }); tone({ t: t + 0.22, f: 55, f2: 38, dur: 0.12, gain: 0.7 }); },
-  death() { if (!ctx) return; const t = now(); tone({ t, f: 300, f2: 40, dur: 1.4, type: 'sawtooth', gain: 0.25, rev: 0.6 }); },
-  pin() { if (!ctx) return; const t = now(); tone({ t, f: 3400, dur: 0.4, gain: 0.25, rev: 0.2 }); tone({ t, f: 5100, dur: 0.25, gain: 0.12 }); clack(t + 0.25, 1400, 0.4); },
+  death() { if (!ctx) return; const t = now(); cur = bus.voices; tone({ t, f: 300, f2: 40, dur: 1.4, type: 'sawtooth', gain: 0.25, rev: 0.6 }); cur = bus.fx; },
+  pin() { if (!ctx) return; const t = now(); if (play('pin', { t, gain: 0.9, b: bus.weapons })) return; tone({ t, f: 3400, dur: 0.4, gain: 0.25, rev: 0.2 }); tone({ t, f: 5100, dur: 0.25, gain: 0.12 }); clack(t + 0.25, 1400, 0.4); },
   beep(last) { if (!ctx) return; tone({ f: last ? 1320 : 990, dur: 0.08, type: 'square', gain: 0.18 }); },
   // انفجار القنبلة: ضغطة حادة + هدير ثقيل + شظايا وحصى بتنزل + صدى بعيد
   boom() {
     if (!ctx) return; const t = now();
+    if (play('boom', { t, gain: 1.1, b: bus.weapons })) { on('weapons', () => { tone({ t, f: 70, f2: 22, dur: 1.4, gain: 1.2, attack: 0.003 }); noise({ t: t + 0.6, dur: 1.4, f: 600, f2: 60, gain: 0.25, attack: 0.05, rev: 1 }); }); return; }
     noise({ t, dur: 0.03, type: 'highpass', f: 1200, gain: 1.6, attack: 0.0005, rev: 0.2 });          // الضغطة
     noise({ t, dur: 0.5, f: 6000, f2: 400, q: 0.5, gain: 1.3, attack: 0.001, rev: 1.2 });              // الانفجار
     tone({ t, f: 85, f2: 24, dur: 1.6, gain: 1.6, attack: 0.002 });                                   // هدير بالأرض
@@ -168,7 +202,45 @@ export const sfx = {
   },
   // القنبلة وقعت عالأرض (طقة معدن وتدحرج)
   land() { if (!ctx) return; const t = now(); clack(t, 1800, 0.45); clack(t + 0.14, 2400, 0.25); clack(t + 0.24, 2800, 0.15); },
+  // إنذار القنبلة
+  alarm() { if (!ctx) return; play('alarm', { gain: 0.55, b: bus.fx }) || [0, 0.25, 0.5, 0.75].forEach(d => tone({ t: now() + d, f: 950, dur: 0.18, type: 'square', gain: 0.2 })); },
+  sonar() { if (!ctx) return; play('sonar', { gain: 0.5, b: bus.fx }); },
+  // أصوات مضحكة: عشوائية وما بتتكرر ورا بعض، ومش أكتر من وحدة كل 6 ثواني
+  funny(kind) {
+    if (!ctx) return; const n = performance.now(); if (n - voiceLimit.last < 6000) return; voiceLimit.last = n;
+    const pool = kind === 'lose' ? ['fart', 'arab', 'meme'] : kind === 'die' ? ['arab', 'fart', 'meme'] : ['meme', 'fart'];
+    const opts = pool.filter(k => k !== voiceLimit.prev && buf[k]); if (!opts.length) return;
+    const k = opts[Math.floor(Math.random() * opts.length)]; voiceLimit.prev = k;
+    play(k, { gain: k === 'arab' ? 0.9 : 0.6, b: bus.voices });
+  },
   spawn() { if (!ctx) return; const t = now(); tone({ t, f: 440, dur: 0.12, type: 'triangle', gain: 0.3 }); tone({ t: t + 0.1, f: 660, dur: 0.2, type: 'triangle', gain: 0.3 }); },
   start() { if (!ctx) return; const t = now(); [523, 659, 784, 1046].forEach((f, i) => tone({ t: t + i * 0.12, f, dur: 0.3, type: 'triangle', gain: 0.3, rev: 0.4 })); },
+  // فوز: فانفير صغير
+  win() { if (!ctx) return; const t = now(); on('fx', () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone({ t: t + i * 0.1, f, dur: i === 4 ? 0.7 : 0.18, type: 'triangle', gain: 0.32, rev: 0.5 })); tone({ t: t + 0.4, f: 784, dur: 0.7, type: 'square', gain: 0.08, rev: 0.5 }); }); },
+  // خسارة: نغمة نازلة حزينة
+  lose() { if (!ctx) return; const t = now(); on('fx', () => [392, 370, 349, 262].forEach((f, i) => tone({ t: t + i * 0.32, f, f2: i === 3 ? 200 : f, dur: i === 3 ? 1 : 0.3, type: 'sawtooth', gain: 0.12, rev: 0.4 }))); },
   streak() { if (!ctx) return; const t = now(); tone({ t, f: 880, dur: 0.15, type: 'square', gain: 0.15 }); tone({ t: t + 0.15, f: 1320, dur: 0.35, type: 'square', gain: 0.15, rev: 0.4 }); },
 };
+
+// جمل عربية عشوائية (زعلان/معصّب) لما تموت أو تخسر، وما بتتكرر ورا بعض
+const LINES = {
+  die: ['آخ يا قلبي', 'لا لا لا، مش هيك!', 'والله ما شفته', 'يا حرام عليك', 'خلص، رحت فيها', 'شو هاد؟ مين طخني؟', 'بترجعلي، استنى عليّ'],
+  lose: ['خسرنا يا جماعة', 'مش مشكلة، الجولة الجاي إلنا', 'يا خسارة', 'مين اللي باعنا؟'],
+  win: ['يا سلام! ربحنا', 'هيك اللعب ولا بلاش', 'مين قدّنا؟'],
+  kill: ['طاح!', 'خذ هاي', 'واحد راح'],
+};
+let lastLine = '', lastLineAt = 0;
+export function line(kind) {
+  const n = performance.now(); if (n - lastLineAt < 4000) return; const pool = (LINES[kind] || []).filter(x => x !== lastLine); if (!pool.length) return;
+  lastLine = pool[Math.floor(Math.random() * pool.length)]; lastLineAt = n; say(lastLine, { rate: 1.05, pitch: kind === 'die' || kind === 'lose' ? 0.85 : 1.1 });
+}
+// كلام عربي بصوت التلفون (مثلاً: اهرب اهرب)
+export function say(text, { rate = 1.15, pitch = 1 } = {}) {
+  try {
+    const ss = window.speechSynthesis; if (!ss || muted) return;
+    ss.cancel(); const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ar-SA'; u.rate = rate; u.pitch = pitch; u.volume = Math.min(1, volume * busVol.voices * 1.2);
+    const v = ss.getVoices().find(v => /^ar/i.test(v.lang)); if (v) u.voice = v;
+    ss.speak(u);
+  } catch {}
+}

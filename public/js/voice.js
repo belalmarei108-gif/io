@@ -2,7 +2,10 @@
 const RATE = 16000;
 let ctx, micStream, src, proc, sending = null, seq = 0, pending = [], pendingLen = 0;
 const players = new Map(); // لكل متكلم: وقت التشغيل الجاي
-let outGain;
+let outGain, micGain = 1, outVol = 1, hold = 0;
+// إعدادات: قوة المايك وصوت اللاسلكي
+export function setMicGain(v) { micGain = Math.max(0.3, Math.min(3, +v || 1)); }
+export function setVoiceVolume(v) { outVol = Math.max(0, Math.min(2, +v)); if (outGain) outGain.gain.value = 1.6 * outVol; }
 
 // المايك اللي أخذنا إذنه بالبداية منخليه مفتوح ومنستعمله للاسلكي (الآيباد/الآيفون ما بيرجع يسأل بنص اللعب)
 export function setMicStream(s) { if (s && !micStream) micStream = s; }
@@ -14,7 +17,7 @@ export function wakeAudio() {
 export async function initVoice(audioCtxFactory) {
   if (ctx) { wakeAudio(); return true; }
   ctx = audioCtxFactory();
-  outGain = ctx.createGain(); outGain.gain.value = 1.6; outGain.connect(ctx.destination);
+  outGain = ctx.createGain(); outGain.gain.value = 1.6 * outVol; outGain.connect(ctx.destination);
   ctx.addEventListener?.('statechange', () => { if (ctx.state !== 'running') setTimeout(wakeAudio, 300); });
   wakeAudio();
   return true;
@@ -36,6 +39,10 @@ export async function startTalk(channel, send) {
     proc.onaudioprocess = e => {
       if (!sending) return;
       const inp = e.inputBuffer.getChannelData(0);
+      // بوابة ضجة: إذا ما في حكي (صوت واطي) ما منبعث إشي، مع ذيل صغير عشان آخر الكلمة ما تنقطع
+      let rms = 0; for (let k = 0; k < inp.length; k += 4) rms += inp[k] * inp[k];
+      rms = Math.sqrt(rms / (inp.length / 4)) * micGain;
+      if (rms > 0.008) hold = 8; else if (hold > 0) hold--; else { if (pendingLen) flush(); return; }
       const n = Math.floor(inp.length / ratio);
       const out = new Int16Array(n);
       for (let i = 0; i < n; i++) {
@@ -43,16 +50,19 @@ export async function startTalk(channel, send) {
         const a = Math.floor(i * ratio), b = Math.min(inp.length, Math.floor((i + 1) * ratio));
         let s = 0; for (let k = a; k < b; k++) s += inp[k];
         const v = s / Math.max(1, b - a);
-        out[i] = Math.max(-1, Math.min(1, v)) * 32767;
+        out[i] = Math.max(-1, Math.min(1, v * micGain)) * 32767;
       }
       pending.push(out); pendingLen += n;
       if (pendingLen >= RATE * 0.08) flush();
     };
-    src.connect(proc);
+    // فلتر بيشيل الهدير والهوا (تحت 120Hz) وفلتر بيشيل الصفير العالي: صوت أنظف
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 120;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000;
+    src.connect(hp).connect(lp).connect(proc);
     const mute = ctx.createGain(); mute.gain.value = 0;
     proc.connect(mute).connect(ctx.destination);
   }
-  sending = { channel, send };
+  sending = { channel, send }; hold = 8;
   return true;
 }
 function flush() {

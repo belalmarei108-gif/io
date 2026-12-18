@@ -264,10 +264,12 @@ function endRound(r, reason) {
   const need = Math.floor(r.rounds / 2) + 1;
   const best = r.mode === 'teams' ? Math.max(...r.teamWins) : Math.max(0, ...[...r.players.values()].map(p => p.roundWins));
   const over = r.round >= r.rounds || (r.rounds > 1 && best >= need);
-  io.to(r.code).emit('roundEnd', { round: r.round, rounds: r.rounds, reason, winner, teamWins: r.teamWins, over, nextIn: over ? 0 : 6000 });
+  // انتظار أقصر بين الجولات: النتيجة 3 ثواني (1 ضد 1) أو 4، وبعدين عد 3-2-1 وبتبلش لحالها
+  const wait = r.mode === 'duel' ? 3000 : 4000;
+  io.to(r.code).emit('roundEnd', { round: r.round, rounds: r.rounds, reason, winner, teamWins: r.teamWins, over, nextIn: over ? 0 : wait, mode: r.mode });
   dirty(r);
-  if (over) r.timer = setTimeout(() => endMatch(r, 'rounds'), 4000);
-  else r.timer = setTimeout(() => { if (r.phase === 'between') startRound(r); }, 6000);
+  if (over) r.timer = setTimeout(() => endMatch(r, 'rounds'), 3500);
+  else r.timer = setTimeout(() => { if (r.phase === 'between') startRound(r); }, wait);
 }
 function endMatch(r, reason) {
   if (r.phase !== 'playing' && r.phase !== 'between') return;
@@ -306,7 +308,8 @@ function applyDamage(r, shooter, target, amount, kind, zone) {
     target.alive = false; target.hp = 0; target.deaths++; shooter.kills++; shooter.rk = (shooter.rk || 0) + 1;
     io.to(r.code).emit('feed', { killer: shooter.id, victim: target.id, weapon: kind, zone });
     stopSpectatorsOf(r, target.id);
-    scheduleRespawn(r, target);
+    if (r.mode === 'duel') setTimeout(() => endRound(r, 'kill'), 600); // 1 ضد 1: أول قتلة بتنهي الجولة
+    else scheduleRespawn(r, target);
   }
   sendSelf(target);
   dirty(r);
@@ -334,7 +337,8 @@ io.on('connection', socket => {
     if (config.game.maintenance) return ack({ error: 'اللعبة تحت الصيانة حالياً' });
     leave();
     const code = newCode();
-    const r = { rounds: 1, round: 0, teamWins: [0, 0], leaders: [null, null], code, host: socket.id, phase: 'lobby', minutes: config.game.matchMinutes, mode: msg?.mode === 'teams' ? 'teams' : 'ffa', players: new Map(), respawnTimers: new Map(), endsAt: 0 };
+    const r = { rounds: 1, round: 0, teamWins: [0, 0], leaders: [null, null], code, host: socket.id, phase: 'lobby', minutes: config.game.matchMinutes, mode: ['teams', 'duel'].includes(msg?.mode) ? msg.mode : 'ffa', players: new Map(), respawnTimers: new Map(), endsAt: 0 };
+    if (r.mode === 'duel') r.rounds = 5;
     rooms.set(code, r);
     join(r, msg, ack);
   });
@@ -364,6 +368,7 @@ io.on('connection', socket => {
       return dirty(r);
     }
     if (r.players.size >= MAX_PLAYERS) return ack({ error: 'الغرفة مليانة' });
+    if (r.mode === 'duel' && r.players.size >= 2) return ack({ error: 'الغرفة مليانة (1 ضد 1)' });
     const name = clean(msg?.name, 16) || 'لاعب';
     let color = isHex(msg?.color) ? msg.color.toLowerCase() : COLORS[r.players.size % COLORS.length];
     const p = makePlayer(socket, name, color);
@@ -417,7 +422,9 @@ io.on('connection', socket => {
   });
   socket.on('mode', mode => {
     const { r } = ctx(); if (!r || r.host !== socket.id || r.phase === 'playing') return;
-    r.mode = mode === 'teams' ? 'teams' : 'ffa';
+    if (mode === 'duel' && r.players.size > 2) return socket.emit('toast', 'وضع 1 ضد 1 بس للاعبين اثنين');
+    r.mode = ['teams', 'duel'].includes(mode) ? mode : 'ffa';
+    if (r.mode === 'duel' && r.rounds < 3) r.rounds = 5; // 1 ضد 1: أحسن من 5 جولات
     let i = 0; for (const p of r.players.values()) { p.team = r.mode === 'teams' ? (i++ % 2) : 0; p.vote = null; }
     dirty(r);
   });
@@ -433,7 +440,15 @@ io.on('connection', socket => {
   socket.on('start', () => {
     const { r } = ctx(); if (!r || r.host !== socket.id || r.phase === 'playing' || r.phase === 'between') return;
     if (r.players.size < 2) return socket.emit('toast', 'لازم لاعبين على الأقل');
+    if (r.mode === 'duel' && r.players.size !== 2) return socket.emit('toast', '1 ضد 1 بدها لاعبين بالزبط');
     if (r.mode === 'teams') {
+      // توزيع عادل: إذا فريق أكبر من الثاني بأكتر من لاعب، منقل آخر واحد فات
+      for (let g = 0; g < 4; g++) {
+        const m = [0, 1].map(t => [...r.players.values()].filter(p => p.team === t));
+        if (Math.abs(m[0].length - m[1].length) <= 1) break;
+        const big = m[0].length > m[1].length ? 0 : 1, mv = m[big][m[big].length - 1];
+        mv.team = 1 - big; mv.vote = null; io.to(mv.id).emit('toast', 'انتقلت للفريق الثاني عشان التوزيع يكون عادل');
+      }
       const n = [0, 1].map(t => [...r.players.values()].filter(p => p.team === t).length);
       if (!n[0] || !n[1]) return socket.emit('toast', 'لازم يكون في لاعب واحد على الأقل بكل فريق');
       const miss = votesMissing(r);
@@ -495,6 +510,20 @@ io.on('connection', socket => {
     const { r, p } = ctx(); if (!p || r.phase !== 'playing' || !p.alive || Date.now() < r.goAt) return;
     if (p.grenades <= 0 || Date.now() - p.lastGrenade < config.grenade.fuseMs) return;
     p.grenades--; p.lastGrenade = Date.now(); p.grenadeArmed = true; sendSelf(p);
+    // تنبيه للأعداء القريبين: "اهرب اهرب، المكان فيه قنبلة" + مكان الرمية على الرادار.
+    // إذا في GPS: بس اللي ضمن 40 متر. إذا ما في: كل الأعداء (احتياط).
+    const fresh = q => q.pos && Date.now() - q.pos.t < 20000;
+    for (const q of r.players.values()) {
+      if (q === p || q.offline || !q.alive) continue;
+      if (r.mode === 'teams' && q.team === p.team) continue;
+      let d = null;
+      if (fresh(p) && fresh(q)) {
+        const k = Math.cos(p.pos.lat * Math.PI / 180);
+        d = Math.hypot((q.pos.lon - p.pos.lon) * 111320 * k, (q.pos.lat - p.pos.lat) * 111320);
+        if (d > 40) continue;
+      }
+      io.to(q.id).emit('nadeWarn', { fuseMs: config.grenade.fuseMs, d: d == null ? null : Math.round(d), at: fresh(p) ? { lat: p.pos.lat, lon: p.pos.lon } : null });
+    }
   });
   socket.on('grenadeBoom', msg => {
     const { r, p } = ctx(); if (!p || r.phase !== 'playing' || !p.grenadeArmed) return;
@@ -553,6 +582,16 @@ io.on('connection', socket => {
     const data = msg?.d;
     if (!(data instanceof Buffer) || data.length > 8000) return;
     const ch = msg.ch;
+    // الدور بالحكي: كل قناة إلها "دور" واحد. اللي عم يحكي بيمسك الدور لحد ما يسكت ~0.9 ثانية،
+    // وبعدها اللي بعده بيآخذ الدور لحاله. اللي بيحكي بنص كلام غيره بيوصله "استنى".
+    const key = ch === 'team' && r.mode === 'teams' && r.players.size > 2 ? 'T' + p.team : ch === 'leaders' ? 'L' : 'A';
+    r.floor ||= new Map();
+    const f = r.floor.get(key), now = Date.now();
+    if (f && f.id !== p.id && now - f.t < 900 && r.players.has(f.id)) {
+      if (now - (p.busyAt || 0) > 1500) { p.busyAt = now; socket.emit('floorBusy', { by: f.id }); }
+      return;
+    }
+    r.floor.set(key, { id: p.id, t: now });
     const out = { from: p.id, ch, d: data, s: msg.s | 0 };
     for (const q of r.players.values()) {
       if (q === p || q.offline) continue;
@@ -563,6 +602,12 @@ io.on('connection', socket => {
       else if (ch === 'leaders') ok = leaderOf(r, p.team) === p.id && leaderOf(r, q.team) === q.id;
       if (ok) io.to(q.id).emit('voice', out);
     }
+  });
+
+  // خلص حكي: منفك الدور فوراً للي بعده
+  socket.on('talkEnd', () => {
+    const { r, p } = ctx(); if (!p || !r.floor) return;
+    for (const [k, f] of r.floor) if (f.id === p.id) r.floor.delete(k);
   });
 
   socket.on('spectate', id => {
