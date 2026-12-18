@@ -65,6 +65,7 @@ function addXp(n, why) {
 const socket = io({ transports: ['websocket'], reconnectionDelay: 500, reconnectionDelayMax: 3000 });
 socket.on('connect', () => {
   $('status').textContent = 'متصل بالسيرفر ✓';
+  fetch('/api/version').then(r => r.json()).then(j => { $('status').textContent = `متصل بالسيرفر ✓ · نسخة ${j.v}`; }).catch(() => {});
   if (roomCode && !practice) socket.emit('join', { code: roomCode, name: prefs.name, color: prefs.color, skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, r => {
     if (r?.error) { toast(r.error); goHome(); } else { meId = r.me; if (r.resumed) toast('رجع الاتصال ✓'); }
   });

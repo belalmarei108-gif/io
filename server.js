@@ -82,7 +82,11 @@ app.post('/api/google', async (req, res) => {
     res.json({ sub: t.sub, name: String(t.given_name || t.name || '').slice(0, 16), picture: /^https:\/\//.test(t.picture || '') ? t.picture : '' });
   } catch { res.status(500).json({ error: 'ما زبط الدخول' }); }
 });
-app.get('/healthz', (_req, res) => res.json({ ok: true, rooms: rooms.size, players: io.engine.clientsCount }));
+// رقم النسخة: عشان نعرف إذا Render نزّل آخر تعديل
+let VERSION = (process.env.RENDER_GIT_COMMIT || '').slice(0, 7);
+if (!VERSION) try { VERSION = require('child_process').execSync('git rev-parse --short HEAD', { cwd: __dirname }).toString().trim(); } catch { VERSION = 'dev'; }
+app.get('/api/version', (_req, res) => res.json({ v: VERSION }));
+app.get('/healthz', (_req, res) => res.json({ ok: true, v: VERSION, rooms: rooms.size, players: io.engine.clientsCount }));
 
 function adminOnly(req, res, next) {
   const key = req.get('x-admin-key') || '';
