@@ -13,10 +13,27 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const SWATCHES = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c00', '#212121', '#f5f5f5', '#ec407a', '#00acc1'];
 
 // ---------- التفضيلات ----------
+// كل إشي بنسأله مرة وحدة (الحساب، الجهاز، الأذونات، الشرح، التنبيه) بينحفظ للأبد.
+// سفاري بيمسح localStorage إذا ما فتحت الموقع 7 أيام، فمنعمل نسخة احتياطية بكوكي من السيرفر (بتعيش سنتين) ومنرجّع منها.
+const KEEP = ['account', 'device', 'colorSet', 'permsAsked', 'coachDone', 'preOk', 'token', 'name', 'color', 'camOK', 'qual', 'res'];
+try {
+  const m = document.cookie.match(/(?:^|; )ttb=([^;]*)/);
+  if (m) { const b = JSON.parse(decodeURIComponent(m[1])); for (const k of KEEP) if (b[k] != null && localStorage.getItem('tt.' + k) == null) localStorage.setItem('tt.' + k, JSON.stringify(b[k])); }
+} catch {}
+let backupT = 0;
+function backup() {
+  clearTimeout(backupT);
+  backupT = setTimeout(() => {
+    const b = {}; for (const k of KEEP) { const v = localStorage.getItem('tt.' + k); if (v != null) try { b[k] = JSON.parse(v); } catch {} }
+    fetch('/api/remember', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b), keepalive: true }).catch(() => {});
+  }, 800);
+}
 const store = {
   get(k, d) { try { const v = localStorage.getItem('tt.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('tt.' + k, JSON.stringify(v)); } catch {} },
+  set(k, v) { try { localStorage.setItem('tt.' + k, JSON.stringify(v)); } catch {} if (KEEP.includes(k)) backup(); },
 };
+try { navigator.storage?.persist?.(); } catch {}
+setTimeout(backup, 3000); // منجدد الكوكي كل ما يفتح
 const prefs = {
   name: store.get('name', ''), color: store.get('color', SWATCHES[0]), skin: 'none',
   vol: store.get('vol2', 1), tap: store.get('tap', false), left: store.get('left', false),
@@ -196,13 +213,14 @@ function needName() {
 }
 // تنبيه قبل اللعب (مرة كل ما تفتح اللعبة): نظافة الكاميرا، لا تغطيها، النت، القوانين — وبيكبس أوكي
 function preNotice() {
-  if (sessionStorage.getItem('preOk') && navigator.onLine) return Promise.resolve(true);
+  // التنبيه بيطلع مرة وحدة بس بالعمر؛ بعدها إذا ما في نت منقله بس برسالة صغيرة
+  if (store.get('preOk', false)) { if (!navigator.onLine) toast('ما في نت! قرّب على الواي فاي'); return Promise.resolve(true); }
   return new Promise(res => {
     const upd = () => { $('preNet').hidden = navigator.onLine; $('preOk').disabled = !navigator.onLine; };
     upd(); addEventListener('online', upd); addEventListener('offline', upd);
     openModal('preModal');
-    $('preOk').onclick = () => { sessionStorage.setItem('preOk', '1'); $('preModal').hidden = true; removeEventListener('online', upd); removeEventListener('offline', upd); res(true); };
-    const w = setInterval(() => { if ($('preModal').hidden) { clearInterval(w); res(!!sessionStorage.getItem('preOk')); } }, 300);
+    $('preOk').onclick = () => { store.set('preOk', true); $('preModal').hidden = true; removeEventListener('online', upd); removeEventListener('offline', upd); res(true); };
+    const w = setInterval(() => { if ($('preModal').hidden) { clearInterval(w); res(!!store.get('preOk', false)); } }, 300);
   });
 }
 $('create').onclick = async () => {
@@ -314,22 +332,23 @@ function renderAcc() {
 function setAccount(a) {
   account = a; store.set('account', a);
   prefs.name = a.name; store.set('name', a.name); $('name').value = a.name;
-  renderAcc(); $('login').hidden = true; sfx.click?.();
-  toast(`أهلاً ${a.name}! حسابك محفوظ`);
-  if (!device) setTimeout(() => openDevPicker(), 600);
+  renderAcc(); sfx.click?.();
+  setupSteps(() => toast(`أهلاً ${a.name}! حسابك محفوظ`));
+  $('login').hidden = true;
 }
 // ---------- اختيار الجهاز: نوعه بعدين موديله ← جودة اللعبة (vlow/low/med/high) ----------
 const DEVICES = {
-  phone: { label: '📱 تلفون', sub: { iphone: ['🍎 آيفون', [['آيفون 7 / 8 أو أقدم', 'vlow'], ['آيفون SE', 'low'], ['آيفون X / XR / XS', 'low'], ['آيفون 11', 'med'], ['آيفون 12', 'med'], ['آيفون 13', 'high'], ['آيفون 14', 'high'], ['آيفون 15', 'high'], ['آيفون 16 أو أحدث', 'high']]],
+  phone: { label: '📱 تلفون', sub: { iphone: ['🍎 آيفون', [['آيفون 7 / 8 أو أقدم', 'vlow'], ['آيفون SE', 'low'], ['آيفون X / XR / XS', 'low'], ['آيفون 11', 'med'], ['آيفون 12', 'med'], ['آيفون 13', 'high'], ['آيفون 14', 'high'], ['آيفون 15', 'high'], ['آيفون 16 / 17 أو أحدث', 'high']]],
     android: ['🤖 أندرويد', [['تلفون قديم أو رخيص', 'vlow'], ['سامسونج A (A10 لـ A34)', 'low'], ['سامسونج A54 أو أحدث', 'med'], ['سامسونج S20 / S21', 'med'], ['سامسونج S22 أو أحدث', 'high'], ['شاومي / ريدمي / بوكو', 'med'], ['هواوي / أونر', 'med'], ['أوبو / ريلمي / فيفو', 'med'], ['جوجل بكسل', 'high']]] } },
   tablet: { label: '📲 آيباد / تابلت', models: [['آيباد 6 / 7 / 8 أو أقدم', 'vlow'], ['آيباد 9 / 10', 'med'], ['آيباد ميني 5 أو أقدم', 'low'], ['آيباد ميني 6 أو أحدث', 'high'], ['آيباد إير 3 / 4', 'med'], ['آيباد إير 5 أو أحدث (M1)', 'high'], ['آيباد برو', 'high'], ['تابلت أندرويد', 'low']] },
   pc: { label: '💻 لابتوب / كمبيوتر', models: [['لابتوب قديم أو ضعيف', 'low'], ['لابتوب عادي', 'med'], ['لابتوب قوي / ماك M', 'high']] },
 };
 let device = store.get('device', null); // {name, tier}
+if (localStorage.getItem('tt.color') != null && !store.get('colorSet', false)) store.set('colorSet', true); // اللاعبين القدام اختاروا لونهم من قبل
 function openDevPicker(then) {
   const list = $('dvList'), back = $('dvBack'), m = $('devModal');
   const btn = (txt, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dv-opt ' + cls; b.textContent = txt; b.onclick = () => { sfx.click?.(); fn(); }; list.append(b); };
-  const step1 = () => { list.innerHTML = ''; back.hidden = true; $('dvSub').textContent = 'منختار جودة اللعبة على قد جهازك، عشان ما تعلق.';
+  const step1 = () => { list.onclick = null; m.querySelector('h2').textContent = 'شو جهازك؟'; list.innerHTML = ''; back.hidden = true; $('dvSub').textContent = 'منختار جودة اللعبة على قد جهازك، عشان ما تعلق.';
     for (const [k, d] of Object.entries(DEVICES)) btn(d.label, () => d.sub ? step2(d) : step3(d.models, step1), k === devKind ? 'hint' : ''); };
   const step2 = d => { list.innerHTML = ''; back.hidden = false; back.onclick = step1; $('dvSub').textContent = 'آيفون ولا أندرويد؟';
     for (const [k, [lbl, models]] of Object.entries(d.sub)) btn(lbl, () => step3(models, () => step2(d)), (k === 'iphone') === /iPhone/.test(navigator.userAgent) ? 'hint' : ''); };
@@ -346,8 +365,22 @@ function setDevice(d) {
 }
 $('optDev').onclick = () => { saveSettings(); $('setModal').hidden = true; openDevPicker(); };
 if (device) $('optDevName').textContent = device.name;
+// الخطوات مرة وحدة بالعمر وبالترتيب، كل وحدة لحالها: الجهاز ← لون التيشيرت ← الرئيسية
+function setupSteps(done) {
+  if (!device) return openDevPicker(() => setupSteps(done));
+  if (!store.get('colorSet', false)) return openColorStep(() => setupSteps(done));
+  done?.();
+}
+function openColorStep(then) {
+  const list = $('dvList'), m = $('devModal');
+  m.querySelector('h2').textContent = 'اختار لون تيشيرتك'; $('dvBack').hidden = true;
+  $('dvSub').textContent = 'اختار لون الأواعي اللي لابسها هلأ، عشان فريقك يعرفك';
+  list.innerHTML = SWATCHES.map(c => `<button type="button" class="dv-opt dv-sw" style="--c:${c}" data-c="${c}" aria-label="لون"></button>`).join('');
+  list.onclick = e => { const c = e.target.closest('[data-c]')?.dataset.c; if (!c) return; sfx.click?.(); prefs.color = c; store.set('color', c); store.set('colorSet', true); renderSwatches(); list.onclick = null; m.querySelector('h2').textContent = 'شو جهازك؟'; m.hidden = true; then?.(); };
+  m.hidden = false;
+}
 function afterGate() {
-  if (account && !device) return openDevPicker(afterGate);
+  if (account && (!device || !store.get('colorSet', false))) return setupSteps(afterGate);
   if (!account) showLogin();
   // إذا كان بنص غرفة وطلع: منرجّعه لنفس المكان لحاله
   else { const lr = store.get('lastRoom', null); if (lr && Date.now() - lr.t < 20 * 60000 && !qs) setTimeout(() => { toast('عم نرجّعك لغرفتك…'); $('rejoin').click(); }, 300); }
@@ -722,10 +755,13 @@ if (inApp) {
   document.body.classList.add('inapp');
   $('rotHint').innerHTML = 'إنت فاتح اللعبة من جوّا تطبيق (متل إنستغرام)، وهون الشاشة ما بتلف.<br>اكبس الزر وبتفتح ب' + (ios ? 'سفاري' : 'كروم') + ' لحالها، أو من <b>⋯</b> فوق اختار <b>فتح بالمتصفح</b>.';
   $('inappBtns').hidden = false; $('openExt').textContent = ios ? '🧭 افتح بسفاري' : '🌐 افتح بكروم';
-  $('openExt').onclick = () => {
-    location.href = ios ? 'x-safari-https://' + path : 'intent://' + path + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(location.href) + ';end';
-    setTimeout(() => toast('إذا ما فتح: اكبس ⋯ فوق واختار "فتح بالمتصفح"'), 1500);
-  };
+  // رابط حقيقي (مش من الكود) عشان إنستغرام يسمح فيه؛ إذا ما فتح خلال ثانية: منسخ الرابط ومنبين سهم على ⋯
+  $('openExt').href = ios ? 'x-safari-https://' + path : 'intent://' + path + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(location.href) + ';end';
+  $('openExt').addEventListener('click', () => {
+    try { navigator.clipboard?.writeText(location.href); } catch {}
+    setTimeout(() => { if (!document.hidden) $('extGuide').hidden = false; }, 1200);
+  });
+  $('egClose').onclick = () => { $('extGuide').hidden = true; };
   $('playPortrait').onclick = () => { document.body.classList.add('portraitOK'); sessionStorage.setItem('portraitOK', '1'); };
   if (sessionStorage.getItem('portraitOK')) document.body.classList.add('portraitOK');
 }

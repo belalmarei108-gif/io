@@ -60,6 +60,14 @@ app.use(express.static(path.join(__dirname, 'public'), {
 }));
 app.get('/api/config', (_req, res) => res.json(publicConfig()));
 // بنتأكد من جوجل إنه الدخول حقيقي، وبنرجّع رقم الحساب الثابت (sub) والاسم والصورة
+// نسخة احتياطية من إعدادات اللاعب (الحساب، الجهاز...) بكوكي طويلة العمر، عشان ما يرجع ينسأل
+app.post('/api/remember', (req, res) => {
+  const b = req.body && typeof req.body === 'object' ? req.body : {};
+  const v = encodeURIComponent(JSON.stringify(b));
+  if (v.length > 3500) return res.status(413).end();
+  res.cookie('ttb', v, { maxAge: 2 * 365 * 864e5, sameSite: 'lax', secure: req.secure || req.get('x-forwarded-proto') === 'https', path: '/', encode: x => x });
+  res.status(204).end();
+});
 app.post('/api/google', async (req, res) => {
   try {
     const cred = String(req.body?.credential || '');

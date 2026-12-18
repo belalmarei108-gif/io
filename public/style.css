@@ -1035,9 +1035,9 @@ body.ads[data-gun=pistol] #xhair,body.ads[data-gun=pistol] #adsSight{display:non
 #end #endSub{font:700 14px/1.3 var(--num);letter-spacing:.18em;color:#cfe3ff}
 
 /* اختيار الجهاز */
-#devModal{position:fixed;inset:0;z-index:150;display:grid;place-items:center;background:radial-gradient(80% 80% at 50% 30%,#13283a,#070d14 75%);padding:calc(12px + var(--safe-t)) calc(14px + var(--safe-r)) calc(12px + var(--safe-b)) calc(14px + var(--safe-l))}
+#devModal{position:fixed!important;inset:0!important;z-index:190!important;display:grid;place-items:center;background:radial-gradient(80% 80% at 50% 30%,#13283a,#070d14 75%)!important;padding:calc(12px + var(--safe-t)) calc(14px + var(--safe-r)) calc(12px + var(--safe-b)) calc(14px + var(--safe-l))}
 #devModal[hidden]{display:none}
-.dv-card{width:min(640px,100%);max-height:100%;overflow:auto;text-align:center}
+.dv-card{width:min(640px,94vw);max-height:100%;overflow:auto;text-align:center}
 .dv-card h2{margin:0 0 4px;font-size:clamp(20px,5vmin,28px)}
 .dv-sub{margin:0 0 12px;color:#a9bfd0;font-size:14px}
 .dv-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
@@ -1057,3 +1057,13 @@ body.portraitOK #rotate{display:none!important}
   #game #reload{right:calc(var(--E) + clamp(78px,12vh,104px) + 10px)!important}
   body.fpimg[data-gun=pistol] #game #viewmodel{width:min(62vw,40vh)!important}
 }
+#openExt{display:block;text-align:center;text-decoration:none}
+#extGuide{position:fixed;inset:0;z-index:300;background:rgba(3,6,10,.88);display:flex;flex-direction:column;align-items:flex-end;padding:calc(6px + var(--safe-t)) 14px}
+#extGuide[hidden]{display:none}
+.eg-arrow{font-size:64px;line-height:1;color:#ffd23f;animation:egB 1s ease-in-out infinite alternate;margin-inline-end:4px}
+@keyframes egB{to{transform:translate(6px,-8px)}}
+.eg-box{align-self:center;margin-top:24px;max-width:320px;text-align:center;display:flex;flex-direction:column;gap:10px;color:#fff}
+.eg-box b{font-size:22px}.eg-box span{font-size:16px;color:#cfe3ef;line-height:1.6}.eg-box small{color:#8fd19e;font-size:13px}
+.dv-sw{aspect-ratio:1;min-height:70px;background:var(--c)!important;border:3px solid rgba(255,255,255,.35)!important;border-radius:16px!important}
+.dv-sw:active{transform:scale(.94);border-color:#fff!important}
+#devModal .dv-list:has(.dv-sw){grid-template-columns:repeat(5,minmax(56px,1fr))}
