@@ -17,7 +17,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('tt.' + k, JSON.stringify(v)); } catch {} },
 };
 const prefs = {
-  name: store.get('name', ''), color: store.get('color', SWATCHES[0]), skin: store.get('skin', 'soldier'),
+  name: store.get('name', ''), color: store.get('color', SWATCHES[0]), skin: 'none',
   vol: store.get('vol', 0.8), tap: store.get('tap', false), left: store.get('left', false),
   vib: store.get('vib', true), auto: store.get('auto', true), skel: store.get('skel', false), res: store.get('res', '2160'),
 };
@@ -330,7 +330,7 @@ function renderLobby() {
     const isLead = room.mode === 'teams' && room.leaders?.[p.team] === p.id && room.players.filter(q => q.team === p.team).length > 1;
     const canLead = false;
     const team = '';
-    return `<li><span class="sw" style="background:${esc(p.color)}"></span><span class="nm">${isLead ? '<span class="crown">♛ </span>' : ''}${esc(p.name)}${p.id === meId ? ' (أنت)' : ''}<small style="color:var(--dim)"> · ${esc(skinName(p.skin))}</small></span>${team}${canLead ? `<button class="tg" data-lead="${esc(p.id)}" type="button">خلّيه قائد</button>` : ''}${p.id === room.host ? '<span class="tg">المضيف</span>' : ''}<span class="tg ${p.ready ? 'rd' : ''}">${p.offline ? 'منقطع' : p.ready ? 'جاهز' : 'مش جاهز'}</span></li>`;
+    return `<li><span class="sw" style="background:${esc(p.color)}"></span><span class="nm">${isLead ? '<span class="crown">♛ </span>' : ''}${esc(p.name)}${p.id === meId ? ' (أنت)' : ''}</span>${team}${canLead ? `<button class="tg" data-lead="${esc(p.id)}" type="button">خلّيه قائد</button>` : ''}${p.id === room.host ? '<span class="tg">المضيف</span>' : ''}<span class="tg ${p.ready ? 'rd' : ''}">${p.offline ? 'منقطع' : p.ready ? 'جاهز' : 'مش جاهز'}</span></li>`;
   };
   if (room.mode === 'teams') {
     const t = [0, 1].map(k => room.players.filter(p => p.team === k));
@@ -895,7 +895,7 @@ function drawFx() {
         head: p.head && (() => { const [hx, hy] = toScreen(p.head.x / vis.w, p.head.y / vis.h); return { x: hx, y: hy, r: p.head.r / vis.w * vis.vw * s0, ang: p.head.ang }; })(),
         torso: p.torso && p.torso.map(q => { const [sx, sy] = toScreen(q.x / vis.w, q.y / vis.h); return { x: sx, y: sy }; }),
       };
-      drawSkin(g, who.skin, who.color, geo);
+      // الشخص بيضل متل ما هو بالواقع، ما منلبّسه إشي
       if ((marks.get(who.id) || 0) > now && geo.head) {
         const y = geo.head.y - geo.head.r * 2.4, x = geo.head.x, k = 12;
         g.fillStyle = '#ff4d2e'; g.beginPath(); g.moveTo(x, y + k); g.lineTo(x + k, y); g.lineTo(x, y - k); g.lineTo(x - k, y); g.closePath(); g.fill();

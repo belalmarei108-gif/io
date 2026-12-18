@@ -117,7 +117,7 @@ const TEAM_MAX = 4; // لحد 4 ضد 4
 
 function makePlayer(socket, name, color) {
   return {
-    id: socket.id, name, color, team: 0, ready: false, skin: 'soldier',
+    id: socket.id, name, color, team: 0, ready: false, skin: 'none',
     hp: config.game.maxHp, alive: true, kills: 0, deaths: 0, damage: 0,
     weapon: 'pistol', ammo: {}, reloadUntil: 0, lastShot: {}, grenades: config.grenade.perLife,
     lastGrenade: 0, respawnAt: 0, spawnProtectUntil: 0, pos: null, revealUntil: 0
