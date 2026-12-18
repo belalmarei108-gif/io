@@ -1,5 +1,5 @@
 // طخطخة — منطق اللعبة على التلفون
-import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx, winSong, stopWinSong } from './audio.js';
+import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx, winSong, stopWinSong, heartbeat, stopHeart, killConfirm } from './audio.js';
 import { SKINS, drawSkin } from './skins.js';
 import { initVoice, setMicGain, setVoiceVolume, startTalk, stopTalk, playVoice, setMicStream, wakeAudio } from './voice.js';
 import { setBoost, setDetW, setPoses, initVision, detect, hitAt, torsoColor, centerColor, colorDist, chroma, rgbHex, state as vis } from './vision.js';
@@ -92,7 +92,7 @@ function countdown() {
     const left = goAtLocal - Date.now();
     if (left <= 0) { announce('GAME START', 'big'); sfx.start(); vibrate(60); return; }
     const n = Math.min(3, Math.ceil((left - 300) / 1000));
-    if (n !== last && n >= 1) { last = n; announce(String(n)); sfx.beep(false); vibrate(20); }
+    if (n !== last && n >= 1) { last = n; announce(String(n)); sfx.cd(); vibrate(20); }
     setTimeout(step, 50);
   };
   setTimeout(step, 900);
@@ -1211,7 +1211,7 @@ let predicted = 0;
 function onHitConfirm({ target, amount, zone, kind, kill }) {
   const fresh = kind !== 'grenade' && performance.now() - predicted < 400;
   if (!fresh || kill) { const hm = $('hitmark'); hm.className = ''; void hm.offsetWidth; hm.className = 'go' + (zone === 'head' ? ' hs' : '') + (kill ? ' kill' : ''); }
-  if (kill) { killFx(); sfx.lqm(); setTimeout(() => sfx.ouch(), 120); streak++; bestStreak = Math.max(bestStreak, streak); vibrate([30, 30, 60]); streakAnnounce(); addXp(zone === 'head' ? 15 : 10); }
+  if (kill) { killFx(); killConfirm(); sfx.lqm(); setTimeout(() => sfx.ouch(), 120); streak++; bestStreak = Math.max(bestStreak, streak); vibrate([30, 30, 60]); streakAnnounce(); addXp(zone === 'head' ? 15 : 10); }
   else if (!fresh) { if (zone === 'head') sfx.head(); else sfx.hit(); }
   dmgNum(Math.round(amount * HP_X), zone === 'head' ? 'hs' : kill ? 'kill' : '');
   if (kind === 'grenade') toast(`قنبلتك صابت ${nameOf(target)} (${amount})`);
@@ -1226,6 +1226,7 @@ function streakAnnounce() {
 }
 let lowHpT = null;
 function onHurt({ by, amount, zone, kind }) {
+  heartbeat(); // دقات القلب لما تنضرب
   sfx.hurt(); vibrate(kind === 'grenade' ? [100, 50, 150] : 80);
   { const el = document.createElement('b'); el.className = 'hurtN'; el.textContent = Math.round(amount * HP_X); $('dmgLayer').appendChild(el); setTimeout(() => el.remove(), 900);
     const f = $('flash'); f.style.transition = 'none'; f.style.background = 'radial-gradient(ellipse at center, rgba(255,20,20,.25), #c40000 90%)'; f.style.opacity = 0.6; requestAnimationFrame(() => { f.style.transition = 'opacity .45s'; f.style.opacity = 0; setTimeout(() => { f.style.background = ''; }, 500); }); }
@@ -1239,6 +1240,7 @@ function onDeath() {
   sfx.ouch(0.95); sfx.lqm(); vibrate([200, 80, 200]);
   // كل ما تموت: صوت اللقم وبعده المصري الحزين
   setTimeout(() => sfx.egy?.(), 1300);
+  stopHeart();
   $('dead').hidden = false; document.body.classList.add('dead'); renderSpec(); respTick();
 }
 // عدّاد الرجوع للعب
@@ -1302,7 +1304,7 @@ function dmgNum(n, cls) {
   el.style.setProperty('--dx', (20 + Math.random() * 50) + 'px'); el.style.setProperty('--dy', (-10 - Math.random() * 30) + 'px');
   $('dmgLayer').appendChild(el); setTimeout(() => el.remove(), 900);
 }
-function onRespawn() { refillMags(); $('dead').hidden = true; document.body.classList.remove('dead'); stopWatching(); sfx.spawn(); $('vignette').style.opacity = 0; }
+function onRespawn() { stopHeart(); refillMags(); $('dead').hidden = true; document.body.classList.remove('dead'); stopWatching(); sfx.spawn(); $('vignette').style.opacity = 0; }
 function onRoundEnd({ round, rounds, winner, teamWins, over, nextIn }) {
   endHold(); zoomOff(); stopWatching();
   nextRoundAt = over ? 0 : Date.now() + (nextIn || 6000);
@@ -1342,6 +1344,7 @@ function onFeed({ killer, victim, weapon, zone }) {
   if (victim === meId) $('deadBy').textContent = `قتلك ${nameOf(killer)} بـ${wn}${zone === 'head' ? ' (طلقة براسك)' : ''}`;
 }
 function onEnded({ reason, board }) {
+  stopHeart();
   playing = false; endHold(); zoomOff(); releaseWake();
   const win = board[0];
   if (arguments[0].mode === 'teams' || arguments[0].mode === 'zombie') {

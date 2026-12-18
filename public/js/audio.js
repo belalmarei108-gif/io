@@ -6,7 +6,7 @@ let cur; const bus = {};
 const BOOST = 2.2;
 const busVol = { weapons: 1, voices: 1, fx: 1, music: 1 };
 let muted = false;
-const SAMPLES = ['pistol', 'shotgun', 'rifle', 'sniper', 'bolt', 'smg', 'lqm', 'draw', 'slash', 'pin', 'boom', 'alarm', 'sonar', 'fart', 'meme', 'arab', 'vrun', 'vwin', 'vlose', 'winsong'];
+const SAMPLES = ['pistol', 'shotgun', 'rifle', 'sniper', 'bolt', 'smg', 'lqm', 'draw', 'slash', 'pin', 'boom', 'alarm', 'sonar', 'fart', 'meme', 'arab', 'vrun', 'vwin', 'vlose', 'winsong', 'tbeep', 'heart', 'killc', 'cdbeep', 'cdgo'];
 const buf = {};
 
 export function initAudio() {
@@ -193,7 +193,8 @@ export const sfx = {
   lqm() { if (!ctx) return; play('lqm', { gain: 0.95, b: bus.voices }); },
   death() { if (!ctx) return; const t = now(); cur = bus.voices; tone({ t, f: 300, f2: 40, dur: 1.4, type: 'sawtooth', gain: 0.25, rev: 0.6 }); cur = bus.fx; },
   pin() { if (!ctx) return; const t = now(); if (play('pin', { t, gain: 0.9, b: bus.weapons })) return; tone({ t, f: 3400, dur: 0.4, gain: 0.25, rev: 0.2 }); tone({ t, f: 5100, dur: 0.25, gain: 0.12 }); clack(t + 0.25, 1400, 0.4); },
-  beep(last) { if (!ctx) return; tone({ f: last ? 1320 : 990, dur: 0.08, type: 'square', gain: 0.18 }); },
+  // آخر 10 ثواني: بيب «توت توت» (اختيار بلال)، وآخر 3 ثواني أحدّ
+  beep(last) { if (!ctx) return; if (!play('tbeep', { gain: 0.9, rate: last ? 1.3 : 1 })) tone({ f: last ? 1320 : 990, dur: 0.08, type: 'square', gain: 0.18 }); },
   // انفجار القنبلة: ضغطة حادة + هدير ثقيل + شظايا وحصى بتنزل + صدى بعيد
   boom() {
     if (!ctx) return; const t = now();
@@ -226,7 +227,9 @@ export const sfx = {
     play(k, { gain: k === 'arab' ? 0.9 : 0.6, b: bus.voices });
   },
   spawn() { if (!ctx) return; const t = now(); tone({ t, f: 440, dur: 0.12, type: 'triangle', gain: 0.3 }); tone({ t: t + 0.1, f: 660, dur: 0.2, type: 'triangle', gain: 0.3 }); },
-  start() { if (!ctx) return; const t = now(); [523, 659, 784, 1046].forEach((f, i) => tone({ t: t + i * 0.12, f, dur: 0.3, type: 'triangle', gain: 0.3, rev: 0.4 })); },
+  // عد بداية الجولة: بيب 1-2-3 وبعدين بيب طويل (اختيار بلال)
+  cd() { if (ctx && !play('cdbeep', { gain: 1 })) tone({ f: 990, dur: 0.08, type: 'square', gain: 0.18 }); },
+  start() { if (!ctx) return; if (play('cdgo', { gain: 1 })) return; const t = now(); [523, 659, 784, 1046].forEach((f, i) => tone({ t: t + i * 0.12, f, dur: 0.3, type: 'triangle', gain: 0.3, rev: 0.4 })); },
   // فوز: فانفير صغير
   win() { if (!ctx) return; const t = now(); on('fx', () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone({ t: t + i * 0.1, f, dur: i === 4 ? 0.7 : 0.18, type: 'triangle', gain: 0.32, rev: 0.5 })); tone({ t: t + 0.4, f: 784, dur: 0.7, type: 'square', gain: 0.08, rev: 0.5 }); }); },
   // خسارة: نغمة نازلة حزينة
@@ -246,6 +249,13 @@ let lastLine = '', lastLineAt = 0;
 // أغنية آخر المباراة (بعد ما تخلص كل الجولات)
 let songSrc = null;
 export function winSong() { stopWinSong(); if (!ctx || !buf.winsong) return false; songSrc = play('winsong', { gain: 1, b: bus.music }); return !!songSrc; }
+// دقات القلب لما تنضرب (damage)
+let heartSrc = null;
+// ما بتنعاد من الأول إذا لسا شغالة
+export function heartbeat() { if (!ctx || heartSrc) return; heartSrc = play('heart', { gain: 1.2, b: bus.fx }) || null; if (heartSrc) heartSrc.onended = () => { heartSrc = null; }; }
+export function stopHeart() { try { heartSrc?.stop(); } catch {} heartSrc = null; }
+// صوت القتل: ضربة غامقة (اختيار بلال)
+export function killConfirm() { if (ctx) play('killc', { gain: 1.1, b: bus.fx }); }
 export function stopWinSong() { try { songSrc?.stop(); } catch {} songSrc = null; }
 export function voice(name, gain = 1.2) { if (!ctx || !buf[name]) return false; play(name, { gain, b: bus.voices }); return true; }
 export function line(kind) {
