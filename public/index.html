@@ -10,6 +10,8 @@
 <title>طخطخة — قتال بالكاميرا</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="طخطخة">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -20,6 +22,7 @@
 
 <!-- ======= الشاشة الرئيسية ======= -->
 <section id="home" class="screen on">
+  <button class="btn primary" id="fullBtn" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> كبّر الشاشة</button>
   <div class="hero">
     <svg class="hero-ret" viewBox="0 0 200 200" aria-hidden="true">
       <circle cx="100" cy="100" r="78" fill="none" stroke="currentColor" stroke-width="3"/>
@@ -148,6 +151,7 @@
 
   <!-- فوق يمين: الإعدادات والإيقاف، وتحتهم الصحة والطلقات -->
   <div id="trBtns">
+    <button id="fullBtn2" class="gl round" type="button" aria-label="تكبير الشاشة"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <button id="setBtn" class="gl round" type="button" aria-label="الإعدادات" data-ico="gear"></button>
     <button id="menuBtn" class="gl round" type="button" aria-label="إيقاف مؤقت" data-ico="pause"></button>
   </div>
@@ -238,6 +242,20 @@
 </div>
 
 <!-- ======= طريقة اللعب ======= -->
+<div id="iosModal" class="modal" hidden>
+  <div class="panel scroll-y">
+    <h2>خليها لعبة على الآيفون</h2>
+    <p>سفاري على الآيفون ما بيسمح لأي موقع يخفي الكلمات والروابط اللي فوق. الحل إنك تحط اللعبة على شاشة التلفون وبتصير متل التطبيق بالضبط، بدون ولا شي فوق:</p>
+    <ol class="how">
+      <li>اكبس على زر <b>المشاركة</b> <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px"><path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8"/></svg> تحت بنص الشاشة (أو جنب الرابط فوق).</li>
+      <li>انزل واختار <b>إضافة إلى الشاشة الرئيسية</b> (Add to Home Screen).</li>
+      <li>اكبس <b>إضافة</b>.</li>
+      <li>سكّر سفاري وافتح اللعبة من أيقونة <b>طخطخة</b> اللي صارت على شاشتك. هيك بتفتح كلها لعبة.</li>
+    </ol>
+    <button data-close type="button" class="btn primary">تمام</button>
+  </div>
+</div>
+
 <div id="howModal" class="modal" hidden>
   <div class="panel scroll-y">
     <h2>طريقة اللعب</h2>

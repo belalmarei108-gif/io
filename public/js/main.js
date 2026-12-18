@@ -161,6 +161,16 @@ function onJoined(r) {
   show('lobby'); renderLobby();
 }
 $('howBtn').onclick = () => openModal('howModal');
+// كبسة "خليها لعبة": أندرويد بيفتح شاشة كاملة، الآيفون ما بيسمح فبنشرحله يضيفها عالشاشة الرئيسية
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isApp = () => navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || !!document.fullscreenElement;
+const syncFull = () => { $('fullBtn').hidden = $('fullBtn2').hidden = isApp(); };
+$('fullBtn').onclick = () => {
+  if (isIOS || !document.documentElement.requestFullscreen) openModal('iosModal');
+  else goFull();
+};
+$('fullBtn2').onclick = $('fullBtn').onclick;
+document.addEventListener('fullscreenchange', syncFull); syncFull();
 $('setBtn').onclick = () => { loadSettings(); openModal('setModal'); };
 if (!store.get('seenHow', false)) { openModal('howModal'); store.set('seenHow', true); }
 
