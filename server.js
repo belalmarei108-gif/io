@@ -684,4 +684,11 @@ io.on('connection', socket => {
   socket.on('ping2', (t, ack) => typeof ack === 'function' && ack(t));
 });
 
+// أي غلط بسيط ما بيوقّف السيرفر كله (كان يطلّع كل اللاعبين ويخرّب اللعبة)
+process.on('uncaughtException', e => console.error('خطأ (السيرفر كمّل):', e));
+process.on('unhandledRejection', e => console.error('خطأ (السيرفر كمّل):', e));
+// Render المجاني بينيّم السيرفر بعد 15 دقيقة بدون زوار، وبعدها بياخد دقيقة ليفتح (وبيبين صفحة Render).
+// منخلي السيرفر يزور حاله كل 10 دقايق عشان يضل صاحي دايماً.
+const SELF_URL = process.env.RENDER_EXTERNAL_URL || process.env.SELF_URL;
+if (SELF_URL) setInterval(() => { fetch(SELF_URL.replace(/\/$/, '') + '/healthz').catch(() => {}); }, 10 * 60 * 1000);
 server.listen(PORT, () => console.log(`طخطخة شغالة على http://localhost:${PORT}  (لوحة المدير: /admin.html${ADMIN_KEY ? '' : ' — اضبط ADMIN_KEY'})`));
