@@ -122,16 +122,37 @@
   <div id="vignette"></div>
   <div id="flash"></div>
 
-  <!-- الرادار -->
+  <!-- الرادار (فوق يسار) -->
   <div id="radarBox"><canvas id="radar" width="300" height="300"></canvas><span id="gpsNote">GPS</span></div>
 
-  <!-- الأعلى -->
+  <!-- يسار تحت الرادار: اللاسلكي، وتحته الفلاش -->
+  <div id="leftCol">
+    <div id="comms" class="gl">
+      <button id="talkTeam" class="radio" type="button" aria-label="لاسلكي: اضغط ومسّك واحكي"><span class="rIco" data-ico="radio"></span><i class="sig"><b></b><b></b><b></b></i></button>
+      <button id="talkLead" class="chSw" type="button" aria-label="مع مين بتحكي"><span class="chIco" data-ico="people"></span><span id="talkTeamLbl">فريقي</span></button>
+    </div>
+    <button id="lightBtn" class="gl round light" type="button" aria-label="فلاش" aria-pressed="false" data-ico="torch"></button>
+  </div>
+
+  <!-- فوق بالنص: المايك + اسم الجولة | الوقت -->
   <div id="topbar">
-    <small id="timerLbl">باقي للجولة</small>
-    <div id="timer">10:00</div>
-    <div id="score"></div>
+    <div class="tb1">
+      <button id="micBtn" class="gl round" type="button" aria-label="مايك: اضغط ومسّك واحكي" data-ico="mic"></button>
+      <b id="modeTitle">تدريب</b>
+      <i class="tbDiv"></i>
+      <span id="timerPill"><small id="timerLbl"></small><span id="timer">00:00</span></span>
+    </div>
+    <div class="tb2"><div class="pill" id="score"></div></div>
   </div>
   <ul id="feed"></ul>
+
+  <!-- فوق يمين: الإعدادات والإيقاف، وتحتهم الصحة والطلقات -->
+  <div id="trBtns">
+    <button id="setBtn" class="gl round" type="button" aria-label="الإعدادات" data-ico="gear"></button>
+    <button id="menuBtn" class="gl round" type="button" aria-label="إيقاف مؤقت" data-ico="pause"></button>
+  </div>
+  <div id="hpBox"><span id="hpTxt">100</span><div id="hpBar"><i></i></div></div>
+  <div id="ammoBox"><b id="ammo">12</b><span id="mag">/ 12</span><em id="wname" hidden>مسدس</em></div>
   <div id="ping" dir="ltr">-- ms</div>
 
   <!-- المؤشر -->
@@ -141,37 +162,25 @@
   <div id="lockTag"></div>
   <div id="announce"></div>
 
-  <!-- السلاح -->
-  <div id="viewmodel"><svg id="gunSvg" viewBox="0 0 300 160"></svg><div id="muzzle"></div></div>
+  <!-- السلاح بالإيد (من عين اللاعب) -->
+  <div id="viewmodel"><svg id="gunSvg" viewBox="0 0 400 400"></svg><div id="muzzle"></div></div>
 
-  <!-- الأسفل -->
-  <div id="hpBox"><div id="hpBar"><i></i></div><span id="hpTxt">100</span></div>
   <div id="reloadHint" hidden>فاضي! اضغط تعبئة</div>
-  <div id="ammoBox"><b id="ammo">12</b><span id="mag">/ 12</span><em id="wname">مسدس</em></div>
-  <div id="weapons"></div>
-
-  <div id="controls">
-    <button id="fire" class="ctl fire" type="button" aria-label="إطلاق"></button>
-    <button id="ads" class="ctl" type="button" aria-label="تقريب">تقريب</button>
-    <button id="reload" class="ctl" type="button" aria-label="تعبئة">تعبئة</button>
-    <button id="nade" class="ctl" type="button" aria-label="قنبلة"><span>قنبلة</span><small id="nadeN">2</small></button>
-  </div>
-  <div id="comms">
-    <button id="markBtn" class="ctl" type="button">تحديد</button>
-    <button id="talkTeam" class="radio" type="button" aria-label="لاسلكي الفريق: اضغط واحكي">
-      <svg viewBox="0 0 40 64" aria-hidden="true"><rect x="27" y="0" width="4" height="16" rx="2" fill="currentColor"/><rect x="6" y="14" width="28" height="48" rx="6" fill="currentColor"/><rect x="10" y="19" width="20" height="12" rx="2" fill="#0b0f0c" opacity=".55"/><g fill="#0b0f0c" opacity=".55"><circle cx="13" cy="40" r="2"/><circle cx="20" cy="40" r="2"/><circle cx="27" cy="40" r="2"/><circle cx="13" cy="47" r="2"/><circle cx="20" cy="47" r="2"/><circle cx="27" cy="47" r="2"/><circle cx="13" cy="54" r="2"/><circle cx="20" cy="54" r="2"/><circle cx="27" cy="54" r="2"/></g></svg>
-      <span id="talkTeamLbl">الفريق</span><small>اضغط واحكي</small>
-    </button>
-    <button id="talkLead" class="radio lead" type="button" hidden aria-label="لاسلكي القادة: اضغط واحكي مع قائد العدو">
-      <svg viewBox="0 0 40 64" aria-hidden="true"><rect x="27" y="0" width="4" height="16" rx="2" fill="currentColor"/><rect x="6" y="14" width="28" height="48" rx="6" fill="currentColor"/><rect x="10" y="19" width="20" height="12" rx="2" fill="#0b0f0c" opacity=".55"/></svg>
-      <span>القادة</span><small>احكي مع قائد العدو</small>
-    </button>
-  </div>
   <div id="talking"></div>
-  <button id="menuBtn" class="ctl mini" type="button" aria-label="القائمة">☰</button>
-  <button id="lightBtn" class="ctl mini light" type="button" aria-label="فلاش" aria-pressed="false">
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 2h10l-2 6H9z M9 9h6v4l-1 9h-4l-1-9z" fill="currentColor"/></svg>
-  </button>
+
+  <!-- يمين تحت: التحديد، التعبئة، الطخ -->
+  <div id="controls">
+    <button id="ads" class="gl round" type="button" aria-label="تقريب">تقريب</button>
+    <button id="markBtn" class="gl round" type="button" aria-label="تحديد العدو" data-ico="target"></button>
+    <button id="reload" class="gl round" type="button" aria-label="تعبئة" data-ico="reload"></button>
+    <button id="fire" class="round" type="button" aria-label="إطلاق" data-ico="bullet"></button>
+  </div>
+
+  <!-- تحت بالنص: القنبلة والأسلحة -->
+  <div id="slots">
+    <button id="nade" class="slot" type="button" aria-label="قنبلة: امسك وصوّب وافلت"><span data-ico="grenade"></span><span>قنبلة</span><small id="nadeN">2</small></button>
+    <div id="weapons"></div>
+  </div>
 
   <img id="specView" alt="" hidden>
   <div id="dead" hidden>

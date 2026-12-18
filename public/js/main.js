@@ -4,6 +4,8 @@ import { SKINS, drawSkin } from './skins.js';
 import { initVoice, startTalk, stopTalk, playVoice } from './voice.js';
 import { setBoost, initVision, detect, hitAt, torsoColor, centerColor, colorDist, rgbHex, state as vis } from './vision.js';
 import { GUNS_SVG, SIGHTS } from './guns.js';
+import { FP, ICONS } from './fpguns.js';
+for (const el of document.querySelectorAll('[data-ico]')) el.insertAdjacentHTML('afterbegin', ICONS[el.dataset.ico] || '');
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -83,9 +85,9 @@ socket.on('marked', ({ by, target, until }) => { marks.set(target, performance.n
 socket.on('voice', ({ from, ch, d }) => {
   playVoice(from, d); showTalker(from, ch);
   // قائد العدو عم يحكي: زر القادة بيضوي عشان ترد عليه
-  if (ch === 'leaders' && !$('talkLead').hidden) {
-    const b = $('talkLead'); b.classList.add('incoming'); b.querySelector('span').textContent = 'رد';
-    clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('incoming'); b.querySelector('span').textContent = 'القادة'; }, 4000);
+  if (ch === 'leaders' && amLeader()) {
+    const b = $('talkLead'); b.classList.add('incoming'); $('talkTeamLbl').textContent = 'العدو بيحكي · رد';
+    clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('incoming'); renderComms(); }, 4000);
   }
 });
 function send(ev, data, ack) { if (practice) return practiceServer(ev, data); socket.emit(ev, data, ack); }
@@ -414,7 +416,8 @@ function setGun(id, silent) {
   if (!cfg?.weapons[id]) id = enabledWeapons()[0]?.[0] || 'pistol';
   me.weapon = id; zoomOff();
   if (!silent) { send('weapon', id); sfx.swap(); }
-  $('gunSvg').innerHTML = GUNS_SVG[id] || GUNS_SVG.pistol;
+  $('gunSvg').innerHTML = FP[id] || FP.pistol;
+  document.body.dataset.gun = id;
   for (const b of $('weapons').children) b.setAttribute('aria-pressed', b.dataset.w === id);
   renderHud();
 }
@@ -525,14 +528,13 @@ function zoomOn() {
   if (hwZoom) { try { camTrack.applyConstraints({ advanced: [{ zoom: Math.min(hwZoom.max, Math.max(hwZoom.min, z)) }] }); } catch {} cropZoom = 1; video.style.transform = ''; }
   else { cropZoom = z; video.style.transform = `scale(${z})`; }
   $('scope').hidden = me.weapon !== 'sniper';
-  const sight = SIGHTS[me.weapon];
-  $('adsSight').innerHTML = sight || ''; $('adsSight').hidden = !sight || me.weapon === 'sniper';
+  document.body.classList.toggle('scoped', me.weapon === 'sniper');
 }
 function zoomOff() {
   if (!adsOn) return;
   adsOn = false; $('ads').classList.remove('on'); document.body.classList.remove('ads');
   if (hwZoom) { try { camTrack.applyConstraints({ advanced: [{ zoom: Math.max(hwZoom.min, 1) }] }); } catch {} }
-  cropZoom = 1; video.style.transform = ''; $('scope').hidden = true; $('adsSight').hidden = true;
+  cropZoom = 1; video.style.transform = ''; $('scope').hidden = true; $('adsSight').hidden = true; document.body.classList.remove('scoped');
 }
 
 // ---------- القنبلة ----------
@@ -604,6 +606,7 @@ function throwNade(land) {
   send('grenadeThrow');
   sfx.swap(); vibrate(25);
   nadeFly = { s: aimStart(), l: land, t0: performance.now() };
+  setTimeout(() => sfx.land?.(), 650);
   const fuse = cfg.grenade.fuseMs, t0 = performance.now();
   const box = $('nadeTimer'), c = box.querySelector('circle'), b = box.querySelector('b');
   box.hidden = false;
@@ -787,6 +790,7 @@ function floatDmg(n, zone) {
 $('menuBtn').onclick = () => { renderScore(); $('stopMatch').hidden = practice || room?.host !== meId; $('pause').hidden = false; endHold(); };
 $('resume').onclick = () => { $('pause').hidden = true; };
 $('openSet2').onclick = () => { loadSettings(); openModal('setModal'); };
+$('setBtn').onclick = () => { endHold(); loadSettings(); openModal('setModal'); };
 $('stopMatch').onclick = () => { send('stop'); $('pause').hidden = true; };
 $('quit').onclick = () => { $('pause').hidden = true; send('leave'); goHome(); };
 
@@ -902,14 +906,26 @@ requestAnimationFrame(drawFx);
 
 // المؤقت
 let nextRoundAt = 0, lastBeep = -1;
+let practiceT0 = 0;
+const mmss = sec => { const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60; return (h ? `${h}:${String(m).padStart(2, '0')}` : String(m).padStart(2, '0')) + `:${String(s).padStart(2, '0')}`; };
 setInterval(() => {
-  if (!playing || !room?.endsAt) return;
+  if (!playing) { practiceT0 = 0; return; }
+  if (practice) {
+    if (!practiceT0) practiceT0 = Date.now();
+    $('modeTitle').textContent = 'تدريب'; $('timerLbl').textContent = ''; $('timer').textContent = mmss(Math.floor((Date.now() - practiceT0) / 1000));
+    if (Date.now() >= me.reloadUntil && $('ammo').textContent === '··') renderHud();
+    return;
+  }
+  if (!room?.endsAt) return;
   const between = nextRoundAt > Date.now();
   const left = between ? nextRoundAt - Date.now() : Math.max(0, room.endsAt - (Date.now() + clockOff));
   const sec = Math.ceil(left / 1000);
   const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
-  $('timerLbl').textContent = practice ? '' : between ? 'الجولة الجاية بعد' : `باقي للجولة ${room.round || 1}/${room.rounds || 1}`;
-  $('timer').textContent = practice ? 'تدريب' : (h ? `${h}:${String(m).padStart(2, '0')}` : m) + `:${String(s).padStart(2, '0')}`;
+  // فوق: حجم المباراة (متل 4 ضد 4)، وبالتدريب بتضل "تدريب"
+  const tc = [0, 1].map(t => room.players.filter(p => p.team === t).length);
+  $('modeTitle').textContent = room.mode === 'teams' ? `${tc[1]} ضد ${tc[0]}` : room.players.length === 2 ? '1 ضد 1' : 'الكل ضد الكل';
+  $('timerLbl').textContent = between ? 'الجاية بعد' : '';
+  $('timer').textContent = mmss(sec);
   $('timer').classList.toggle('hurry', !practice && !between && sec <= 30);
   if (!practice && !between && sec <= 10 && sec > 0 && sec !== lastBeep) { lastBeep = sec; sfx.beep(sec <= 3); }
   if (Date.now() >= me.reloadUntil && $('ammo').textContent === '··') renderHud();
@@ -983,6 +999,28 @@ function drawRadar() {
   rg.fillStyle = '#fff'; rg.beginPath(); rg.moveTo(C, C - 16); rg.lineTo(C + 11, C + 12); rg.lineTo(C, C + 6); rg.lineTo(C - 11, C + 12); rg.closePath(); rg.fill();
 }
 drawRadar();
+
+/* البوصلة (مش ظاهرة بالتصميم الجديد) (بتلف مع اتجاه التلفون)
+const cc = $('compass'), cg = cc.getContext('2d');
+function drawCompass() {
+  setTimeout(() => requestAnimationFrame(drawCompass), 80);
+  if (!playing) return;
+  const Wd = cc.width, Hd = cc.height, span = 120; // درجات ظاهرة
+  cg.clearRect(0, 0, Wd, Hd);
+  cg.textAlign = 'center'; cg.textBaseline = 'alphabetic'; cg.font = 'bold 22px Rajdhani,sans-serif';
+  const names = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+  for (let d = Math.ceil((heading - span / 2) / 5) * 5; d <= heading + span / 2; d += 5) {
+    const x = Wd / 2 + (d - heading) / span * Wd, n = ((d % 360) + 360) % 360;
+    const fade = 1 - Math.abs(x - Wd / 2) / (Wd / 2);
+    cg.globalAlpha = Math.max(0.1, fade);
+    cg.fillStyle = '#e8f4ff';
+    if (names[n]) { cg.fillText(names[n], x, 24); cg.fillRect(x - 1, 34, 2, 16); }
+    else cg.fillRect(x - 1, n % 15 === 0 ? 38 : 42, 2, n % 15 === 0 ? 12 : 8);
+  }
+  cg.globalAlpha = 1; cg.fillStyle = '#7fd6ff';
+  cg.beginPath(); cg.moveTo(Wd / 2 - 7, Hd); cg.lineTo(Wd / 2 + 7, Hd); cg.lineTo(Wd / 2, Hd - 9); cg.closePath(); cg.fill();
+}
+drawCompass(); */
 
 // ---------- خريطة الفريق ----------
 let lmap = null, myMarker = null, mateMarkers = new Map();
@@ -1078,13 +1116,18 @@ $('markBtn').onclick = () => {
   if (!practice) send('mark', who.id);
   toast(`حددت ${who.name} — فريقك صار يشوفه`);
 };
+let leadMode = false;
+function amLeader() { return !!room && room.mode === 'teams' && room.players.length > 2 && room.leaders?.[myTeam()] === meId; }
 function renderComms() {
   if (!room) return;
   const duel = room.players.length === 2;          // واحد ضد واحد: ما في قائد
   const teams = room.mode === 'teams' && !duel;
-  $('talkTeamLbl').textContent = duel ? 'خصمك' : teams ? 'فريقي' : 'الكل';
-  $('talkLead').hidden = !teams || room.leaders?.[myTeam()] !== meId;
-  $('talkTeam').hidden = practice;
+  const lead = teams && amLeader();
+  if (!lead) leadMode = false;
+  $('talkTeamLbl').textContent = duel ? 'خصمك' : !teams ? 'الكل' : lead ? (leadMode ? 'قائد العدو' : 'فريقي / العدو') : 'فريقي';
+  $('talkLead').disabled = !lead;
+  $('talkLead').classList.toggle('enemy', leadMode);
+  $('comms').classList.toggle('enemy', leadMode);
 }
 function bindTalk(btn, chFn) {
   const down = async e => {
@@ -1099,8 +1142,11 @@ function bindTalk(btn, chFn) {
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(ev, up);
   btn.addEventListener('contextmenu', e => e.preventDefault());
 }
-bindTalk($('talkTeam'), () => room?.mode === 'teams' && room.players.length > 2 ? 'team' : 'all');
-bindTalk($('talkLead'), () => 'leaders');
+// القائد بيختار: يحكي مع فريقه أو مع قائد العدو (كبسة على "فريقي / العدو")
+const talkCh = () => room?.mode === 'teams' && room.players.length > 2 ? (leadMode && amLeader() ? 'leaders' : 'team') : 'all';
+bindTalk($('talkTeam'), talkCh);
+bindTalk($('micBtn'), talkCh);
+$('talkLead').onclick = () => { if (!amLeader()) return; leadMode = !leadMode; $('talkLead').classList.remove('incoming'); renderComms(); sfx.click(); };
 // نجهز تشغيل اللاسلكي المستلم من أول كبسة
 document.addEventListener('pointerdown', () => initVoice(getCtx), { once: true });
 let talkT;

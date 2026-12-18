@@ -68,13 +68,49 @@ const clack = (t, f = 3000, gain = 0.5) => { noise({ t, dur: 0.035, type: 'bandp
 // بصمة صوت لكل سلاح
 const GUNS = {
   knife:   t => { noise({ t, dur: 0.22, type: 'bandpass', f: 1800, f2: 7000, q: 2, gain: 0.7, rev: 0.05 }); }, // شخط
-  pistol:  t => { noise({ t, dur: 0.16, f: 5200, f2: 900, gain: 1, rev: 0.45 }); tone({ t, dur: 0.09, f: 190, f2: 55, gain: 0.8 }); clack(t + 0.06, 4200, 0.18); },
-  rifle:   t => { noise({ t, dur: 0.2, f: 3800, f2: 600, gain: 1, rev: 0.55 }); noise({ t, dur: 0.05, type: 'highpass', f: 2500, gain: 0.6, rev: 0 }); tone({ t, dur: 0.12, f: 140, f2: 45, gain: 1 }); },
-  smg:     t => { noise({ t, dur: 0.11, f: 4600, f2: 1200, gain: 0.85, rev: 0.35 }); tone({ t, dur: 0.06, f: 220, f2: 80, gain: 0.6 }); },
+  // مسدس 9مم: فرقعة حادة + ضربة بالصدر + حركة الأقسام (السلايد) + صدى البنايات + الفشكة بتوقع عالأرض
+  pistol:  t => {
+    noise({ t, dur: 0.014, type: 'highpass', f: 1800, gain: 1.4, attack: 0.0004, rev: 0 });          // الفرقعة
+    noise({ t, dur: 0.22, f: 7000, f2: 700, q: 0.6, gain: 1.1, attack: 0.0008, rev: 0.6 });          // جسم الطلقة
+    tone({ t, dur: 0.11, f: 165, f2: 48, gain: 1.1, attack: 0.001 });                               // ضربة بالصدر
+    tone({ t, dur: 0.05, f: 900, f2: 300, type: 'triangle', gain: 0.18 });
+    clack(t + 0.035, 3600, 0.22); clack(t + 0.075, 5200, 0.2);                                      // السلايد لورا وقدام
+    noise({ t: t + 0.13, dur: 0.3, f: 1800, f2: 300, gain: 0.28, attack: 0.004, rev: 0.5 });          // صدى من الحيطان
+    noise({ t: t + 0.32, dur: 0.35, f: 900, f2: 200, gain: 0.12, attack: 0.01, rev: 0.4 });
+    const c = t + 0.42 + Math.random() * 0.12;                                                       // الفشكة
+    tone({ t: c, dur: 0.07, f: 6200, type: 'sine', gain: 0.05 }); tone({ t: c, dur: 0.06, f: 8900, type: 'sine', gain: 0.035 });
+    tone({ t: c + 0.11, dur: 0.05, f: 6600, type: 'sine', gain: 0.03 }); tone({ t: c + 0.18, dur: 0.04, f: 7100, type: 'sine', gain: 0.018 });
+  },
+  // بندقية 5.56: طلقة قوية حادة مع ضغطة بالصدر وصدى طويل بين البنايات
+  rifle:   t => {
+    noise({ t, dur: 0.012, type: 'highpass', f: 2200, gain: 1.5, attack: 0.0003, rev: 0 });
+    noise({ t, dur: 0.26, f: 8000, f2: 500, q: 0.5, gain: 1.15, attack: 0.0006, rev: 0.75 });
+    tone({ t, dur: 0.13, f: 130, f2: 40, gain: 1.25, attack: 0.001 });
+    noise({ t, dur: 0.06, type: 'bandpass', f: 3200, q: 1.2, gain: 0.5, rev: 0 });
+    clack(t + 0.03, 4800, 0.12);
+    noise({ t: t + 0.16, dur: 0.45, f: 1500, f2: 180, gain: 0.3, attack: 0.006, rev: 0.7 });
+  },
+  // رشاش 9مم: طلقة أخف وأسرع، معدنية أكثر، وصدى قصير
+  smg:     t => {
+    noise({ t, dur: 0.01, type: 'highpass', f: 2600, gain: 1.1, attack: 0.0003, rev: 0 });
+    noise({ t, dur: 0.13, f: 6000, f2: 1100, q: 0.7, gain: 0.95, attack: 0.0006, rev: 0.4 });
+    tone({ t, dur: 0.07, f: 210, f2: 70, gain: 0.8, attack: 0.001 });
+    noise({ t, dur: 0.03, type: 'bandpass', f: 4200, q: 3, gain: 0.35, rev: 0 });
+    clack(t + 0.025, 6000, 0.1);
+    noise({ t: t + 0.1, dur: 0.2, f: 1600, f2: 300, gain: 0.16, attack: 0.005, rev: 0.4 });
+  },
   shotgun: t => { noise({ t, dur: 0.5, f: 2400, f2: 180, gain: 1, rev: 0.8, rate: 0.7 }); tone({ t, dur: 0.25, f: 95, f2: 32, gain: 1.2 });
                   clack(t + 0.42, 1500, 0.5); clack(t + 0.6, 2200, 0.55); },
-  sniper:  t => { noise({ t, dur: 0.75, f: 6000, f2: 200, gain: 1, rev: 1.2 }); noise({ t, dur: 0.03, type: 'highpass', f: 4000, gain: 1, rev: 0 });
-                  tone({ t, dur: 0.35, f: 120, f2: 28, gain: 1.3 }); clack(t + 0.7, 1800, 0.5); clack(t + 0.95, 2600, 0.5); },
+  // قناصة 7.62: انفجار ضخم وحاد، ضغطة قوية، صدى بعيد بيرجع من البنايات، وبعدين صوت فتح وسكّر الترباس
+  sniper:  t => {
+    noise({ t, dur: 0.02, type: 'highpass', f: 1500, gain: 1.8, attack: 0.0003, rev: 0.1 });
+    noise({ t, dur: 0.6, f: 9000, f2: 220, q: 0.5, gain: 1.3, attack: 0.0006, rev: 1.3 });
+    tone({ t, dur: 0.4, f: 105, f2: 26, gain: 1.6, attack: 0.001 });
+    tone({ t, dur: 0.2, f: 60, f2: 30, gain: 1, attack: 0.002 });
+    noise({ t: t + 0.32, dur: 0.9, f: 1400, f2: 100, gain: 0.38, attack: 0.01, rev: 1.1 });
+    noise({ t: t + 0.85, dur: 0.9, f: 700, f2: 80, gain: 0.18, attack: 0.03, rev: 1 });
+    clack(t + 0.75, 1700, 0.55); clack(t + 0.88, 2300, 0.5); clack(t + 1.05, 2900, 0.5); clack(t + 1.16, 1900, 0.55);
+  },
 };
 
 // صوت "آخ": تركيب صوت بشري بسيط (نبرة نازلة + فورمانتات حرف الألف ثم خ)
@@ -115,12 +151,23 @@ export const sfx = {
   death() { if (!ctx) return; const t = now(); tone({ t, f: 300, f2: 40, dur: 1.4, type: 'sawtooth', gain: 0.25, rev: 0.6 }); },
   pin() { if (!ctx) return; const t = now(); tone({ t, f: 3400, dur: 0.4, gain: 0.25, rev: 0.2 }); tone({ t, f: 5100, dur: 0.25, gain: 0.12 }); clack(t + 0.25, 1400, 0.4); },
   beep(last) { if (!ctx) return; tone({ f: last ? 1320 : 990, dur: 0.08, type: 'square', gain: 0.18 }); },
+  // انفجار القنبلة: ضغطة حادة + هدير ثقيل + شظايا وحصى بتنزل + صدى بعيد
   boom() {
     if (!ctx) return; const t = now();
-    noise({ t, dur: 2.2, f: 1800, f2: 60, gain: 1, attack: 0.004, rev: 1.4, rate: 0.6 });
-    tone({ t, f: 70, f2: 22, dur: 1.2, gain: 1.4 });
-    noise({ t: t + 0.05, dur: 1.4, type: 'bandpass', f: 4000, f2: 600, q: 0.5, gain: 0.25, rev: 0.4 }); // شظايا
+    noise({ t, dur: 0.03, type: 'highpass', f: 1200, gain: 1.6, attack: 0.0005, rev: 0.2 });          // الضغطة
+    noise({ t, dur: 0.5, f: 6000, f2: 400, q: 0.5, gain: 1.3, attack: 0.001, rev: 1.2 });              // الانفجار
+    tone({ t, f: 85, f2: 24, dur: 1.6, gain: 1.6, attack: 0.002 });                                   // هدير بالأرض
+    tone({ t, f: 48, f2: 20, dur: 2.2, gain: 1.1, attack: 0.01 });
+    noise({ t: t + 0.02, dur: 2.8, f: 700, f2: 45, q: 0.4, gain: 0.9, attack: 0.02, rev: 1.4, rate: 0.5 }); // الهدير
+    for (let i = 0; i < 26; i++) {                                                                     // شظايا وحصى
+      const d = t + 0.12 + Math.random() * 1.6;
+      noise({ t: d, dur: 0.02 + Math.random() * 0.05, type: 'bandpass', f: 1500 + Math.random() * 5000, q: 3, gain: 0.08 + Math.random() * 0.14, rev: 0.25 });
+    }
+    noise({ t: t + 0.45, dur: 1.2, f: 1200, f2: 120, gain: 0.35, attack: 0.03, rev: 1 });              // صدى بعيد
+    noise({ t: t + 0.9, dur: 1.4, f: 600, f2: 80, gain: 0.18, attack: 0.05, rev: 1 });
   },
+  // القنبلة وقعت عالأرض (طقة معدن وتدحرج)
+  land() { if (!ctx) return; const t = now(); clack(t, 1800, 0.45); clack(t + 0.14, 2400, 0.25); clack(t + 0.24, 2800, 0.15); },
   spawn() { if (!ctx) return; const t = now(); tone({ t, f: 440, dur: 0.12, type: 'triangle', gain: 0.3 }); tone({ t: t + 0.1, f: 660, dur: 0.2, type: 'triangle', gain: 0.3 }); },
   start() { if (!ctx) return; const t = now(); [523, 659, 784, 1046].forEach((f, i) => tone({ t: t + i * 0.12, f, dur: 0.3, type: 'triangle', gain: 0.3, rev: 0.4 })); },
   streak() { if (!ctx) return; const t = now(); tone({ t, f: 880, dur: 0.15, type: 'square', gain: 0.15 }); tone({ t: t + 0.15, f: 1320, dur: 0.35, type: 'square', gain: 0.15, rev: 0.4 }); },
