@@ -13,7 +13,11 @@
     "headshotKills": true,
     "meleeMinSize": 0.45,
     "respawnSec": 2,
-    "infiniteAmmo": true
+    "infiniteAmmo": true,
+    "medkitsPerLife": 2,
+    "medkitHeal": 50,
+    "boxEverySec": 45,
+    "boxLifeSec": 30
   },
   "grenade": {
     "perLife": 3,

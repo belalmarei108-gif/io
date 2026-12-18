@@ -167,7 +167,8 @@ function makePlayer(socket, name, color) {
   };
 }
 function resetLoadout(p) {
-  p.hp = config.game.maxHp; p.alive = true; p.reloadUntil = 0; p.grenades = config.grenade.perLife;
+  p.hp = config.game.maxHp; p.alive = true; p.reloadUntil = 0; p.grenades = config.grenade.perLife; p.medkits = config.game.medkitsPerLife || 0;
+  p.boxAt = Date.now() + (config.game.boxEverySec || 45) * 1000 * (0.5 + Math.random() * 0.5); p.box = 0;
   for (const [id, w] of Object.entries(config.weapons)) p.ammo[id] = w.magazine;
   p.spawnProtectUntil = Date.now() + config.game.spawnProtectSec * 1000;
 }
@@ -205,7 +206,7 @@ function votesMissing(r) {
   return out;
 }
 function selfView(p) {
-  return { hp: p.hp, alive: p.alive, ammo: p.ammo, reloadUntil: p.reloadUntil, grenades: p.grenades, weapon: p.weapon, respawnAt: p.respawnAt, spawnProtectUntil: p.spawnProtectUntil };
+  return { hp: p.hp, alive: p.alive, ammo: p.ammo, reloadUntil: p.reloadUntil, grenades: p.grenades, medkits: p.medkits || 0, weapon: p.weapon, respawnAt: p.respawnAt, spawnProtectUntil: p.spawnProtectUntil };
 }
 // تجميع التحديثات: بث واحد كل 50ms بدل بث لكل حدث => أقل ضغط على الشبكة.
 function dirty(r) {
@@ -225,6 +226,12 @@ function radarTick(r) {
     if (p.alive && p.hp < g.maxHp && now - (p.lastHurt || 0) > g.regenDelaySec * 1000 && g.regenPerSec > 0) {
       p.hp = Math.min(g.maxHp, p.hp + g.regenPerSec); sendSelf(p); dirty(r);
     }
+  }
+  // صندوق عالأرض: كل شوي بيطلع للاعب صندوق، بيوجّه الكاميرا لتحت وبيفتحه
+  if (g.boxEverySec > 0) for (const p of list) {
+    if (!p.alive || p.offline) continue;
+    if (p.box && now > p.box) p.box = 0;
+    if (!p.box && now > (p.boxAt || 0)) { p.box = now + g.boxLifeSec * 1000; p.boxAt = now + g.boxEverySec * 1000 * (0.8 + Math.random() * 0.5); io.to(p.id).emit('boxSpawn', { ms: g.boxLifeSec * 1000 }); }
   }
   for (const me of list) {
     const out = [];
@@ -557,6 +564,25 @@ io.on('connection', socket => {
     applyDamage(r, p, target, w.damage * mult * falloff * pellets, p.weapon, zone);
   });
 
+  // الهيل: إسعاف +50 صحة (عددهم محدود بكل حياة)
+  socket.on('heal', () => {
+    const { r, p } = ctx(); if (!p || r.phase !== 'playing' || !p.alive) return;
+    const g = config.game;
+    if (!(p.medkits > 0) || p.hp >= g.maxHp || Date.now() - (p.lastHeal || 0) < 2500) return;
+    p.medkits--; p.lastHeal = Date.now(); p.hp = Math.min(g.maxHp, p.hp + (g.medkitHeal || 50));
+    sendSelf(p); dirty(r);
+  });
+  // فتح الصندوق: جايزة عشوائية (صحة كاملة / هيل / قنبلة)
+  socket.on('boxOpen', (_m, ack) => {
+    const { r, p } = ctx(); const cb = typeof ack === 'function' ? ack : () => {};
+    if (!p || r.phase !== 'playing' || !p.alive || !p.box || Date.now() > p.box) return cb({ ok: false });
+    p.box = 0;
+    const roll = Math.random(); let prize;
+    if (roll < 0.4) { prize = 'med'; p.medkits = (p.medkits || 0) + 1; }
+    else if (roll < 0.75) { prize = 'nade'; p.grenades++; }
+    else { prize = 'hp'; p.hp = config.game.maxHp; }
+    sendSelf(p); dirty(r); cb({ ok: true, prize });
+  });
   // القنبلة: تنفجر بعد مهلة؛ العميل يرسل مين كان ظاهر بالكاميرا لحظة الانفجار وقديش قريب.
   socket.on('grenadeThrow', () => {
     const { r, p } = ctx(); if (!p || r.phase !== 'playing' || !p.alive || Date.now() < r.goAt) return;

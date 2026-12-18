@@ -244,6 +244,8 @@
     <div id="viewmodel"><img id="gunImg" alt="" draggable="false" decoding="async"><svg id="gunSvg" viewBox="0 0 400 400"></svg><div id="muzzle"></div><div id="rds" aria-hidden="true"><i></i></div></div>
 
   <div id="reloadHint" hidden>RELOAD</div>
+  <div id="boxMsg" hidden><b>📦 صندوق عالأرض!</b><small>وجّه الكاميرا لتحت لتلاقيه</small><i id="boxBar"></i></div>
+  <div id="boxOpen" hidden><div class="bx">📦</div><button id="boxBtn" type="button">افتح الصندوق</button></div>
   <div id="scanMsg" hidden>SCAN THE FLOOR FOR AMMO<small>وجّه الكاميرا عالأرض لتلاقي مخزن</small></div>
   <div id="dmgLayer"></div>
   <div id="rdsCenter" aria-hidden="true"><i></i></div>
@@ -261,6 +263,7 @@
   <div id="slots">
     <button id="nade" class="slot" type="button" aria-label="قنبلة: امسك وصوّب وافلت"><span data-ico="grenade"></span><span>قنبلة</span><small id="nadeN">2</small></button>
     <div id="weapons"></div>
+    <button id="heal" class="slot" type="button" aria-label="هيل: +50 صحة"><span class="healIco">✚</span><span>هيل</span><small id="healN">2</small></button>
   </div>
 
   <img id="specView" alt="" hidden>

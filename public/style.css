@@ -1094,3 +1094,22 @@ small.lvl{font:700 11px var(--num);color:#ffd23f;background:rgba(255,210,63,.12)
 #inappBar .btn{background:#fff;color:#0b3a8f;text-decoration:none;font-weight:800;padding:6px 12px}
 .dv-cam{display:block;width:100%;max-width:420px;margin:0 auto 12px;font-size:17px;padding:14px}
 #shirtP{font-size:13px;line-height:1.6;margin:0 0 8px}
+
+/* الهيل والصندوق */
+#heal{position:relative}
+#heal .healIco{font:900 22px/1 var(--num);color:#35e07a}
+#heal small{position:absolute;top:3px;right:6px;font:700 15px/1 var(--num);color:#eaf6ff}
+#heal:disabled{opacity:.4}
+.healfx{position:fixed;inset:0;pointer-events:none;z-index:60;box-shadow:inset 0 0 120px 30px rgba(53,224,122,.55);animation:healfx .7s ease-out forwards}
+@keyframes healfx{from{opacity:1}to{opacity:0}}
+#boxMsg{position:absolute;left:50%;top:calc(var(--safe-t,0px) + 56px);transform:translateX(-50%);background:rgba(10,14,18,.85);border:1px solid #ffc83d;border-radius:10px;padding:8px 18px 12px;color:#fff;text-align:center;z-index:8;pointer-events:none;min-width:220px;overflow:hidden}
+#boxMsg b{display:block;font:800 16px/1.3 var(--font);color:#ffd45c}
+#boxMsg small{display:block;font:600 12px/1.4 var(--font);color:#cfdbe4}
+#boxBar{position:absolute;left:0;bottom:0;height:4px;width:0;background:#ffc83d;transition:width .2s}
+#boxOpen{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;display:flex;flex-direction:column;align-items:center;gap:10px}
+#boxOpen[hidden]{display:none}
+#boxOpen .bx{font-size:84px;line-height:1;filter:drop-shadow(0 0 22px rgba(255,200,61,.8));animation:bxbob 1s ease-in-out infinite}
+#boxOpen.opening .bx{animation:bxopen .5s ease-in forwards}
+@keyframes bxbob{50%{transform:translateY(-8px) rotate(-4deg)}}
+@keyframes bxopen{40%{transform:scale(1.3) rotate(8deg)}100%{transform:scale(1.8);opacity:0}}
+#boxBtn{background:#ffc83d;color:#1a1200;border:0;border-radius:12px;padding:12px 26px;font:800 17px/1 var(--font);box-shadow:0 6px 20px rgba(0,0,0,.4)}

@@ -257,7 +257,7 @@ $('practice').onclick = async () => {
   practice = true; meId = 'me';
   room = { code: 'تدريب', host: 'me', phase: 'playing', mode: 'ffa', endsAt: Date.now() + 30 * 60000, round: 1, rounds: 1,
     players: [{ id: 'me', name: prefs.name || 'أنا', color: prefs.color, kills: 0, deaths: 0, alive: true, team: 0 }, { id: 'dummy', name: 'هدف تدريب', color: '#888888', kills: 0, deaths: 0, alive: true, team: 1 }] };
-  me = { hp: cfg.game.maxHp, alive: true, ammo: Object.fromEntries(Object.entries(cfg.weapons).map(([k, w]) => [k, w.magazine])), reloadUntil: 0, grenades: 99, weapon: 'pistol' };
+  me = { hp: cfg.game.maxHp, alive: true, ammo: Object.fromEntries(Object.entries(cfg.weapons).map(([k, w]) => [k, w.magazine])), reloadUntil: 0, grenades: 99, medkits: 99, weapon: 'pistol' };
   clockOff = 0; goAtLocal = 0;
   enterGame();
   toast('وضع التدريب: وجّه على أي حدا وشوف وين بتصيب');
@@ -1206,6 +1206,39 @@ setInterval(() => {
     $('scanMsg').hidden = true; popMsg('+1 MAGAZINE'); sfx.swap(); vibrate([20, 30, 20]); renderHud();
   }
 }, 200);
+// الهيل: +50 صحة
+$('heal').addEventListener('click', () => {
+  if (!playing || !me.alive || !(me.medkits > 0) || me.hp >= cfg.game.maxHp) return;
+  send('heal'); sfx.swap(); vibrate([15, 40, 15]); popMsg('+' + (cfg.game.medkitHeal || 50) + ' صحة');
+  const f = document.createElement('div'); f.className = 'healfx'; document.body.appendChild(f); setTimeout(() => f.remove(), 700);
+});
+// الصندوق: السيرفر بيقول في صندوق → وجّه الكاميرا لتحت → بيطلع الصندوق → افتحه
+let boxUntil = 0, boxT = 0;
+socket.on('boxSpawn', ({ ms }) => {
+  if (practice || !playing || !me.alive) return;
+  boxUntil = Date.now() + ms; boxT = 0; $('boxMsg').hidden = false; $('boxOpen').hidden = true;
+  sfx.swap(); vibrate([30, 60, 30]); toast('📦 في صندوق جنبك عالأرض! وجّه الكاميرا لتحت');
+});
+setInterval(() => {
+  if ($('boxMsg').hidden) return;
+  if (!playing || !me.alive || Date.now() > boxUntil) { $('boxMsg').hidden = true; $('boxOpen').hidden = true; return; }
+  const down = lastBeta == null ? true : Math.abs(lastBeta) < 40 && Math.abs(lastGamma) < 40;
+  boxT = down ? boxT + 200 : Math.max(0, boxT - 200);
+  const need = lastBeta == null ? 2000 : 1200;
+  $('boxBar').style.width = Math.min(100, boxT / need * 100) + '%';
+  if (boxT >= need) { $('boxMsg').hidden = true; $('boxOpen').hidden = false; vibrate(25); }
+}, 200);
+$('boxBtn').addEventListener('click', () => {
+  $('boxBtn').disabled = true; $('boxOpen').classList.add('opening');
+  socket.emit('boxOpen', {}, res => {
+    setTimeout(() => {
+      $('boxOpen').hidden = true; $('boxOpen').classList.remove('opening'); $('boxBtn').disabled = false; boxUntil = 0;
+      if (!res || !res.ok) return toast('راح الصندوق');
+      const t = { med: '✚ +1 هيل', nade: '💣 +1 قنبلة', hp: '❤️ صحة كاملة' }[res.prize];
+      announce(t, 'big win'); sfx.swap(); vibrate([20, 30, 20, 30, 60]);
+    }, 500);
+  });
+});
 function popMsg(t) { const el = document.createElement('div'); el.className = 'popMsg'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 1600); }
 // رقم الضرر طاير جنب المنظار
 function dmgNum(n, cls) {
@@ -1319,6 +1352,8 @@ function renderHud() {
   $('scanMsg').hidden = !(playing && me.alive && !w.melee && empty && !mags[me.weapon]);
   $('nadeN').textContent = me.grenades;
   $('nade').disabled = me.grenades <= 0;
+  $('healN').textContent = me.medkits || 0;
+  $('heal').disabled = !(me.medkits > 0) || !me.alive || hp >= max;
   clearInterval(lowHpT);
   if (me.alive && hp < max * 0.35 && playing) { $('vignette').style.opacity = 0.45; lowHpT = setInterval(() => sfx.heartbeat(), 900); }
   else if (me.alive) $('vignette').style.opacity = 0;
