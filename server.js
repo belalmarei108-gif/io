@@ -5,6 +5,7 @@ const fs = require('fs');
 const http = require('http');
 const crypto = require('crypto');
 const express = require('express');
+const compression = require('compression');
 const { Server } = require('socket.io');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -44,6 +45,8 @@ function publicConfig() {
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '64kb' }));
+// ضغط الملفات (أهمها محرك التصويب 15MB بيصير تقريباً ثلثه): التحميل أسرع بكثير
+app.use(compression({ threshold: 1024, filter: (req, res) => /\.(wasm|js|mjs|css|html|json|svg)$/.test(req.path) || req.path === '/' || compression.filter(req, res) }));
 app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules/leaflet/dist'), { maxAge: '30d' }));
 app.use('/vendor/mediapipe', express.static(path.join(__dirname, 'node_modules/@mediapipe/tasks-vision'), { maxAge: '30d', immutable: true }));
 app.use(express.static(path.join(__dirname, 'public'), {
@@ -435,6 +438,7 @@ io.on('connection', socket => {
   });
   socket.on('mode', mode => {
     const { r } = ctx(); if (!r || r.host !== socket.id || r.phase === 'playing') return;
+    if (mode === r.mode) return; // نفس الوضع: ما منغيّر الفرق اللي اختاروها
     if (mode === 'duel' && r.players.size > 2) return socket.emit('toast', 'وضع 1 ضد 1 بس للاعبين اثنين');
     r.mode = ['teams', 'duel'].includes(mode) ? mode : 'ffa';
     if (r.mode === 'duel' && r.rounds < 3) r.rounds = 5; // 1 ضد 1: أحسن من 5 جولات
@@ -455,13 +459,6 @@ io.on('connection', socket => {
     if (r.players.size < 2) return socket.emit('toast', 'لازم لاعبين على الأقل');
     if (r.mode === 'duel' && r.players.size !== 2) return socket.emit('toast', '1 ضد 1 بدها لاعبين بالزبط');
     if (r.mode === 'teams') {
-      // توزيع عادل: إذا فريق أكبر من الثاني بأكتر من لاعب، منقل آخر واحد فات
-      for (let g = 0; g < 4; g++) {
-        const m = [0, 1].map(t => [...r.players.values()].filter(p => p.team === t));
-        if (Math.abs(m[0].length - m[1].length) <= 1) break;
-        const big = m[0].length > m[1].length ? 0 : 1, mv = m[big][m[big].length - 1];
-        mv.team = 1 - big; mv.vote = null; io.to(mv.id).emit('toast', 'انتقلت للفريق الثاني عشان التوزيع يكون عادل');
-      }
       const n = [0, 1].map(t => [...r.players.values()].filter(p => p.team === t).length);
       if (!n[0] || !n[1]) return socket.emit('toast', 'لازم يكون في لاعب واحد على الأقل بكل فريق');
       const miss = votesMissing(r);

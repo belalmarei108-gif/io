@@ -8,7 +8,11 @@ export function setMicGain(v) { micGain = Math.max(0.3, Math.min(3, +v || 1)); }
 export function setVoiceVolume(v) { outVol = Math.max(0, Math.min(2, +v)); if (outGain) outGain.gain.value = 1.6 * outVol; }
 
 // المايك اللي أخذنا إذنه بالبداية منخليه مفتوح ومنستعمله للاسلكي (الآيباد/الآيفون ما بيرجع يسأل بنص اللعب)
-export function setMicStream(s) { if (s && !micStream) micStream = s; }
+export function setMicStream(s) {
+  if (!s || !s.getAudioTracks().length) return;
+  const dead = !micStream || !micStream.getAudioTracks().some(t => t.readyState === 'live');
+  if (dead) { micStream = s; src = null; if (proc) { try { proc.disconnect(); } catch {} proc = null; } }
+}
 // الآيفون والآيباد: بنخلي الصوت يطلع من السماعة حتى لو الجهاز على الصامت، وبنصحّي الصوت إذا نام
 export function wakeAudio() {
   try { if (navigator.audioSession && navigator.audioSession.type !== 'play-and-record') navigator.audioSession.type = 'play-and-record'; } catch {}

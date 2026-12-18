@@ -5,7 +5,7 @@ let volume = 0.8;
 let cur; const bus = {};
 const busVol = { weapons: 1, voices: 1, fx: 1, music: 1 };
 let muted = false;
-const SAMPLES = ['rifle', 'sniper', 'bolt', 'smg', 'reload', 'draw', 'slash', 'pin', 'boom', 'alarm', 'sonar', 'fart', 'meme', 'arab'];
+const SAMPLES = ['pistol', 'shotgun', 'rifle', 'sniper', 'bolt', 'smg', 'lqm', 'draw', 'slash', 'pin', 'boom', 'alarm', 'sonar', 'fart', 'meme', 'arab'];
 const buf = {};
 
 export function initAudio() {
@@ -21,7 +21,7 @@ export function initAudio() {
   cur = bus.fx;
   master.gain.value = muted ? 0 : volume;
   // الأصوات الحقيقية: منحمّلها بالخلفية (صغيرة)، ولحد ما تجهز منستعمل الأصوات المركّبة
-  for (const k of SAMPLES) fetch(`/audio/sfx/${k}.mp3`).then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => ctx.decodeAudioData(a, ok, no))).then(b => { buf[k] = b; }).catch(() => {});
+  for (const k of SAMPLES) fetch(`/audio/sfx/${k}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => new Promise((ok, no) => { const p = ctx.decodeAudioData(a, ok, no); p?.catch?.(no); })).then(b => { buf[k] = b; }).catch(() => {});
   // صدى خارجي (ريفيرب) مولّد
   verb = ctx.createConvolver();
   verb.buffer = impulse(2.6, 2.4);
@@ -162,16 +162,22 @@ export const sfx = {
   shot(id) {
     if (!ctx) return; const t = now(), r = 0.96 + Math.random() * 0.08;
     on('weapons', () => {
-      if (id === 'rifle' && play('rifle', { t, rate: r, gain: 1 })) { tone({ t, dur: 0.1, f: 120, f2: 40, gain: 0.7 }); return; }
-      if (id === 'sniper' && play('sniper', { t, rate: r, gain: 1.1 })) { tone({ t, dur: 0.35, f: 95, f2: 25, gain: 1 }); play('bolt', { t: t + 0.85, gain: 0.9 }); return; }
-      if (id === 'smg' && play('smg', { t, rate: r, gain: 0.95 })) { noise({ t: t + 0.05, dur: 0.22, f: 1600, f2: 300, gain: 0.2, attack: 0.005, rev: 0.5 }); return; }
+      if (id === 'rifle' && play('rifle', { t, rate: r, gain: 1 })) return;
+      if (id === 'sniper' && play('sniper', { t, rate: r, gain: 1.1 })) { play('bolt', { t: t + 0.85, gain: 0.9 }); return; }
+      if (id === 'smg' && play('smg', { t, rate: r, gain: 0.95 })) return;
+      // كل الأسلحة بأصوات حقيقية من الملفات (مش أصوات ألعاب):
+      if (id === 'pistol' && play(buf.pistol ? 'pistol' : 'smg', { t, rate: (buf.pistol ? 1 : 0.9) * r, gain: 1 })) return;
+      if (id === 'shotgun' && play(buf.shotgun ? 'shotgun' : 'sniper', { t, rate: (buf.shotgun ? 1 : 0.82) * r, gain: 1.1, dur: buf.shotgun ? undefined : 1.2 })) return;
+      if (id === 'knife' && play('slash', { t, rate: r, gain: 0.9 })) return;
       (GUNS[id] || GUNS.pistol)(t);
     });
   },
   empty() { if (!ctx) return; on('weapons', () => clack(now(), 5000, 0.35)); },
   reload(ms = 1500) {
     if (!ctx) return; const t = now(), s = ms / 1000;
-    let ok = false; on('weapons', () => { ok = !!play('reload', { t, gain: 0.9, rate: Math.min(1.25, Math.max(0.85, 1.35 / s)) }); }); if (ok) return;
+    // تعبئة عادية: طلعة المخزن، دخول المخزن، وبالآخر سحبة الأقسام (من صوت سحب السلاح الحقيقي)
+    on('weapons', () => { if (buf.draw) play('draw', { t: t + s * 0.62, gain: 0.85, rate: 1.05, dur: 0.6 }); });
+    if (buf.draw) { clack(t + 0.05, 1600, 0.45); noise({ t: t + 0.12, dur: 0.12, type: 'bandpass', f: 900, q: 2, gain: 0.25, rev: 0 }); clack(t + s * 0.45, 2200, 0.55); return; }
     clack(t + 0.05, 1600, 0.45); noise({ t: t + 0.12, dur: 0.12, type: 'bandpass', f: 900, q: 2, gain: 0.25, rev: 0 });
     clack(t + s * 0.65, 2200, 0.55); clack(t + s * 0.9, 3200, 0.5);
   },
@@ -181,13 +187,15 @@ export const sfx = {
   kill() { if (!ctx) return; const t = now(); tone({ t, f: 520, dur: 0.12, type: 'triangle', gain: 0.4 }); tone({ t: t + 0.09, f: 780, dur: 0.25, type: 'triangle', gain: 0.4, rev: 0.3 }); },
   hurt() { if (!ctx) return; const t = now(); tone({ t, f: 90, f2: 40, dur: 0.3, gain: 1 }); noise({ t, dur: 0.18, f: 600, gain: 0.5, rev: 0 }); },
   heartbeat() { if (!ctx) return; const t = now(); tone({ t, f: 60, f2: 40, dur: 0.12, gain: 0.9 }); tone({ t: t + 0.22, f: 55, f2: 38, dur: 0.12, gain: 0.7 }); },
+  // صوت "اللقم": لما حدا يموت
+  lqm() { if (!ctx) return; play('lqm', { gain: 0.95, b: bus.voices }); },
   death() { if (!ctx) return; const t = now(); cur = bus.voices; tone({ t, f: 300, f2: 40, dur: 1.4, type: 'sawtooth', gain: 0.25, rev: 0.6 }); cur = bus.fx; },
   pin() { if (!ctx) return; const t = now(); if (play('pin', { t, gain: 0.9, b: bus.weapons })) return; tone({ t, f: 3400, dur: 0.4, gain: 0.25, rev: 0.2 }); tone({ t, f: 5100, dur: 0.25, gain: 0.12 }); clack(t + 0.25, 1400, 0.4); },
   beep(last) { if (!ctx) return; tone({ f: last ? 1320 : 990, dur: 0.08, type: 'square', gain: 0.18 }); },
   // انفجار القنبلة: ضغطة حادة + هدير ثقيل + شظايا وحصى بتنزل + صدى بعيد
   boom() {
     if (!ctx) return; const t = now();
-    if (play('boom', { t, gain: 1.1, b: bus.weapons })) { on('weapons', () => { tone({ t, f: 70, f2: 22, dur: 1.4, gain: 1.2, attack: 0.003 }); noise({ t: t + 0.6, dur: 1.4, f: 600, f2: 60, gain: 0.25, attack: 0.05, rev: 1 }); }); return; }
+    if (play('boom', { t, gain: 1.2, b: bus.weapons })) return; // صوت الانفجار الحقيقي من ملفك بس
     noise({ t, dur: 0.03, type: 'highpass', f: 1200, gain: 1.6, attack: 0.0005, rev: 0.2 });          // الضغطة
     noise({ t, dur: 0.5, f: 6000, f2: 400, q: 0.5, gain: 1.3, attack: 0.001, rev: 1.2 });              // الانفجار
     tone({ t, f: 85, f2: 24, dur: 1.6, gain: 1.6, attack: 0.002 });                                   // هدير بالأرض
@@ -203,7 +211,7 @@ export const sfx = {
   // القنبلة وقعت عالأرض (طقة معدن وتدحرج)
   land() { if (!ctx) return; const t = now(); clack(t, 1800, 0.45); clack(t + 0.14, 2400, 0.25); clack(t + 0.24, 2800, 0.15); },
   // إنذار القنبلة
-  alarm() { if (!ctx) return; play('alarm', { gain: 0.55, b: bus.fx }) || [0, 0.25, 0.5, 0.75].forEach(d => tone({ t: now() + d, f: 950, dur: 0.18, type: 'square', gain: 0.2 })); },
+  alarm() { if (!ctx) return; play('alarm', { gain: 1.1, b: bus.fx }) || [0, 0.25, 0.5, 0.75].forEach(d => tone({ t: now() + d, f: 950, dur: 0.18, type: 'square', gain: 0.2 })); },
   sonar() { if (!ctx) return; play('sonar', { gain: 0.5, b: bus.fx }); },
   // أصوات مضحكة: عشوائية وما بتتكرر ورا بعض، ومش أكتر من وحدة كل 6 ثواني
   funny(kind) {

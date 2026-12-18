@@ -929,3 +929,17 @@ body.winfx #stage::after{content:'';position:absolute;inset:0;pointer-events:non
 .co-ok{justify-self:start;margin-top:6px;min-height:40px;padding:0 22px;border-radius:12px;border:0;background:#39d0ff;color:#071016;font-weight:900;font-size:16px}
 #home > #login{background:radial-gradient(120% 90% at 80% 0%,rgba(255,77,46,.14),transparent 60%),radial-gradient(100% 80% at 0% 100%,rgba(57,208,255,.12),transparent 60%),#070b10}
 .gt-tap span.gt-start{color:#fff;opacity:1}
+
+/* مين معك بالفريق */
+#teamBar{position:absolute;top:calc(54px + var(--safe-t));right:calc(12px + var(--safe-r));display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:44vw;pointer-events:none;z-index:4}
+#teamBar b,#teamBar span{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.5);font-size:12.5px;color:#fff;white-space:nowrap}
+#teamBar b.t0{background:rgba(255,77,46,.75)} #teamBar b.t1{background:rgba(57,150,255,.75)}
+#teamBar i{width:10px;height:10px;border-radius:50%;border:1px solid rgba(255,255,255,.6)}
+#teamBar span.off{opacity:.45;text-decoration:line-through}
+
+/* شاشة البداية: بس مربع START. أيقونات الأذونات بتبين بس وقت الطلب (أول مرة بالحياة) */
+#gate .gt-perms{display:none}
+#gate.asking .gt-perms{display:flex}
+#gate.asking .gt-perms::before{content:'اسمحلنا نشغّل:';align-self:center;color:#cfe3ef;font-weight:700;font-size:14px;margin-inline-end:4px}
+.gt-start em{display:block;font:800 clamp(14px,3.4vmin,20px)/1.2 var(--font);letter-spacing:0;color:#bfefff;margin-top:6px;font-style:normal}
+body.seen-perms .gt-hint{display:none}

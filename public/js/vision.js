@@ -50,7 +50,15 @@ function startWorker(model) {
   });
 }
 
-export async function initVision(onProgress) {
+// مرة وحدة بس: إذا التحميل شغال بالخلفية، اللي بيطلبه بعدين بيستنى نفس التحميل
+let initP = null, progCb = null;
+export function initVision(onProgress) {
+  progCb = onProgress || progCb;
+  if (state.ready) { onProgress?.(1); return Promise.resolve(); }
+  if (!initP) initP = initVisionNow(p => progCb?.(p)).catch(e => { initP = null; throw e; });
+  return initP;
+}
+async function initVisionNow(onProgress) {
   if (state.ready) return;
   const model = await fetchWithProgress(MODEL_URL, p => onProgress?.(p * 0.9));
   det = document.createElement('canvas'); dctx = det.getContext('2d', { alpha: false });

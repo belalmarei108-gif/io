@@ -34,7 +34,7 @@
         <li id="gMic"><b>🎙</b>المايك<em></em></li>
         <li id="gLoc"><b>📍</b>الموقع GPS<em></em></li>
       </ul>
-      <div class="gt-tap"><span class="gt-start">START</span><small>اكبس على START للبدء، ولما يسألك التلفون اكبس <b>سماح</b></small></div>
+      <div class="gt-tap"><span class="gt-start">START<em>اضغط هنا</em></span><small class="gt-hint">أول مرة بس: التلفون رح يسألك عن الكاميرا والمايك والموقع، اكبس <b>سماح</b></small></div>
     </div>
   </div>
   <!-- تسجيل الدخول: مرة وحدة، والحساب بيضل محفوظ لحد ما يعمل تسجيل خروج -->
@@ -206,6 +206,7 @@
 
   <!-- فوق يمين: الإعدادات والإيقاف، وتحتهم الصحة والطلقات -->
   <div class="pill" id="score"></div>
+  <div id="teamBar" hidden></div>
   <div id="trBtns">
     <button id="fullBtn2" class="gl round" type="button" aria-label="تكبير الشاشة"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <button id="setBtn" class="gl round" type="button" aria-label="الإعدادات" data-ico="gear"></button>
@@ -372,6 +373,7 @@
         <option value="1440">1440p</option>
         <option value="1080">1080p</option>
         <option value="720">720p (أسرع)</option>
+        <option value="480">480p (للأجهزة القديمة)</option>
       </select>
     </label>
     <p class="fine" id="camInfo"></p>

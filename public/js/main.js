@@ -94,7 +94,21 @@ socket.on('nadeWarn', w => {
   el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
   clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; nadeWarn = null; }, w.fuseMs || 3000);
 });
-socket.on('radar', list => { radarOthers = list; if (!$('mapModal').hidden) updateMap(); });
+// صوت الخريطة (السونار): لما حدا من فريقك يقرب منك (أقل من 15 متر)، مرة كل 20 ثانية بالكتير
+const mateNear = new Set(); let sonarAt = 0;
+function checkMatesNear(list) {
+  if (!myPos || !playing) return;
+  const cosL = Math.cos(myPos.lat * Math.PI / 180);
+  for (const o of list) {
+    if (!o.ally) continue;
+    const d = Math.hypot((o.lon - myPos.lon) * 111320 * cosL, (o.lat - myPos.lat) * 111320);
+    if (d < 15 && !mateNear.has(o.id)) {
+      mateNear.add(o.id);
+      if (Date.now() - sonarAt > 20000) { sonarAt = Date.now(); sfx.sonar(); toast(`${nameOf(o.id)} من فريقك قريب منك (${Math.round(d)} م)`); }
+    } else if (d > 25) mateNear.delete(o.id);
+  }
+}
+socket.on('radar', list => { checkMatesNear(list); radarOthers = list; if (!$('mapModal').hidden) updateMap(); });
 socket.on('marked', ({ by, target, until }) => { marks.set(target, performance.now() + until); toast(`${nameOf(by)} حدد ${nameOf(target)}`); sfx.streak(); });
 socket.on('voice', ({ from, ch, d }) => {
   playVoice(from, d); showTalker(from, ch);
@@ -237,7 +251,7 @@ async function openGate() {
     afterGate();
     return;
   }
-  store.set('permsAsked', true);
+  store.set('permsAsked', true); g.classList.add('asking');
   let cam = false, mic = false, loc = false;
   gateRow('gCam', 0); gateRow('gMic', 0);
   try {
@@ -260,11 +274,13 @@ async function openGate() {
   const off = [!cam && 'الكاميرا', !mic && 'المايك', loc === false && 'الموقع'].filter(Boolean);
   setTimeout(() => {
     g.classList.add('out'); setTimeout(() => { g.hidden = true; }, 450);
-    if (off.length) toast(`مش مفعّل: ${off.join('، ')}. بتقدر تفعّله من إعدادات المتصفح وقت ما بدك`);
+    if (!cam) toast('بدون الكاميرا ما بتقدر تلعب. فعّلها من إعدادات المتصفح (القفل جنب الرابط)');
+    else if (off.length) toast(`مش مفعّل: ${off.join('، ')}. بتقدر تفعّله من إعدادات المتصفح وقت ما بدك`);
     afterGate();
   }, off.length ? 900 : 450);
 }
 $('gate').addEventListener('click', openGate);
+if (store.get('permsAsked', false)) document.body.classList.add('seen-perms');
 
 // ---------- الحساب: تسجيل دخول مرة وحدة، بيضل محفوظ لحد ما يعمل تسجيل خروج ----------
 let account = store.get('account', null);
@@ -283,7 +299,13 @@ function setAccount(a) {
   renderAcc(); $('login').hidden = true; sfx.click?.();
   toast(`أهلاً ${a.name}! حسابك محفوظ`);
 }
-function afterGate() { if (!account) showLogin(); }
+function afterGate() {
+  if (!account) showLogin();
+  // إذا كان بنص غرفة وطلع: منرجّعه لنفس المكان لحاله
+  else { const lr = store.get('lastRoom', null); if (lr && Date.now() - lr.t < 20 * 60000 && !qs) setTimeout(() => { toast('عم نرجّعك لغرفتك…'); $('rejoin').click(); }, 300); }
+  // منحمّل نظام التصويب بالخلفية من هلق، عشان لما تفوت تلعب أو تتدرب تفتح فوراً
+  setTimeout(() => { if (!vis.ready) initVision().catch(() => {}); }, 1500);
+}
 function showLogin() { $('login').hidden = false; $('lgName').value = prefs.name || ''; setupGoogle(); }
 $('lgGo').onclick = () => {
   const n = $('lgName').value.trim();
@@ -348,7 +370,7 @@ function saveSettings() {
 const SOUND_OPTS = [['optVWeapons', 'vw'], ['optVVoices', 'vv'], ['optVFx', 'vf'], ['optVMusic', 'vm'], ['optMic', 'mic'], ['optWalkie', 'walkie']];
 function applySound() {
   setVolume(prefs.vol); setMuted(prefs.mute);
-  setBusVolume('weapons', prefs.vw); setBusVolume('voices', prefs.vv); setBusVolume('fx', prefs.vf); setBusVolume('music', prefs.vm);
+  setBusVolume('weapons', prefs.vw * 1.45); // الطخ والقنبلة عاليين setBusVolume('voices', prefs.vv); setBusVolume('fx', prefs.vf); setBusVolume('music', prefs.vm);
   setMicGain(prefs.mic); setVoiceVolume(prefs.mute ? 0 : prefs.walkie);
 }
 applySound(); document.body.classList.remove('left');
@@ -446,10 +468,16 @@ async function startCamera(force) {
     { facingMode: fm },
     ...(phone ? [] : [true]),
   ];
+  // الكاميرا والمايك بطلب واحد: التلفونات (خصوصاً الآيفون) بتوقف المايك إذا انطلب لحال والكاميرا شغالة
+  const AUD = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
   for (const v of tries) {
-    try { camStream = await navigator.mediaDevices.getUserMedia({ video: v, audio: false }); break; }
-    catch (e) { if (e.name === 'NotAllowedError') { toast('لازم تسمح للعبة تستعمل الكاميرا'); return false; } }
+    try { camStream = await navigator.mediaDevices.getUserMedia({ video: v, audio: AUD }); break; }
+    catch (e) {
+      try { camStream = await navigator.mediaDevices.getUserMedia({ video: v, audio: false }); break; } // المايك مرفوض: منكمّل بالكاميرا بس
+      catch (e2) { if (e2.name === 'NotAllowedError') { toast('بدون الكاميرا ما بتقدر تلعب. اسمح للعبة تستعمل الكاميرا من إعدادات المتصفح'); return false; } }
+    }
   }
+  if (camStream?.getAudioTracks().length) setMicStream(new MediaStream(camStream.getAudioTracks()));
   if (!camStream) { toast(phone ? 'ما قدرنا نفتح الكاميرا الخلفية' : 'ما قدرنا نفتح الكاميرا'); return false; }
   // تأكيد إضافي: إذا طلعت الكاميرا الأمامية على تلفون، منرفضها
   const fmGot = camStream.getVideoTracks()[0]?.getSettings?.().facingMode;
@@ -496,10 +524,16 @@ function setLite(on) {
 const devKind = /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || (/Android/.test(navigator.userAgent) && !/Mobile/.test(navigator.userAgent)) ? 'tablet'
   : /Mobi|iPhone|Android/.test(navigator.userAgent) ? 'phone' : 'pc';
 document.body.dataset.dev = devKind;
+// أجهزة ضعيفة كثير (آيباد 6/7، تلفونات قديمة): شاشة 1024×768 أو رام قليلة
+const veryWeak = (devKind === 'tablet' && Math.max(screen.width, screen.height) <= 1024 && /iPad|Macintosh/.test(navigator.userAgent))
+  || (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 2;
+if (veryWeak && !store.get('res', null)) prefs.res = '480';
 function applyQuality() {
   const q = prefs.qual === 'auto' ? (weakDevice ? 'low' : devKind === 'pc' ? 'high' : 'med') : prefs.qual;
   document.body.dataset.q = q;
+  document.body.classList.toggle('vweak', veryWeak && q === 'low');
   setLite(q === 'low');
+  if (q === 'low' && veryWeak) setDetW(256);
   if (q === 'high') setDetW(640);
   return prefs.qual === 'auto' ? null : q === 'low' ? '720' : q === 'med' ? '1080' : '1440';
 }
@@ -509,7 +543,7 @@ setInterval(() => {
   if (!detecting || prefs.qual !== 'auto' || document.body.classList.contains('lite') && prefs.res === '720') return;
   if (vis.ms > 65) {
     setLite(true);
-    if (prefs.res !== '720') { prefs.res = '720'; store.set('res', '720'); if (camStream) startCamera(true); }
+    if (+prefs.res > 720) { prefs.res = '720'; store.set('res', '720'); if (camStream) startCamera(true); }
   }
 }, 4000);
 
@@ -521,7 +555,7 @@ function startDetectLoop() {
     if (!detecting) return;
     // إذا الجهاز بطيء منفحص كل لقطتين بدل كل لقطة
     // الأجهزة الضعيفة (متل آيباد 6): منفحص أقل عشان الكاميرا ما تعلّق
-    const every = vis.ms > 120 ? 4 : vis.ms > 70 ? 3 : vis.ms > 40 ? 2 : 1;
+    const every = vis.ms > 120 ? 4 : vis.ms > 70 ? 3 : vis.ms > 40 || document.body.classList.contains('vweak') ? 2 : 1;
     if (skip++ % every === 0) {
       try { detect(video, cropZoom); } catch (e) { console.warn(e); }
     }
@@ -597,8 +631,17 @@ $('copyLink').onclick = async () => {
   try { if (navigator.share) await navigator.share({ title: 'طخطخة', text: `تعال العب معي! رمز الغرفة ${roomCode}`, url }); else { await navigator.clipboard.writeText(url); toast('انسخ الرابط ✓'); } }
   catch { toast(url); }
 };
+// لما يطلع من اللعب: منطفّي الكاميرا والمايك والفحص (بيوفر بطارية وما بيضل الضو الأخضر شغال)
+function stopCamera() {
+  detecting = false;
+  try { if (torchOn) camTrack?.applyConstraints({ advanced: [{ torch: false }] }); } catch {}
+  camStream?.getTracks().forEach(t => t.stop()); camStream = null; camTrack = null; torchOn = false;
+  try { video.srcObject = null; } catch {}
+}
+addEventListener('pagehide', stopCamera);
+document.addEventListener('visibilitychange', () => { if (document.hidden && !playing && !roomCode) stopCamera(); });
 function goHome() {
-  store.set('lastRoom', null); renderRejoin();
+  store.set('lastRoom', null); renderRejoin(); stopCamera();
   playing = false; practice = false; roomCode = null; room = null; zoomOff();
   history.replaceState(null, '', '/');
   releaseWake(); stopGeo();
@@ -632,6 +675,10 @@ function enterGame(title) {
   $('stage').appendChild(video);
   show('game'); relayout();
   if (!store.get('coachDone', false)) setTimeout(startCoach, 900);
+  if (room?.mode === 'teams' && !practice) {
+    const mt = myTeam(), mates = room.players.filter(p => p.team === mt && p.id !== meId).map(p => p.name);
+    setTimeout(() => toast(`أنت بالفريق ${mt ? 'الأزرق' : 'الأحمر'}${mates.length ? ' — معك: ' + mates.join('، ') : ''}`), 1200);
+  }
   $('dead').hidden = true; $('pause').hidden = true; $('end').classList.remove('on');
   buildWeapons(); setGun(me.weapon || 'pistol', true); renderHud(); renderScore(); renderComms();
   if (title !== null) { if (practice) { sfx.start(); announce('تدريب'); } else announce(title); }
@@ -809,8 +856,8 @@ function endAim(e) {
   const a = nadeAim; nadeAim = null;
   if (e.type === 'pointercancel') return;
   // كبسة سريعة = رمية سريعة لقدّام (على مكان التصويب). مسكة = تصويب بالقوس
-  if (performance.now() - a.t0 < NADE_MIN_HOLD && Math.abs(a.power - 0.55) < 0.05 && Math.abs(a.dx) < 20) return throwNade({ x: innerWidth / 2, y: innerHeight * 0.56 });
-  throwNade(aimLanding(a));
+  if (performance.now() - a.t0 < NADE_MIN_HOLD && Math.abs(a.power - 0.55) < 0.05 && Math.abs(a.dx) < 20) return throwNade(snapLanding({ x: innerWidth / 2, y: innerHeight * 0.56 }));
+  throwNade(snapLanding(aimLanding(a)));
 }
 nb.addEventListener('pointerup', endAim);
 nb.addEventListener('pointercancel', endAim);
@@ -824,9 +871,32 @@ function arcAt(s, l, t) {
   const u = 1 - t;
   return { x: u * u * s.x + 2 * u * t * cx + t * t * l.x, y: u * u * s.y + 2 * u * t * cy + t * t * l.y };
 }
+// أماكن الأشخاص اللي بالكاميرا (عند رجليهم) عشان تعرف وين ترمي القنبلة بالزبط
+function nadeTargets() {
+  const out = [];
+  vis.poses.forEach((p, i) => {
+    const who = identify(i); if (who?.ally) return;
+    const [x, y] = toScreen((p.box.x0 + p.box.x1) / 2, Math.min(0.85, p.box.y0 + (p.box.y1 - p.box.y0) * 0.55));
+    out.push({ x, y, name: who?.name || '' });
+  });
+  return out;
+}
+function snapLanding(l) {
+  let best = null, bd = Math.min(innerWidth, innerHeight) * 0.16;
+  for (const t of nadeTargets()) { const d = Math.hypot(t.x - l.x, t.y - l.y); if (d < bd) { bd = d; best = t; } }
+  return best ? { x: best.x, y: best.y, on: true } : l;
+}
 function drawNade(now) {
   if (nadeAim) {
-    const s = aimStart(), l = aimLanding(nadeAim);
+    // دائرة حمرا على كل شخص: إذا القوس نازل عليه بتصير خضرا (على الهدف)
+    const s = aimStart(), l0 = aimLanding(nadeAim), l = snapLanding(l0);
+    for (const t of nadeTargets()) {
+      const on = l.on && t.x === l.x && t.y === l.y, pr = 26 + 5 * Math.sin(now / 140);
+      g.strokeStyle = on ? 'rgba(57,255,106,.95)' : 'rgba(255,60,40,.9)'; g.lineWidth = 4;
+      g.beginPath(); g.ellipse(t.x, t.y, pr * 1.7, pr * 0.7, 0, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = on ? '#39ff6a' : '#ff5a4a'; g.font = 'bold 15px Cairo,sans-serif'; g.textAlign = 'center';
+      g.fillText(on ? '🎯 على الهدف' : (t.name ? '🎯 ' + t.name : '🎯'), t.x, t.y - pr - 8);
+    }
     g.fillStyle = 'rgba(255,255,255,.55)';
     for (let i = 1; i <= 22; i++) { const p = arcAt(s, l, i / 22); g.beginPath(); g.arc(p.x, p.y, 2.2 + (i / 22) * 2, 0, Math.PI * 2); g.fill(); }
     const pulse = 18 + 4 * Math.sin(now / 120);
@@ -922,7 +992,7 @@ let predicted = 0;
 function onHitConfirm({ target, amount, zone, kind, kill }) {
   const fresh = kind !== 'grenade' && performance.now() - predicted < 400;
   if (!fresh || kill) { const hm = $('hitmark'); hm.className = ''; void hm.offsetWidth; hm.className = 'go' + (zone === 'head' ? ' hs' : '') + (kill ? ' kill' : ''); }
-  if (kill) { sfx.killBeeps(); setTimeout(() => sfx.ouch(), 120); streak++; vibrate([30, 30, 60]); streakAnnounce(); }
+  if (kill) { sfx.lqm(); setTimeout(() => sfx.ouch(), 120); streak++; vibrate([30, 30, 60]); streakAnnounce(); }
   else if (!fresh) { if (zone === 'head') sfx.head(); else sfx.hit(); }
   floatDmg(amount, zone);
   if (kind === 'grenade') toast(`قنبلتك صابت ${nameOf(target)} (${amount})`);
@@ -941,9 +1011,9 @@ function onHurt({ by, amount, zone, kind }) {
 }
 function onDeath() {
   zoomOff(); endHold(); streak = 0;
-  sfx.ouch(0.95); setTimeout(() => sfx.death(), 300); vibrate([200, 80, 200]);
+  sfx.ouch(0.95); sfx.lqm(); vibrate([200, 80, 200]);
   // صوت مضحك أو جملة عربية زعلانة (عشوائي، مش كل مرة)
-  setTimeout(() => { const r = Math.random(); if (r < 0.35) sfx.funny('die'); else if (r < 0.75) line('die'); }, 1300);
+  setTimeout(() => { const r = Math.random(); if (r < 0.35) sfx.funny('die'); else if (r < 0.75) line('die'); }, 1900);
   $('dead').hidden = false; document.body.classList.add('dead'); renderSpec(); respTick();
 }
 // عدّاد الرجوع للعب
@@ -1049,7 +1119,12 @@ function renderScore() {
     const al = [0, 1].map(t => ps.filter(p => p.team === t && p.alive && !p.offline).length);
     const mt = myTeam();
     $('score').innerHTML = `<span class="tR${mt === 0 ? ' mine' : ''}">أحمر ${s[0]}</span><span class="rnd">${room.round}/${room.rounds}</span><span class="tB${mt === 1 ? ' mine' : ''}">أزرق ${s[1]}</span>`;
+    // مين معك بالفريق (باسمه ولون تيشيرته)
+    const mates = ps.filter(p => p.team === mt && p.id !== meId);
+    $('teamBar').hidden = false;
+    $('teamBar').innerHTML = `<b class="t${mt}">${mt ? 'الأزرق' : 'الأحمر'}</b>` + (mates.length ? mates.map(p => `<span class="${p.alive && !p.offline ? '' : 'off'}"><i style="background:${esc(p.color)}"></i>${esc(p.name)}</span>`).join('') : '<span>لحالك</span>');
   } else {
+    $('teamBar').hidden = true;
     const alive = ps.filter(p => p.alive && !p.offline).length;
     const mine = ps.find(p => p.id === meId);
     const opp = room.mode === 'duel' && ps.find(p => p.id !== meId);
@@ -1141,7 +1216,7 @@ function drawFx() {
   else if (h) {
     {
       lt.dataset.mode = 'lock';
-      lt.textContent = (lockInfo.who ? (lockInfo.who.ally ? 'صديق: ' : '') + lockInfo.who.name : 'هدف غير معروف') + (h.zone === 'head' ? ' · راس' : '');
+      lt.textContent = (lockInfo.who ? (lockInfo.who.ally ? '✋ من فريقك: ' : '') + lockInfo.who.name : 'هدف غير معروف') + (h.zone === 'head' ? ' · راس' : '');
       lt.style.color = lockInfo.who?.ally ? 'var(--ally)' : h.zone === 'head' ? 'var(--gold)' : '#fff';
       lt.classList.add('on');
     }
@@ -1426,14 +1501,16 @@ function renderComms() {
   $('comms').classList.toggle('enemy', leadMode);
 }
 function bindTalk(btn, chFn) {
+  let holding = false;
   const down = async e => {
-    e.preventDefault();
+    e.preventDefault(); holding = true;
+    btn.classList.add('on'); vibrate(10);
     await initVoice(getCtx);
     const ok = await startTalk(chFn(), m => socket.emit('voice', m));
-    if (!ok) return toast('لازم تسمح باستعمال الميكروفون');
-    btn.classList.add('on'); vibrate(10);
+    if (!ok) { btn.classList.remove('on'); holding = false; return toast('المايك مش مسموح. اسمح فيه من إعدادات المتصفح (القفل جنب الرابط)'); }
+    if (!holding) { stopTalk(); socket.emit('talkEnd'); } // فلت الزر قبل ما يجهز المايك
   };
-  const up = () => { if (!btn.classList.contains('on')) return stopTalk(); stopTalk(); btn.classList.remove('on'); socket.emit('talkEnd'); };
+  const up = () => { if (!holding) return; holding = false; stopTalk(); btn.classList.remove('on'); socket.emit('talkEnd'); };
   btn.addEventListener('pointerdown', e => { try { btn.setPointerCapture(e.pointerId); } catch {} down(e); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(ev, up);
   btn.addEventListener('contextmenu', e => e.preventDefault());
