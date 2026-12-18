@@ -4,20 +4,32 @@ let ctx, micStream, src, proc, sending = null, seq = 0, pending = [], pendingLen
 const players = new Map(); // لكل متكلم: وقت التشغيل الجاي
 let outGain;
 
+// المايك اللي أخذنا إذنه بالبداية منخليه مفتوح ومنستعمله للاسلكي (الآيباد/الآيفون ما بيرجع يسأل بنص اللعب)
+export function setMicStream(s) { if (s && !micStream) micStream = s; }
+// الآيفون والآيباد: بنخلي الصوت يطلع من السماعة حتى لو الجهاز على الصامت، وبنصحّي الصوت إذا نام
+export function wakeAudio() {
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'play-and-record') navigator.audioSession.type = 'play-and-record'; } catch {}
+  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+}
 export async function initVoice(audioCtxFactory) {
-  if (ctx) return true;
+  if (ctx) { wakeAudio(); return true; }
   ctx = audioCtxFactory();
   outGain = ctx.createGain(); outGain.gain.value = 1.6; outGain.connect(ctx.destination);
+  ctx.addEventListener?.('statechange', () => { if (ctx.state !== 'running') setTimeout(wakeAudio, 300); });
+  wakeAudio();
   return true;
 }
 
 export async function startTalk(channel, send) {
   if (!ctx) return false;
-  if (ctx.state === 'suspended') await ctx.resume();
+  wakeAudio();
+  if (micStream && !micStream.getAudioTracks().some(t => t.readyState === 'live')) { micStream = null; src = null; }
   if (!micStream) {
     try {
       micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
     } catch { return false; }
+  }
+  if (!src) {
     src = ctx.createMediaStreamSource(micStream);
     proc = ctx.createScriptProcessor(2048, 1, 1);
     const ratio = ctx.sampleRate / RATE;
@@ -55,11 +67,21 @@ export const isTalking = () => !!sending;
 
 export function playVoice(from, buf) {
   if (!ctx) return;
+  if (ctx.state !== 'running') wakeAudio();
   const pcm = new Int16Array(buf instanceof ArrayBuffer ? buf : buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
   if (!pcm.length) return;
-  const ab = ctx.createBuffer(1, pcm.length, RATE);
-  const ch = ab.getChannelData(0);
-  for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+  let ab;
+  try {
+    ab = ctx.createBuffer(1, pcm.length, RATE);
+    const ch = ab.getChannelData(0);
+    for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+  } catch {
+    // أجهزة آبل القديمة ما بتقبل 16kHz: منكبّرها لسرعة الجهاز
+    const k = ctx.sampleRate / RATE, n = Math.floor(pcm.length * k);
+    ab = ctx.createBuffer(1, n, ctx.sampleRate);
+    const ch = ab.getChannelData(0);
+    for (let i = 0; i < n; i++) { const x = i / k, a = Math.floor(x), f = x - a; ch[i] = ((pcm[a] || 0) * (1 - f) + (pcm[a + 1] ?? pcm[a] ?? 0) * f) / 32768; }
+  }
   const s = ctx.createBufferSource(); s.buffer = ab; s.connect(outGain);
   const now = ctx.currentTime;
   let t = players.get(from) || 0;

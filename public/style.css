@@ -618,3 +618,55 @@ body.ads #xhair i{opacity:.9}
 #fullBtn2 svg{display:block;margin:auto}
 #fullBtn{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;z-index:20;width:auto;margin:0;padding:10px 14px;border-radius:999px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #fullBtn{padding:7px 11px;font-size:12px;top:calc(8px + env(safe-area-inset-top));left:8px}#fullBtn svg{width:16px;height:16px}
+
+/* ممنوع الزوم بالغلط، وكبسات "اضغط وكمّل" (اللاسلكي والطخ) ما بتنلغى إذا تحرك الإصبع شوي */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#game #micBtn,#game #talkTeam,#game #fire,#game #nade,#game #markBtn,#game #reload,#game #ads{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#markBtn.on{background:rgba(120,200,255,.45);border-color:#fff;box-shadow:0 0 18px rgba(140,210,255,.8)}
+
+/* الوضع الخفيف: بدون تغبيش زجاج ولا توهّج (أثقل إشي على التلفونات القديمة) */
+body.lite *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.lite .gl,body.lite #fire,body.lite #reload,body.lite #markBtn,body.lite #trBtns .round,body.lite #micBtn,body.lite #lightBtn,body.lite .slot,body.lite #weapons button{box-shadow:none!important;text-shadow:none}
+body.lite #modeTitle,body.lite #timerPill,body.lite #hpTxt,body.lite #ammo{text-shadow:0 1px 2px #000!important}
+
+/* النتيجة والجولات: على جنب يمين، جنب كبسة الإيقاف */
+#score{position:absolute;top:calc(14px + var(--safe-t));right:calc(12px + var(--safe-r) + 44px*2 + 10px + 12px);left:auto;transform:none;margin:0;
+  display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:12px;background:rgba(5,15,25,.45);border:1px solid rgba(200,235,255,.35);
+  font:800 12px/1.2 Cairo,sans-serif;color:#dfefff;white-space:nowrap;direction:rtl;z-index:4}
+#score span{padding:0}
+#score .tR{color:#ff8a80}#score .tB{color:#82b1ff}#score .mine{text-decoration:underline;text-underline-offset:3px}
+#score .rnd{color:#fff;font-family:var(--num);font-size:13px}
+#score:empty{display:none}
+
+/* التلفونات بالعرض (الشاشة قصيرة): نصغّر ونرتّب الكبسات عشان ما تتعجق */
+@media (orientation:landscape) and (max-height:460px){
+  :root{--R:clamp(70px,24vh,104px)}
+  #topbar{top:calc(6px + var(--safe-t))}
+  #modeTitle{font-size:clamp(17px,6vh,26px)!important}#timerPill{font-size:clamp(17px,6vh,26px)!important}.tbDiv{height:18px}
+  #trBtns{top:calc(6px + var(--safe-t));gap:6px}#trBtns .round{width:36px;height:36px}
+  #score{top:calc(9px + var(--safe-t));right:calc(12px + var(--safe-r) + 36px*2 + 6px + 10px);font-size:11px;padding:4px 8px}
+  #micBtn{top:calc(6px + var(--safe-t));width:40px;height:40px}
+  #hpBox{top:calc(48px + var(--safe-t))}
+  #hpTxt{font-size:clamp(18px,7vh,28px)!important}
+  #ammoBox{top:calc(76px + var(--safe-t))}
+  #ammo{font-size:clamp(20px,8vh,32px)!important}
+  #ping{display:none}
+  /* الإيم والتعبئة جنب بعض فوق كبسة الطخ */
+  #controls{display:grid!important;direction:ltr;left:auto!important;top:auto!important;width:max-content!important;height:auto!important;grid-template-columns:auto auto;grid-template-areas:"mark reload" "fire fire";gap:6px 8px;justify-items:center;align-items:end}
+  #controls #markBtn{grid-area:mark;width:clamp(42px,13vh,56px)!important;height:clamp(42px,13vh,56px)!important}
+  #controls #reload{grid-area:reload;width:clamp(48px,15vh,62px)!important;height:clamp(48px,15vh,62px)!important}
+  #controls #fire{grid-area:fire;justify-self:end;width:clamp(72px,24vh,100px)!important;height:clamp(72px,24vh,100px)!important}
+  #controls #ads{display:none!important}
+  #leftCol{gap:8px}
+  #comms .radio{min-height:0;padding:4px}
+  #slots{bottom:calc(8px + var(--safe-b))}
+  #slots .slot,#weapons button{height:clamp(46px,15vh,62px)!important;min-height:0!important}
+  #xhair{z-index:2}
+}
+
+/* VICTORY أخضر / GAME OVER أحمر */
+#announce.win{color:#39ff6a;text-shadow:0 3px 0 #000,0 0 26px rgba(57,255,106,.75);animation-duration:2.6s}
+#announce.draw{color:#fff}
+#endTitle.win{color:#39ff6a!important;text-shadow:0 0 26px rgba(57,255,106,.7)}
+#dead h2.go{font-family:var(--num);direction:ltr;letter-spacing:.05em;color:var(--hot);font-size:clamp(34px,9vmin,60px)}
+#slots .slot,#weapons button{width:clamp(48px,8.6vw,86px)}

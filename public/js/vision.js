@@ -1,7 +1,8 @@
 // نظام التصويب: كشف الأشخاص بالكاميرا (MediaPipe Pose) مع قناع الجسم، وتحديد الراس/الجسم/الأطراف بدقة.
 import { toPoses, MODEL_URL, WASM_URL, POSE_OPTS } from './vision-core.js';
 
-const DET_W = 512;           // عرض الصورة اللي بتنفحص (أسرع بكثير من فحص الـ4K كاملة)
+let DET_W = 512;
+export function setDetW(w) { DET_W = w; }           // عرض الصورة اللي بتنفحص (أسرع بكثير من فحص الـ4K كاملة)
 
 let landmarker = null;         // وضع احتياطي على نفس المسار
 let worker = null, busy = false;

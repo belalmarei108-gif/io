@@ -1,8 +1,8 @@
 // طخطخة — منطق اللعبة على التلفون
 import { initAudio, setVolume, sfx, getCtx } from './audio.js';
 import { SKINS, drawSkin } from './skins.js';
-import { initVoice, startTalk, stopTalk, playVoice } from './voice.js';
-import { setBoost, initVision, detect, hitAt, torsoColor, centerColor, colorDist, rgbHex, state as vis } from './vision.js';
+import { initVoice, startTalk, stopTalk, playVoice, setMicStream, wakeAudio } from './voice.js';
+import { setBoost, setDetW, initVision, detect, hitAt, torsoColor, centerColor, colorDist, rgbHex, state as vis } from './vision.js';
 import { GUNS_SVG, SIGHTS } from './guns.js';
 import { FP, ICONS } from './fpguns.js';
 for (const el of document.querySelectorAll('[data-ico]')) el.insertAdjacentHTML('afterbegin', ICONS[el.dataset.ico] || '');
@@ -19,7 +19,7 @@ const store = {
 const prefs = {
   name: store.get('name', ''), color: store.get('color', SWATCHES[0]), skin: 'none',
   vol: store.get('vol', 0.8), tap: store.get('tap', false), left: store.get('left', false),
-  vib: store.get('vib', true), auto: store.get('auto', true), skel: store.get('skel', false), res: store.get('res', '2160'),
+  vib: store.get('vib', true), auto: store.get('auto', true), skel: store.get('skel', false), res: store.get('res', /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? '720' : '1080'),
 };
 let token = store.get('token', '');
 if (!token) { token = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); store.set('token', token); }
@@ -200,7 +200,7 @@ async function checkPerms() {
   const res = { cam: false, mic: false, loc: false };
   res.cam = await startCamera();
   permRow('pCam', res.cam);
-  try { const m = await navigator.mediaDevices.getUserMedia({ audio: true }); m.getTracks().forEach(t => t.stop()); res.mic = true; } catch {}
+  try { const m = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); setMicStream(m); res.mic = true; } catch {}
   permRow('pMic', res.mic);
   res.loc = await new Promise(r => {
     if (!navigator.geolocation) return r(false);
@@ -231,6 +231,7 @@ async function requirePerms() {
       $('permModal').hidden = true; requirePerms.ok = true;
       const off = [!r.mic && 'اللاسلكي', !r.loc && 'الخريطة'].filter(Boolean);
       if (off.length) toast(`كمّلنا بدون: ${off.join(' و')}`);
+      if (!r.mic) setTimeout(() => toast(/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'للاسلكي: اكبس aA جنب الرابط ← إعدادات الموقع ← الميكروفون ← سماح' : 'للاسلكي: اكبس على القفل جنب الرابط وفعّل الميكروفون'), 2800);
       return true;
     }
     $('permHelp').textContent = 'بدون الكاميرا ما فيك تلعب. اكبس "جرّب كمان مرة" واكبس "سماح". إذا ما طلعت الرسالة، كبّس على القفل جنب الرابط فوق وفعّل الكاميرا.';
@@ -263,13 +264,14 @@ async function startCamera(force) {
   if (camStream && !force) return true;
   if (!navigator.mediaDevices?.getUserMedia) { toast('المتصفح ما بيدعم الكاميرا. افتح الرابط بـ Chrome أو Safari وعلى https'); return false; }
   camStream?.getTracks().forEach(t => t.stop());
-  const maxH = Math.min(+prefs.res, cfg?.game?.maxVideoHeight || 2160);
+  const apple = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const maxH = Math.min(+prefs.res, apple ? 1080 : 2160, cfg?.game?.maxVideoHeight || 2160); // الآيباد/الآيفون بيعلّقوا على 4K
   // التلفون: الكاميرا الخلفية بس (exact). اللابتوب ما فيه كاميرا خلفية، فبيستعمل كاميرته.
   const phone = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
   const fm = phone ? { exact: 'environment' } : { ideal: 'environment' };
   const tries = [
     { facingMode: fm, height: { ideal: maxH }, width: { ideal: Math.round(maxH * 16 / 9) }, frameRate: { ideal: 30 } },
-    { facingMode: fm, height: { ideal: 1080 } },
+    { facingMode: fm, height: { ideal: Math.min(maxH, 1080) }, frameRate: { ideal: 30 } },
     { facingMode: fm },
     ...(phone ? [] : [true]),
   ];
@@ -312,6 +314,23 @@ async function toggleLight() {
 function renderLight() { const b = $('lightBtn'); if (!b) return; b.classList.toggle('on', torchOn); b.setAttribute('aria-pressed', torchOn); }
 $('lightBtn').onclick = toggleLight;
 
+// ---------- الوضع الخفيف: للتلفونات القديمة والآيباد، عشان اللعبة ما تعلّق ----------
+const weakDevice = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
+function setLite(on) {
+  document.body.classList.toggle('lite', on);
+  setDetW(on ? 384 : 512);
+}
+setLite(weakDevice);
+// إذا الفحص طلع بطيء وهو شغّال، منقلب للخفيف لحالنا ومننزّل دقة الكاميرا
+setInterval(() => {
+  if (!detecting || document.body.classList.contains('lite') && prefs.res === '720') return;
+  if (vis.ms > 65) {
+    setLite(true);
+    if (prefs.res !== '720') { prefs.res = '720'; store.set('res', '720'); if (camStream) startCamera(true); }
+  }
+}, 4000);
+
 // ---------- حلقة الفحص ----------
 let detecting = false, skip = 0;
 function startDetectLoop() {
@@ -319,7 +338,9 @@ function startDetectLoop() {
   const step = () => {
     if (!detecting) return;
     // إذا الجهاز بطيء منفحص كل لقطتين بدل كل لقطة
-    if (vis.ms > 45 ? (skip++ % 2 === 0) : true) {
+    // الأجهزة الضعيفة (متل آيباد 6): منفحص أقل عشان الكاميرا ما تعلّق
+    const every = vis.ms > 120 ? 4 : vis.ms > 70 ? 3 : vis.ms > 40 ? 2 : 1;
+    if (skip++ % every === 0) {
       try { detect(video, cropZoom); } catch (e) { console.warn(e); }
     }
     if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(step); else requestAnimationFrame(step);
@@ -541,7 +562,7 @@ $('ads').onclick = () => { autoAds = false; adsOn ? zoomOff() : zoomOn(); };
 function zoomOn() {
   if (W()?.melee) return;
   const z = Math.max(1.25, W()?.zoom || 1.25);
-  adsOn = true; $('ads').classList.add('on'); document.body.classList.add('ads');
+  adsOn = true; $('ads').classList.add('on'); $('markBtn').classList.add('on'); document.body.classList.add('ads');
   if (hwZoom) { try { camTrack.applyConstraints({ advanced: [{ zoom: Math.min(hwZoom.max, Math.max(hwZoom.min, z)) }] }); } catch {} cropZoom = 1; video.style.transform = ''; }
   else { cropZoom = z; video.style.transform = `scale(${z})`; }
   $('scope').hidden = me.weapon !== 'sniper';
@@ -549,7 +570,7 @@ function zoomOn() {
 }
 function zoomOff() {
   if (!adsOn) return;
-  adsOn = false; $('ads').classList.remove('on'); document.body.classList.remove('ads');
+  adsOn = false; $('ads').classList.remove('on'); $('markBtn').classList.remove('on'); document.body.classList.remove('ads');
   if (hwZoom) { try { camTrack.applyConstraints({ advanced: [{ zoom: Math.max(hwZoom.min, 1) }] }); } catch {} }
   cropZoom = 1; video.style.transform = ''; $('scope').hidden = true; $('adsSight').hidden = true; document.body.classList.remove('scoped');
 }
@@ -725,11 +746,11 @@ function onRespawn() { $('dead').hidden = true; document.body.classList.remove('
 function onRoundEnd({ round, rounds, winner, teamWins, over, nextIn }) {
   endHold(); zoomOff(); stopWatching();
   nextRoundAt = over ? 0 : Date.now() + (nextIn || 6000);
-  let t;
-  if (!winner) t = 'خلص الوقت · تعادل';
-  else if (winner.team != null) t = (winner.team === myTeam() ? 'فريقك ربح الجولة' : 'فريقك خسر الجولة') + ` · ${teamWins[0]} - ${teamWins[1]}`;
-  else t = winner.id === meId ? 'ربحت الجولة!' : `${esc(winner.name)} ربح الجولة`;
-  announce(t); sfx.streak();
+  // ربحت: VICTORY أخضر — خسرت: GAME OVER — تعادل: DRAW
+  const won = winner && (winner.team != null ? winner.team === myTeam() : winner.id === meId);
+  if (!over) announce(!winner ? 'DRAW' : won ? 'VICTORY' : 'GAME OVER', 'big ' + (!winner ? 'draw' : won ? 'win' : 'over'));
+  if (winner && winner.team != null) setTimeout(() => toast(`${teamWins[0]} - ${teamWins[1]}`), 1800);
+  sfx.streak();
   toast(over ? 'خلصت المباراة' : `الجولة ${round + 1} بعد 6 ثواني…`);
 }
 function onFeed({ killer, victim, weapon, zone }) {
@@ -750,7 +771,10 @@ function onEnded({ reason, board }) {
     $('endTitle').textContent = tw[0] === tw[1] ? `تعادل ${tw[0]} - ${tw[1]}` : ((tw[0] > tw[1] ? 0 : 1) === myTeam() ? 'فريقك ربح المباراة!' : 'فريقك خسر') + ` (${tw[0]} - ${tw[1]})`;
   } else $('endTitle').textContent = win?.id === meId ? 'ربحت المباراة!' : `الفايز: ${win?.name || '-'}`;
   $('endSub').textContent = $('endTitle').textContent;
-  $('endTitle').textContent = 'GAME OVER';
+  const tw = arguments[0].teamWins || [0, 0];
+  const iWon = arguments[0].mode === 'teams' ? (tw[0] !== tw[1] && (tw[0] > tw[1] ? 0 : 1) === myTeam()) : win?.id === meId;
+  $('endTitle').textContent = iWon ? 'VICTORY' : 'GAME OVER';
+  $('endTitle').classList.toggle('win', iWon);
   $('board').innerHTML = board.map((p, i) => {
     const acc = p.shots ? Math.round(p.hits / p.shots * 100) : 0;
     return `<li><span class="pos">${i + 1}</span><span class="sw" style="background:${esc(p.color)}"></span><b>${i === 0 && p.kills ? '<span class="crownk">♛ </span>' : ''}${esc(p.name)}${p.id === meId ? ' (أنت)' : ''}</b>
@@ -758,7 +782,7 @@ function onEnded({ reason, board }) {
   }).join('');
   $('dead').hidden = true; document.body.classList.remove('dead');
   // GAME OVER فوق الكاميرا، وبعدين شاشة النتيجة
-  announce('GAME OVER', 'big over'); sfx.death();
+  if (iWon) { announce('VICTORY', 'big win'); sfx.streak(); } else { announce('GAME OVER', 'big over'); sfx.death(); }
   setTimeout(() => show('end'), 2600);
 }
 $('again').onclick = () => { if (practice) return goHome(); show('lobby'); renderLobby(); };
@@ -797,11 +821,11 @@ function renderScore() {
     const s = room.teamWins || [0, 0];
     const al = [0, 1].map(t => ps.filter(p => p.team === t && p.alive && !p.offline).length);
     const mt = myTeam();
-    $('score').innerHTML = `<span class="${mt === 0 ? 'me' : ''}">أحمر ${s[0]} · ${al[0]} أحياء</span><span>${room.round}/${room.rounds}</span><span class="${mt === 1 ? 'al' : ''}">أزرق ${s[1]} · ${al[1]} أحياء</span>`;
+    $('score').innerHTML = `<span class="tR${mt === 0 ? ' mine' : ''}">أحمر ${s[0]}</span><span class="rnd">${room.round}/${room.rounds}</span><span class="tB${mt === 1 ? ' mine' : ''}">أزرق ${s[1]}</span>`;
   } else {
     const alive = ps.filter(p => p.alive && !p.offline).length;
     const mine = ps.find(p => p.id === meId);
-    $('score').innerHTML = practice ? '' : `<span>الجولة ${room.round}/${room.rounds}</span><span class="me">جولاتك ${mine?.roundWins ?? 0}</span><span>أحياء ${alive}</span>`;
+    $('score').innerHTML = practice ? '' : `<span class="rnd">الجولة ${room.round}/${room.rounds}</span><span class="mine">ربحت ${mine?.roundWins ?? 0}</span>`;
   }
   $('pauseBoard').innerHTML = `<div class="brow head"><span></span><span>اللاعب</span><span>قتل</span><span>موت</span><span>طلقات</span></div>` +
     [...ps].sort((a, b) => b.kills - a.kills).map(p => `<div class="brow"><span class="sw" style="background:${esc(p.color)}"></span><span>${esc(p.name)}${p.offline ? ' · منقطع' : ''}</span><b>${p.kills}</b><b>${p.deaths}</b><b>${p.shots ?? 0}</b></div>`).join('');
@@ -1133,11 +1157,15 @@ setInterval(() => {
 
 // ---------- التحديد واللاسلكي ----------
 const marks = new Map();
+// كبسة الإيم (يمين): تكبير/تصغير الإيم على طول، بدون ما يلزم يكون في حدا. وإذا صدف في عدو تحت المؤشر منحدده لفريقك كمان.
 $('markBtn').onclick = () => {
-  if (!canShoot()) return;
+  if (W()?.melee) return toast('السكين ما إله تكبير');
+  autoAds = false; adsOn ? zoomOff() : zoomOn();
+  $('markBtn').classList.toggle('on', adsOn); sfx.click?.();
+  if (!adsOn || !canShoot()) return;
   const h = hitAt(0.5, 0.5);
   const who = h && identify(h.pose);
-  if (!who || who.ally) return toast('وجّه المؤشر على عدو عشان تحدده');
+  if (!who || who.ally) return;
   marks.set(who.id, performance.now() + 10000);
   if (!practice) send('mark', who.id);
   toast(`حددت ${who.name} — فريقك صار يشوفه`);
@@ -1174,7 +1202,14 @@ bindTalk($('talkTeam'), talkCh);
 bindTalk($('micBtn'), talkCh);
 $('talkLead').onclick = () => { if (!amLeader()) return; leadMode = !leadMode; $('talkLead').classList.remove('incoming'); renderComms(); sfx.click(); };
 // نجهز تشغيل اللاسلكي المستلم من أول كبسة
-document.addEventListener('pointerdown', () => initVoice(getCtx), { once: true });
+document.addEventListener('pointerdown', () => initVoice(getCtx));
+// ممنوع الزوم بالغلط (الآيباد/الآيفون بيتجاهلوا user-scalable): منمنع حركة القرص والدبل تاب
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => { const n = Date.now(); if (n - lastTouchEnd < 320 && !e.target.closest('button,input,select,textarea,a,label,[role=button]')) e.preventDefault(); lastTouchEnd = n; }, { passive: false });
+document.addEventListener('touchend', () => wakeAudio(), { passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeAudio(); });
 let talkT;
 function showTalker(id, ch) {
   const el = $('talking');

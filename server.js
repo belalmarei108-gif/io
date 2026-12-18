@@ -561,7 +561,7 @@ io.on('connection', socket => {
       if (r.mode !== 'teams' || oneVsOne) ok = ch === 'all';   // واحد ضد واحد: بدون قائد، بيحكوا مع بعض عادي
       else if (ch === 'team') ok = q.team === p.team;
       else if (ch === 'leaders') ok = leaderOf(r, p.team) === p.id && leaderOf(r, q.team) === q.id;
-      if (ok) io.to(q.id).volatile.emit('voice', out);
+      if (ok) io.to(q.id).emit('voice', out);
     }
   });
 
