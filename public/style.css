@@ -1250,7 +1250,7 @@ body.vweak #home .h2-cam{animation:none}
 #lobby .lb1-code b{font:700 26px/1 var(--num);letter-spacing:.3em;color:#ffc83d}
 #lobby .lb1-share{display:flex;gap:6px}
 #lobby .lb1-share button{flex:1;height:30px;border:0;border-radius:7px;background:#ffffff14;color:#fff;font:800 12px var(--font);cursor:pointer}
-#lobby .lb1-share .wa{background:#25d366;color:#04310f}
+#lobby .lb1-share .shr{background:#e3342f;color:#fff;font-weight:800}
 #lobby .lb1-name{display:flex;align-items:center;gap:8px;font:800 11px var(--font);color:#ffffff90;margin:0}
 #lobby .lb1-name input{flex:1;min-width:0;height:30px;border-radius:7px;background:#ffffff10;border:1px solid #ffffff22;color:#fff;font:800 13px var(--font);padding:0 8px}
 #lobby .plist{flex:1;min-height:40px;overflow-y:auto;margin:0;padding:0}

@@ -774,10 +774,17 @@ $('lobbyName').addEventListener('change', e => { const n = e.target.value.trim()
 $('readyBtn').onclick = () => { const mine = room?.players.find(p => p.id === meId); send('profile', { ready: !mine?.ready }); goFull(); };
 $('startBtn').onclick = () => { goFull(); send('start'); };
 $('leaveLobby').onclick = () => { send('leave'); goHome(); };
-// دعوة على واتساب بكبسة وحدة
-$('waInvite').onclick = () => {
-  const url = location.origin + '/?room=' + roomCode;
-  open('https://wa.me/?text=' + encodeURIComponent(`تعال العب معي طخطخة 🎯🔫\nرمز الغرفة: ${roomCode}\n${url}`), '_blank');
+// مشاركة: بتفتح قائمة التطبيقات اللي عنده (واتساب، انستغرام، رسائل…)
+const inviteUrl = () => location.origin + '/?room=' + roomCode;
+async function copyInvite() {
+  try { await navigator.clipboard.writeText(inviteUrl()); toast('انسخ الرابط ✓'); }
+  catch { const t = document.createElement('textarea'); t.value = inviteUrl(); document.body.append(t); t.select(); try { document.execCommand('copy'); toast('انسخ الرابط ✓'); } catch { toast(inviteUrl()); } t.remove(); }
+}
+$('shareBtn').onclick = async () => {
+  if (navigator.share) {
+    try { await navigator.share({ title: 'طخطخة', text: `تعال العب معي طخطخة 🎯🔫 رمز الغرفة: ${roomCode}`, url: inviteUrl() }); }
+    catch (e) { if (e?.name !== 'AbortError') copyInvite(); }
+  } else copyInvite();
 };
 // ---------- رسائل سريعة للفريق ----------
 const QC = ['يلا! 🔥', 'ساعدوني! 🆘', 'هون العدو! 👀', 'استنوني ✋', 'تمام 👍', 'ارجعوا! ↩', 'غطّوني 🛡', 'أنا جاي 🏃'];
@@ -799,11 +806,7 @@ async function loadTop() {
   } catch {}
 }
 loadTop(); setInterval(() => { if ($('home').classList.contains('on')) loadTop(); }, 60000);
-$('copyLink').onclick = async () => {
-  const url = location.origin + '/?room=' + roomCode;
-  try { if (navigator.share) await navigator.share({ title: 'طخطخة', text: `تعال العب معي! رمز الغرفة ${roomCode}`, url }); else { await navigator.clipboard.writeText(url); toast('انسخ الرابط ✓'); } }
-  catch { toast(url); }
-};
+$('copyLink').onclick = copyInvite;
 // لما يطلع من اللعب: منطفّي الكاميرا والمايك والفحص (بيوفر بطارية وما بيضل الضو الأخضر شغال)
 // بين المباريات: منوقف الفحص بس، والكاميرا والمايك بيضلّوا مفتوحين عشان سفاري ما يرجع يسأل
 function pauseCamera() {
