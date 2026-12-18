@@ -1,5 +1,5 @@
 // طخطخة — منطق اللعبة على التلفون
-import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx } from './audio.js';
+import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx, winSong, stopWinSong } from './audio.js';
 import { SKINS, drawSkin } from './skins.js';
 import { initVoice, setMicGain, setVoiceVolume, startTalk, stopTalk, playVoice, setMicStream, wakeAudio } from './voice.js';
 import { setBoost, setDetW, setPoses, initVision, detect, hitAt, torsoColor, centerColor, colorDist, chroma, rgbHex, state as vis } from './vision.js';
@@ -77,7 +77,7 @@ socket.on('toast', toast);
 socket.on('kicked', m => { toast(m); goHome(); });
 socket.on('room', r => { room = r; renderLobby(); renderScore(); renderComms(); if (!me.alive) renderSpec(); });
 socket.on('self', s => { if (practice) return; const wasAlive = me.alive; me = s; if (!s.alive) respTick(); if (!wasAlive && s.alive) onRespawn(); if (wasAlive && !s.alive) onDeath(); renderHud(); });
-socket.on('started', ({ endsAt, goAt, now, round, rounds, resumed }) => {
+socket.on('started', ({ endsAt, goAt, now, round, rounds, resumed }) => { stopWinSong();
   clockOff = now - Date.now(); if (room) { room.endsAt = endsAt; room.round = round; room.rounds = rounds; }
   goAtLocal = (goAt || 0) - clockOff;
   $('nextRound').hidden = true;
@@ -833,7 +833,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 function goHome() {
-  store.set('lastRoom', null); renderRejoin(); pauseCamera();
+ stopWinSong();  store.set('lastRoom', null); renderRejoin(); pauseCamera();
   playing = false; practice = false; roomCode = null; room = null; zoomOff();
   history.replaceState(null, '', '/');
   releaseWake();
@@ -1367,11 +1367,17 @@ function onEnded({ reason, board }) {
   }).join('');
   $('dead').hidden = true; document.body.classList.remove('dead');
   // GAME OVER فوق الكاميرا، وبعدين شاشة النتيجة
-  if (iWon) { announce('VICTORY', 'big win'); sfx.win(); setTimeout(() => line('win'), 1000); } else { announce('GAME OVER', 'big over'); sfx.lose(); setTimeout(() => sfx.funny('lose'), 1500); }
+  // أكثر واحد قتل بالمباراة
+  { const top = board[0]; const m = $('mvp');
+    if (top && top.kills > 0) { m.hidden = false; m.innerHTML = `<span class="mvpC">🏆</span><span><small>أكثر واحد قتل</small><b><i style="background:${esc(top.color)}"></i>${esc(top.name)}${top.id === meId ? ' (أنت)' : ''}</b></span><em>${top.kills} قتلة</em>`; }
+    else m.hidden = true; }
+  if (iWon) { announce('VICTORY', 'big win'); sfx.win(); } else { announce('GAME OVER', 'big over'); sfx.lose(); }
+  // أغنية الفوز بتشتغل للكل لما تخلص كل الجولات
+  setTimeout(() => { if (!winSong()) (iWon ? line('win') : sfx.funny('lose')); }, 1200);
   setTimeout(() => show('end'), 2600);
 }
-$('again').onclick = () => { if (practice) return goHome(); show('lobby'); renderLobby(); };
-$('endHome').onclick = () => { send('leave'); goHome(); };
+$('again').onclick = () => { stopWinSong(); if (practice) return goHome(); show('lobby'); renderLobby(); };
+$('endHome').onclick = () => { stopWinSong(); send('leave'); goHome(); };
 const nameOf = id => id === meId ? 'أنت' : esc(room?.players.find(p => p.id === id)?.name || '؟');
 
 // ---------- واجهة اللعب ----------

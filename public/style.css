@@ -1271,3 +1271,11 @@ body.vweak #home .h2-cam{animation:none}
 #lobby .plist li.teamhead{background:none;padding:2px 4px;font:900 11px var(--font);color:#ffffffa0}
 #lobby .plist li .tg{font-size:10px;padding:2px 6px}
 #lobby .plist li .sw{width:14px;height:14px}
+
+/* أكثر واحد قتل بشاشة النهاية */
+#mvp{display:flex;align-items:center;gap:12px;margin:6px auto 4px;padding:8px 16px;border-radius:14px;background:linear-gradient(90deg,rgba(255,196,0,.22),rgba(255,196,0,.06));border:1px solid rgba(255,196,0,.6);max-width:420px;width:92%}
+#mvp .mvpC{font-size:30px}
+#mvp small{display:block;font-size:12px;color:#ffd24a;font-weight:700}
+#mvp b{display:flex;align-items:center;gap:6px;font-size:18px}
+#mvp b i{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid #fff8}
+#mvp em{margin-inline-start:auto;font-style:normal;font-weight:900;color:#ffd24a;font-size:18px}

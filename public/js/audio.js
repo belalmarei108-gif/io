@@ -6,7 +6,7 @@ let cur; const bus = {};
 const BOOST = 2.2;
 const busVol = { weapons: 1, voices: 1, fx: 1, music: 1 };
 let muted = false;
-const SAMPLES = ['pistol', 'shotgun', 'rifle', 'sniper', 'bolt', 'smg', 'lqm', 'draw', 'slash', 'pin', 'boom', 'alarm', 'sonar', 'fart', 'meme', 'arab', 'vrun', 'vwin', 'vlose'];
+const SAMPLES = ['pistol', 'shotgun', 'rifle', 'sniper', 'bolt', 'smg', 'lqm', 'draw', 'slash', 'pin', 'boom', 'alarm', 'sonar', 'fart', 'meme', 'arab', 'vrun', 'vwin', 'vlose', 'winsong'];
 const buf = {};
 
 export function initAudio() {
@@ -243,6 +243,10 @@ const LINES = {
 };
 let lastLine = '', lastLineAt = 0;
 // صوت معلّق محترف (ملفات مسجّلة)؛ إذا الملف مش موجود بيرجع false ومنستعمل صوت التلفون
+// أغنية آخر المباراة (بعد ما تخلص كل الجولات)
+let songSrc = null;
+export function winSong() { stopWinSong(); if (!ctx || !buf.winsong) return false; songSrc = play('winsong', { gain: 1, b: bus.music }); return !!songSrc; }
+export function stopWinSong() { try { songSrc?.stop(); } catch {} songSrc = null; }
 export function voice(name, gain = 1.2) { if (!ctx || !buf[name]) return false; play(name, { gain, b: bus.voices }); return true; }
 export function line(kind) {
   const n = performance.now(); if (n - lastLineAt < 4000) return;
