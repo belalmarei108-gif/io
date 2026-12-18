@@ -15,7 +15,7 @@ const SWATCHES = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c0
 // ---------- التفضيلات ----------
 // كل إشي بنسأله مرة وحدة (الحساب، الجهاز، الأذونات، الشرح، التنبيه) بينحفظ للأبد.
 // سفاري بيمسح localStorage إذا ما فتحت الموقع 7 أيام، فمنعمل نسخة احتياطية بكوكي من السيرفر (بتعيش سنتين) ومنرجّع منها.
-const KEEP = ['account', 'device', 'colorSet', 'xp', 'permsAsked', 'coachDone', 'preOk', 'token', 'name', 'color', 'camOK', 'qual', 'res'];
+const KEEP = ['account', 'device', 'colorSet', 'xp', 'permsAsked', 'coachDone', 'preOk', 'token', 'name', 'color', 'camOK', 'qual', 'res', 'permTip'];
 try {
   const m = document.cookie.match(/(?:^|; )ttb=([^;]*)/);
   if (m) { const b = JSON.parse(decodeURIComponent(m[1])); for (const k of KEEP) if (b[k] != null && localStorage.getItem('tt.' + k) == null) localStorage.setItem('tt.' + k, JSON.stringify(b[k])); }
@@ -136,7 +136,15 @@ function checkMatesNear(list) {
     } else if (d > 25) mateNear.delete(o.id);
   }
 }
-socket.on('radar', list => { checkMatesNear(list); radarOthers = list; if (!$('mapModal').hidden) updateMap(); });
+const enemyPings = new Map(); const PING_MS = 3500;
+socket.on('radar', list => {
+  let got = false;
+  for (const o of list) if (!o.ally && o.ping) { enemyPings.set(o.id, { lat: o.lat, lon: o.lon, t: performance.now() }); got = true; }
+  if (got && playing) sfx.sonar?.();
+  radarOthers = list.filter(o => o.ally);
+  checkMatesNear(radarOthers);
+  if (!$('mapModal').hidden) updateMap();
+});
 socket.on('marked', ({ by, target, until }) => { marks.set(target, performance.now() + until); toast(`${nameOf(by)} حدد ${nameOf(target)}`); sfx.streak(); });
 socket.on('voice', ({ from, ch, d }) => {
   playVoice(from, d); showTalker(from, ch);
@@ -302,7 +310,8 @@ async function openGate() {
   gateRow('gCam', 0); gateRow('gMic', 0);
   try {
     const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: true });
-    cam = st.getVideoTracks().length > 0; mic = st.getAudioTracks().length > 0; st.getTracks().forEach(t => t.stop());
+    cam = st.getVideoTracks().length > 0; mic = st.getAudioTracks().length > 0;
+    if (cam) { camStream = st; camTrack = st.getVideoTracks()[0]; video.srcObject = st; video.play().catch(() => {}); if (mic) setMicStream(new MediaStream(st.getAudioTracks())); } else st.getTracks().forEach(t => t.stop());
     if (cam) store.set('camOK', true);
     setSession('playback');
   } catch {
@@ -401,7 +410,9 @@ function afterGate() {
   else { const lr = store.get('lastRoom', null); if (lr && Date.now() - lr.t < 20 * 60000 && !qs) setTimeout(() => { toast('عم نرجّعك لغرفتك…'); $('rejoin').click(); }, 300); }
   // منحمّل نظام التصويب بالخلفية من هلق، عشان لما تفوت تلعب أو تتدرب تفتح فوراً
   setTimeout(() => { if (!vis.ready) initVision().catch(() => {}); }, 1500);
+  if (isIOS && account && !store.get('permTip', false)) setTimeout(() => { if (!playing) openModal('permTip'); }, 1200);
 }
+$('permTipOk').onclick = () => { store.set('permTip', true); $('permTip').hidden = true; };
 function showLogin() { $('login').hidden = false; $('lgName').value = prefs.name || ''; setupGoogle(); }
 $('lgGo').onclick = () => {
   const n = $('lgName').value.trim();
@@ -553,7 +564,12 @@ async function prepare() {
 // الآيفون: بالواجهة 'playback' (الأغنية بتطلع عالية حتى لو التلفون على الصامت)، وباللعب 'auto' عشان المايك يشتغل
 function setSession(t) { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch {} }
 async function startCamera(force) {
-  if (camStream && !force) return true;
+  const live = camStream && camStream.getVideoTracks().some(t => t.readyState === 'live');
+  if (live && !force) return true;
+  if (live && force) {
+    const h = Math.min(+prefs.res, 1080);
+    try { await camTrack.applyConstraints({ height: { ideal: h }, width: { ideal: Math.round(h * 16 / 9) } }); return true; } catch {}
+  }
   setSession('auto');
   if (!navigator.mediaDevices?.getUserMedia) { toast('المتصفح ما بيدعم الكاميرا. افتح الرابط بـ Chrome أو Safari وعلى https'); return false; }
   camStream?.getTracks().forEach(t => t.stop());
@@ -641,6 +657,15 @@ function applyQuality(fromDevice) {
   return prefs.qual === 'auto' ? null : q === 'low' ? '720' : q === 'med' ? '1080' : '1440';
 }
 applyQuality();
+// الآيباد: لما تلف الشاشة أو تطلع من الفل سكرين، أحياناً اللعبة بتضل نص/ربع الشاشة → منرجّع المقاس الصح
+function fixViewport() {
+  document.documentElement.style.setProperty('--app-h', innerHeight + 'px');
+  document.documentElement.style.setProperty('--app-w', innerWidth + 'px');
+  if (scrollX || scrollY) scrollTo(0, 0);
+}
+for (const ev of ['resize', 'orientationchange', 'pageshow', 'fullscreenchange', 'webkitfullscreenchange']) addEventListener(ev, () => { fixViewport(); setTimeout(fixViewport, 250); setTimeout(fixViewport, 800); });
+visualViewport?.addEventListener('resize', fixViewport);
+fixViewport();
 // إذا الفحص طلع بطيء وهو شغّال، منقلب للخفيف لحالنا ومننزّل دقة الكاميرا
 setInterval(() => {
   if (!detecting || prefs.qual !== 'auto' || document.body.classList.contains('lite') && prefs.res === '720') return;
@@ -658,8 +683,9 @@ function startDetectLoop() {
     if (!detecting) return;
     // إذا الجهاز بطيء منفحص كل لقطتين بدل كل لقطة
     // الأجهزة الضعيفة (متل آيباد 6): منفحص أقل عشان الكاميرا ما تعلّق
-    const every = vis.ms > 120 ? 4 : vis.ms > 70 ? 3 : vis.ms > 40 || document.body.classList.contains('vweak') ? 2 : 1;
-    if (skip++ % every === 0) {
+    const every = vis.ms > 120 ? 4 : vis.ms > 70 ? 3 : vis.ms > 40 ? 2 : 1;
+    const ev2 = document.body.classList.contains('vweak') ? Math.max(3, every) : every;
+    if (skip++ % ev2 === 0) {
       try { detect(video, cropZoom); } catch (e) { console.warn(e); }
     }
     if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(step); else requestAnimationFrame(step);
@@ -760,6 +786,12 @@ $('copyLink').onclick = async () => {
   catch { toast(url); }
 };
 // لما يطلع من اللعب: منطفّي الكاميرا والمايك والفحص (بيوفر بطارية وما بيضل الضو الأخضر شغال)
+// بين المباريات: منوقف الفحص بس، والكاميرا والمايك بيضلّوا مفتوحين عشان سفاري ما يرجع يسأل
+function pauseCamera() {
+  detecting = false;
+  try { if (torchOn) camTrack?.applyConstraints({ advanced: [{ torch: false }] }); } catch {}
+  torchOn = false;
+}
 function stopCamera() {
   detecting = false;
   try { if (torchOn) camTrack?.applyConstraints({ advanced: [{ torch: false }] }); } catch {}
@@ -768,7 +800,6 @@ function stopCamera() {
   setSession('playback');
 }
 addEventListener('pagehide', stopCamera);
-document.addEventListener('visibilitychange', () => { if (document.hidden && !playing && !roomCode) stopCamera(); });
 // إذا طلع من اللعبة أو طفى الشاشة أكتر من 25 ثانية: السيرفر بيطلّعه، وهون منرجّعه عالرئيسية بشكل طبيعي
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
@@ -780,10 +811,10 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 function goHome() {
-  store.set('lastRoom', null); renderRejoin(); stopCamera();
+  store.set('lastRoom', null); renderRejoin(); pauseCamera();
   playing = false; practice = false; roomCode = null; room = null; zoomOff();
   history.replaceState(null, '', '/');
-  releaseWake(); stopGeo();
+  releaseWake();
   show('home'); loadTop();
 }
 // إذا الرابط مفتوح من جوّا إنستغرام/فيسبوك/تيك توك: الشاشة غالباً ما بتلف، فبنقله يفتحه بكروم أو سفاري
@@ -1575,7 +1606,7 @@ function startCompass() {
 }
 const rc = $('radar'), rg = rc.getContext('2d');
 function drawRadar() {
-  setTimeout(() => requestAnimationFrame(drawRadar), 66);
+  setTimeout(() => requestAnimationFrame(drawRadar), document.body.classList.contains('vweak') ? 150 : 66);
   if (!playing) return;
   const S = rc.width, C = S / 2, R = C - 4, RANGE = 60;
   rg.clearRect(0, 0, S, S);
@@ -1600,6 +1631,19 @@ function drawRadar() {
       rg.fillStyle = o.ally ? '#39d0ff' : '#ff4d2e';
       rg.beginPath(); rg.arc(x, y, d > RANGE ? 7 : 11, 0, Math.PI * 2); rg.fill();
       if (o.marked) { rg.strokeStyle = '#fff'; rg.lineWidth = 3; rg.beginPath(); rg.arc(x, y, 16 + 4 * Math.sin(performance.now() / 150), 0, Math.PI * 2); rg.stroke(); }
+    }
+  }
+  // العدو: نقطة حمرا بتضوي فجأة وبتختفي
+  if (myPos) {
+    const cosL = Math.cos(myPos.lat * Math.PI / 180), now = performance.now();
+    for (const [id, o] of enemyPings) {
+      const age = now - o.t; if (age > PING_MS) { enemyPings.delete(id); continue; }
+      const dx = (o.lon - myPos.lon) * 111320 * cosL, dy = (o.lat - myPos.lat) * 111320;
+      const d = Math.hypot(dx, dy), br = Math.atan2(dx, dy) - heading * Math.PI / 180, rr = Math.min(1, d / RANGE) * (R - 10);
+      const x = C + Math.sin(br) * rr, y = C - Math.cos(br) * rr, al = 1 - age / PING_MS;
+      rg.save(); rg.shadowColor = '#ff2a1a'; rg.shadowBlur = 24 * al;
+      rg.fillStyle = `rgba(255,60,40,${al})`; rg.beginPath(); rg.arc(x, y, d > RANGE ? 8 : 12, 0, Math.PI * 2); rg.fill(); rg.restore();
+      if (age < 900) { const k = age / 900; rg.strokeStyle = `rgba(255,80,60,${1 - k})`; rg.lineWidth = 4; rg.beginPath(); rg.arc(x, y, 12 + k * 30, 0, Math.PI * 2); rg.stroke(); }
     }
   }
   // مكان القنبلة اللي انرمت عليك (بينبض أحمر لحد ما تنفجر)
@@ -1672,8 +1716,17 @@ function updateMap() {
     if (!mk) { mk = L.marker([o.lat, o.lon], { icon }).addTo(lmap); mateMarkers.set(o.id, mk); }
     else { mk.setLatLng([o.lat, o.lon]); mk.setIcon(icon); }
   }
+  for (const [id, o] of enemyPings) {
+    if (performance.now() - o.t > PING_MS) continue;
+    const key = 'e' + id; seen.add(key);
+    const p = room?.players.find(x => x.id === id);
+    const icon = pin('#ff2a1a', '⚠ ' + (p?.name || 'عدو'));
+    let mk = mateMarkers.get(key);
+    if (!mk) { mk = L.marker([o.lat, o.lon], { icon }).addTo(lmap); mateMarkers.set(key, mk); } else mk.setLatLng([o.lat, o.lon]);
+  }
   for (const [id, mk] of mateMarkers) if (!seen.has(id)) { mk.remove(); mateMarkers.delete(id); }
 }
+setInterval(() => { if (!$('mapModal').hidden) updateMap(); }, 1000);
 
 // ---------- إبقاء الشاشة شغالة ----------
 let wake = null;
@@ -1686,12 +1739,14 @@ let shirtStream = null, shirtRgb = null, shirtT = null, shirtDone = null;
 $('pickShirt').onclick = async () => {
   openModal('shirtModal');
   try {
-    shirtStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, height: { ideal: 720 } }, audio: false });
+    const live = camStream && camStream.getVideoTracks().some(t => t.readyState === 'live');
+    shirtStream = live ? new MediaStream(camStream.getVideoTracks()) : await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, height: { ideal: 720 } }, audio: false });
+    if (!live) { camStream = shirtStream; camTrack = shirtStream.getVideoTracks()[0]; }
     $('shirtCam').srcObject = shirtStream; await $('shirtCam').play();
     shirtT = setInterval(() => { shirtRgb = centerColor($('shirtCam'), 0.3); if (shirtRgb) $('shirtSw').style.background = rgbHex(shirtRgb); }, 200);
   } catch { toast('ما قدرنا نفتح الكاميرا'); closeShirt(); }
 };
-function closeShirt() { const d = shirtDone; shirtDone = null; setTimeout(() => d?.(), 0); clearInterval(shirtT); shirtStream?.getTracks().forEach(t => t.stop()); shirtStream = null; $('shirtModal').hidden = true; }
+function closeShirt() { const d = shirtDone; shirtDone = null; setTimeout(() => d?.(), 0); clearInterval(shirtT); shirtStream = null; try { $('shirtCam').srcObject = null; } catch {} $('shirtModal').hidden = true; }
 $('shirtClose').onclick = closeShirt;
 $('shirtTake').onclick = () => {
   if (shirtRgb) { prefs.color = rgbHex(shirtRgb); store.set('color', prefs.color); store.set('colorSet', true); store.set('shirtAt', Date.now()); renderSwatches(); if (roomCode) send('profile', { color: prefs.color }); toast('اعتمدنا لون تيشيرتك ✓'); }
@@ -1754,17 +1809,34 @@ function renderComms() {
   $('talkLead').classList.toggle('enemy', leadMode);
   $('comms').classList.toggle('enemy', leadMode);
 }
+let talkCoolUntil = 0, talkSince = 0, talkLast = 0, talkTick = null;
+const talkMax = () => (cfg?.game?.talkMaxSec || 30) * 1000, talkCool = () => (cfg?.game?.talkCoolSec || 10) * 1000;
+function talkBadge(t) { let b = $('talkTeam').querySelector('.tk-t'); if (!b) { b = document.createElement('i'); b.className = 'tk-t'; $('talkTeam').append(b); } b.textContent = t; b.hidden = !t; }
+function startCoolUI() {
+  clearInterval(talkTick); $('talkTeam').classList.add('cool');
+  talkTick = setInterval(() => { const l = Math.ceil((talkCoolUntil - Date.now()) / 1000); if (l <= 0) { clearInterval(talkTick); talkBadge(''); $('talkTeam').classList.remove('cool'); } else talkBadge(l + 's'); }, 250);
+}
+socket.on('talkCool', ({ ms }) => { talkCoolUntil = Date.now() + ms; $('talkTeam').dispatchEvent(new PointerEvent('pointerup', { pointerId: 98, bubbles: true })); startCoolUI(); });
 function bindTalk(btn, chFn) {
   let holding = false;
   const down = async e => {
-    e.preventDefault(); holding = true;
+    e.preventDefault();
+    if (Date.now() < talkCoolUntil) { vibrate(40); return toast(`استنى ${Math.ceil((talkCoolUntil - Date.now()) / 1000)} ثواني وبعدين احكي`); }
+    holding = true;
+    if (Date.now() - talkLast > 3000) talkSince = Date.now();
+    clearInterval(talkTick);
+    talkTick = setInterval(() => {
+      const left = Math.ceil((talkMax() - (Date.now() - talkSince)) / 1000);
+      talkBadge(left > 0 ? left + '' : '');
+      if (left <= 0) { talkCoolUntil = Date.now() + talkCool(); up(); startCoolUI(); toast('خلص وقتك، استنى ' + talkCool() / 1000 + ' ثواني'); }
+    }, 250);
     btn.classList.add('on'); vibrate(10);
     await initVoice(getCtx);
     const ok = await startTalk(chFn(), m => socket.emit('voice', m));
-    if (!ok) { btn.classList.remove('on'); holding = false; return toast('المايك مش مسموح. اسمح فيه من إعدادات المتصفح (القفل جنب الرابط)'); }
+    if (!ok) { btn.classList.remove('on'); holding = false; clearInterval(talkTick); talkBadge(''); return toast('المايك مش مسموح. اسمح فيه من إعدادات المتصفح (القفل جنب الرابط)'); }
     if (!holding) { stopTalk(); socket.emit('talkEnd'); } // فلت الزر قبل ما يجهز المايك
   };
-  const up = () => { if (!holding) return; holding = false; stopTalk(); btn.classList.remove('on'); socket.emit('talkEnd'); };
+  const up = () => { if (!holding) return; holding = false; talkLast = Date.now(); if (Date.now() >= talkCoolUntil) { clearInterval(talkTick); talkBadge(''); } stopTalk(); btn.classList.remove('on'); socket.emit('talkEnd'); };
   btn.addEventListener('pointerdown', e => { try { btn.setPointerCapture(e.pointerId); } catch {} down(e); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(ev, up);
   btn.addEventListener('contextmenu', e => e.preventDefault());

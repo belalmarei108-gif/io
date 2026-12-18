@@ -34,7 +34,7 @@ function startWorker(model) {
   return new Promise((resolve, reject) => {
     let w;
     try { w = new Worker('/js/vision-worker.js', { type: 'module' }); } catch (e) { return reject(e); }
-    const to = setTimeout(() => { w.terminate(); reject(new Error('worker timeout')); }, 30000);
+    const to = setTimeout(() => { w.terminate(); reject(new Error('worker timeout')); }, 90000);
     w.onmessage = e => {
       const m = e.data;
       if (m.type === 'ready') { clearTimeout(to); state.mode = 'worker-' + m.delegate; resolve(w); }

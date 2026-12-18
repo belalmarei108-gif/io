@@ -3,7 +3,7 @@
     "maxHp": 100,
     "matchMinutes": 10,
     "spawnProtectSec": 2,
-    "radarRevealSec": 0,
+    "radarRevealSec": 3,
     "radarShowAll": false,
     "maintenance": false,
     "maxVideoHeight": 2160,
@@ -17,7 +17,10 @@
     "medkitsPerLife": 2,
     "medkitHeal": 50,
     "boxEverySec": 45,
-    "boxLifeSec": 30
+    "boxLifeSec": 30,
+    "enemyPingSec": 8,
+    "talkMaxSec": 30,
+    "talkCoolSec": 10
   },
   "grenade": {
     "perLife": 3,

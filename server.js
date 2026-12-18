@@ -233,14 +233,18 @@ function radarTick(r) {
     if (p.box && now > p.box) p.box = 0;
     if (!p.box && now > (p.boxAt || 0)) { p.box = now + g.boxLifeSec * 1000; p.boxAt = now + g.boxEverySec * 1000 * (0.8 + Math.random() * 0.5); io.to(p.id).emit('boxSpawn', { ms: g.boxLifeSec * 1000 }); }
   }
+  // كل كم ثانية العدو بيبين نقطة حمرا لحظة (مش لايف)
+  r.pingN = (r.pingN || 0) + 1;
+  const ping = g.enemyPingSec > 0 && r.pingN % g.enemyPingSec === 0;
   for (const me of list) {
     const out = [];
     for (const o of list) {
       if (o === me || !o.pos || !o.alive || now - o.pos.t > 15000) continue;
       const ally = teamish(r) && o.team === me.team;
       const marked = (o.markedBy?.[me.team] || 0) > now;
-      // الأعداء ما بيبينوا أبداً على الرادار ولا الخريطة: بس فريقك.
+      // زملاءك دايماً، والعدو بس نقطة بتومض كل كم ثانية.
       if (ally) out.push({ id: o.id, lat: o.pos.lat, lon: o.pos.lon, acc: o.pos.acc, ally });
+      else if (ping || o.revealUntil > now) out.push({ id: o.id, lat: o.pos.lat, lon: o.pos.lon, ally: false, ping: true });
     }
     io.to(me.id).volatile.emit('radar', out);
   }
@@ -665,6 +669,15 @@ io.on('connection', socket => {
     const data = msg?.d;
     if (!(data instanceof Buffer) || data.length > 8000) return;
     const ch = msg.ch;
+    // تايمر اللاسلكي: كل واحد بيحكي لحد talkMaxSec ثانية، وبعدها بيستنى talkCoolSec ثواني
+    { const g = config.game, now = Date.now();
+      if (now < (p.talkBlockUntil || 0)) return;
+      if (!p.talkStart || now - (p.lastVoice || 0) > 3000) p.talkStart = now;
+      p.lastVoice = now;
+      if (g.talkMaxSec > 0 && now - p.talkStart > g.talkMaxSec * 1000 + 500) {
+        p.talkBlockUntil = now + (g.talkCoolSec || 10) * 1000; p.talkStart = 0;
+        io.to(p.id).emit('talkCool', { ms: (g.talkCoolSec || 10) * 1000 }); return;
+      } }
     // الدور بالحكي: كل قناة إلها "دور" واحد. اللي عم يحكي بيمسك الدور لحد ما يسكت ~0.9 ثانية،
     // وبعدها اللي بعده بيآخذ الدور لحاله. اللي بيحكي بنص كلام غيره بيوصله "استنى".
     const key = ch === 'team' && teamish(r) && r.players.size > 2 ? 'T' + p.team : ch === 'leaders' ? 'L' : 'A';
