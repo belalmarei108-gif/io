@@ -886,3 +886,46 @@ body.winfx #stage::after{content:'';position:absolute;inset:0;pointer-events:non
 .hm-rejoin b{letter-spacing:2px;color:var(--gold,#ffd34d);font-family:Rajdhani,monospace}
 
 .modes button{white-space:nowrap;font-size:clamp(12px,1.6vw,15px)}
+
+/* التلفون لازم يكون بالعرض من أول ما تفوت (مش بس باللعب) */
+#rotate{position:fixed;z-index:200}
+@media (orientation:portrait){ #rotate{display:none} }
+@media (orientation:portrait) and (pointer:coarse){ #rotate{display:flex} }
+/* مربع START كبير */
+.gt-tap{justify-items:center}
+.gt-tap span.gt-start{display:inline-block;padding:.45em 1.6em;border:3px solid #39d0ff;border-radius:16px;background:linear-gradient(180deg,rgba(57,208,255,.28),rgba(57,208,255,.08));
+  font-size:clamp(34px,9vmin,64px);letter-spacing:.22em;box-shadow:0 0 28px rgba(57,208,255,.45),inset 0 0 18px rgba(57,208,255,.25);cursor:pointer}
+
+/* شاشة تسجيل الدخول */
+#home > #login{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:14px calc(14px + var(--safe-r)) 14px calc(14px + var(--safe-l));overflow-y:auto}
+#home > #login[hidden]{display:none}
+.lg-card{position:relative;z-index:1;width:min(460px,94vw);display:grid;gap:12px;padding:22px;border-radius:22px;
+  background:linear-gradient(180deg,rgba(24,32,40,.92),rgba(12,16,22,.94));border:1px solid rgba(57,208,255,.28);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04) inset;animation:lgIn .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes lgIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+.lg-head{display:flex;gap:14px;align-items:center}
+.lg-ret{width:58px;height:58px;color:#39d0ff;flex:none;filter:drop-shadow(0 0 10px rgba(57,208,255,.6))}
+.lg-head h2{margin:0;font-size:clamp(20px,3.4vw,26px);font-weight:900}
+.lg-head p{margin:2px 0 0;color:#a9bccb;font-size:14px}
+#gBtn{display:flex;justify-content:center;min-height:44px}
+.lg-or{display:flex;align-items:center;gap:10px;color:#7f93a3;font-size:13px}
+.lg-or::before,.lg-or::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.12)}
+.lg-go{min-height:52px;font-size:19px;font-weight:900;border-radius:14px;background:linear-gradient(180deg,#ff6a3d,#e0401c);color:#fff;border:0;box-shadow:0 8px 24px rgba(255,77,46,.35)}
+.lg-note{margin:0;color:#8ea3b3;font-size:12.5px;text-align:center}
+@media (orientation:landscape) and (max-height:480px){.lg-card{padding:14px 18px;gap:8px}.lg-ret{width:44px;height:44px}.lg-go{min-height:44px}}
+.hm-acc{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);max-width:46vw}
+.hm-acc b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.hm-av{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:900;background:#39d0ff;color:#071016;background-size:cover;background-position:center}
+.hm-acc button{border:0;background:rgba(255,77,46,.16);color:#ffb3a3;border-radius:999px;padding:4px 10px;font:600 12px var(--font);cursor:pointer;white-space:nowrap}
+
+/* شرح الأزرار أول مرة */
+#coach{position:fixed;inset:0;z-index:150}
+#coach[hidden]{display:none}
+.co-ring{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.72),0 0 0 3px #39d0ff,0 0 26px 6px rgba(57,208,255,.7);transition:all .35s cubic-bezier(.2,.9,.3,1);pointer-events:none;animation:coP 1.4s ease-in-out infinite}
+@keyframes coP{50%{box-shadow:0 0 0 9999px rgba(0,0,0,.72),0 0 0 5px #39d0ff,0 0 36px 10px rgba(57,208,255,.85)}}
+.co-tip{position:fixed;width:min(320px,80vw);background:linear-gradient(180deg,#1b2630,#10171d);border:1px solid rgba(57,208,255,.45);border-radius:16px;padding:12px 14px;display:grid;gap:4px;color:#fff;box-shadow:0 18px 50px rgba(0,0,0,.6);transition:left .35s,top .35s}
+.co-n{color:#39d0ff;font-weight:700;font-size:12px}
+.co-t{font-size:18px;font-weight:900}
+.co-d{margin:0;color:#c9d6df;font-size:14px;line-height:1.5}
+.co-ok{justify-self:start;margin-top:6px;min-height:40px;padding:0 22px;border-radius:12px;border:0;background:#39d0ff;color:#071016;font-weight:900;font-size:16px}
+#home > #login{background:radial-gradient(120% 90% at 80% 0%,rgba(255,77,46,.14),transparent 60%),radial-gradient(100% 80% at 0% 100%,rgba(57,208,255,.12),transparent 60%),#070b10}
+.gt-tap span.gt-start{color:#fff;opacity:1}

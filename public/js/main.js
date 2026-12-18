@@ -44,7 +44,7 @@ socket.on('connect', () => {
 });
 socket.on('disconnect', () => { $('status').textContent = 'انقطع الاتصال… عم نحاول نرجع'; if (roomCode) toast('انقطع الاتصال… عم نرجع'); });
 socket.on('connect_error', () => { $('status').textContent = 'ما قدرنا نتصل بالسيرفر'; });
-socket.on('config', c => { cfg = c; buildWeapons(); if (c.maintenance) $('status').textContent = 'اللعبة تحت الصيانة'; });
+socket.on('config', c => { cfg = c; if (!$('login').hidden) setupGoogle(); buildWeapons(); if (c.maintenance) $('status').textContent = 'اللعبة تحت الصيانة'; });
 socket.on('toast', toast);
 socket.on('kicked', m => { toast(m); goHome(); });
 socket.on('room', r => { room = r; renderLobby(); renderScore(); renderComms(); if (!me.alive) renderSpec(); });
@@ -162,7 +162,7 @@ function renderSkins() { $('skins').innerHTML = SKINS.map(k => `<button type="bu
 renderSkins();
 $('skins').addEventListener('click', e => { const k = e.target.dataset?.s; if (!k) return; prefs.skin = k; store.set('skin', k); renderSkins(); if (roomCode) send('profile', { skin: k }); });
 $('swatches').addEventListener('click', e => { const c = e.target.dataset?.c; if (!c) return; prefs.color = c; store.set('color', c); renderSwatches(); if (roomCode) send('profile', { color: c }); });
-$('name').addEventListener('input', () => { prefs.name = $('name').value.trim(); store.set('name', prefs.name); });
+$('name').addEventListener('input', () => { prefs.name = $('name').value.trim(); store.set('name', prefs.name); if (account && prefs.name) { account.name = prefs.name; store.set('account', account); renderAcc(); } });
 const qs = new URLSearchParams(location.search).get('room');
 if (qs) $('code').value = qs.toUpperCase().slice(0, 4);
 // رجعت للعبة بعد ما طلعت (أو انقطع النت/سكّرت الصفحة): منعرض عليك ترجع لنفس الغرفة
@@ -195,7 +195,7 @@ $('join').onclick = async () => {
 };
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
 $('practice').onclick = async () => {
-  goFull();
+  await goFull();
   if (!(await prepare())) return;
   practice = true; meId = 'me';
   room = { code: 'تدريب', host: 'me', phase: 'playing', mode: 'ffa', endsAt: Date.now() + 30 * 60000, round: 1, rounds: 1,
@@ -228,12 +228,13 @@ $('setBtn').onclick = () => { loadSettings(); openModal('setModal'); };
 function gateRow(id, st) { const li = $(id); li.className = st === true ? 'ok' : st === false ? 'no' : st === 0 ? 'wait' : ''; li.querySelector('em').textContent = st === true ? '✓' : st === false ? '✗' : st === 0 ? '…' : ''; }
 async function openGate() {
   const g = $('gate'); if (g.dataset.busy) return; g.dataset.busy = '1';
+  goFull(); // من أول كبسة: شاشة كاملة وبالعرض (أندرويد). الآيفون ما بيسمح
   if (musicSetup()) syncMusic();
   initAudio();
   // الأذونات بنطلبها مرة وحدة بس (أول مرة). بعدها الكبسة بس بتشغّل الأغنية
   if (store.get('permsAsked', false)) {
     g.classList.add('out'); setTimeout(() => { g.hidden = true; }, 450);
-    if (!store.get('seenHow', false)) { setTimeout(() => openModal('howModal'), 500); store.set('seenHow', true); }
+    afterGate();
     return;
   }
   store.set('permsAsked', true);
@@ -259,11 +260,66 @@ async function openGate() {
   const off = [!cam && 'الكاميرا', !mic && 'المايك', loc === false && 'الموقع'].filter(Boolean);
   setTimeout(() => {
     g.classList.add('out'); setTimeout(() => { g.hidden = true; }, 450);
-    if (off.length) toast(`لسا مش مفعّل: ${off.join('، ')}. بنسألك كمان مرة لما تفوت تلعب`);
-    if (!store.get('seenHow', false)) { setTimeout(() => openModal('howModal'), 500); store.set('seenHow', true); }
+    if (off.length) toast(`مش مفعّل: ${off.join('، ')}. بتقدر تفعّله من إعدادات المتصفح وقت ما بدك`);
+    afterGate();
   }, off.length ? 900 : 450);
 }
 $('gate').addEventListener('click', openGate);
+
+// ---------- الحساب: تسجيل دخول مرة وحدة، بيضل محفوظ لحد ما يعمل تسجيل خروج ----------
+let account = store.get('account', null);
+if (!account && store.get('name', '')) { account = { kind: 'guest', id: token, name: store.get('name', '') }; store.set('account', account); } // اللاعبين القدام
+function renderAcc() {
+  $('acc').hidden = !account;
+  if (!account) return;
+  $('accName').textContent = account.name;
+  const av = $('accAv');
+  if (account.pic) { av.style.backgroundImage = `url("${account.pic.replace(/"/g, '')}")`; av.textContent = ''; }
+  else { av.style.backgroundImage = ''; av.textContent = (account.name || '؟').trim().charAt(0); av.style.background = prefs.color; }
+}
+function setAccount(a) {
+  account = a; store.set('account', a);
+  prefs.name = a.name; store.set('name', a.name); $('name').value = a.name;
+  renderAcc(); $('login').hidden = true; sfx.click?.();
+  toast(`أهلاً ${a.name}! حسابك محفوظ`);
+}
+function afterGate() { if (!account) showLogin(); }
+function showLogin() { $('login').hidden = false; $('lgName').value = prefs.name || ''; setupGoogle(); }
+$('lgGo').onclick = () => {
+  const n = $('lgName').value.trim();
+  if (!n) { toast('اكتب اسمك أول'); $('lgName').focus(); return; }
+  setAccount({ kind: 'guest', id: token, name: n.slice(0, 16) });
+};
+$('lgName').addEventListener('keydown', e => { if (e.key === 'Enter') $('lgGo').click(); });
+$('logoutBtn').onclick = () => {
+  if (!confirm('أكيد بدك تعمل تسجيل خروج؟')) return;
+  try { window.google?.accounts?.id?.disableAutoSelect(); } catch {}
+  account = null; store.set('account', null); renderAcc(); showLogin();
+};
+// الدخول بجوجل: بيبين بس إذا صاحب اللعبة حط GOOGLE_CLIENT_ID بالسيرفر
+let gReady = false;
+function setupGoogle() {
+  const id = cfg?.googleClientId; if (!id || gReady) return;
+  gReady = true;
+  const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+  sc.onload = () => {
+    try {
+      google.accounts.id.initialize({ client_id: id, callback: onGoogle, ux_mode: 'popup' });
+      google.accounts.id.renderButton($('gBtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'ar', width: Math.min(360, innerWidth - 80) });
+      $('gBox').hidden = false;
+    } catch { gReady = false; }
+  };
+  sc.onerror = () => { gReady = false; };
+  document.head.appendChild(sc);
+}
+async function onGoogle(resp) {
+  try {
+    const r = await fetch('/api/google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential: resp.credential }) });
+    const u = await r.json(); if (!r.ok) throw new Error(u.error);
+    setAccount({ kind: 'google', id: 'g' + u.sub, name: (u.name || $('lgName').value.trim() || 'لاعب').slice(0, 16), pic: u.picture });
+  } catch (e) { toast(e.message || 'ما زبط الدخول بجوجل، جرّب كمان مرة'); }
+}
+renderAcc();
 $('gate').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') openGate(); });
 
 // ---------- الإعدادات ----------
@@ -321,6 +377,8 @@ async function camGranted() {
 }
 async function requirePerms() {
   if (requirePerms.ok) return true;
+  // الأذونات انطلبت مرة وحدة بشاشة البداية: ما منرجع نسأل ولا نذكّر
+  if (store.get('permsAsked', false)) { requirePerms.ok = true; return true; }
   // ما منرجع نسأل إذا الكاميرا مسموحة من قبل (بنسأل بس أول مرة)
   const g = await camGranted();
   if (g === true || (g === null && store.get('camOK', false))) { requirePerms.ok = true; return true; }
@@ -549,9 +607,22 @@ function goHome() {
 // إذا الرابط مفتوح من جوّا إنستغرام/فيسبوك/تيك توك: الشاشة غالباً ما بتلف، فبنقله يفتحه بكروم أو سفاري
 if (/Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Snapchat|Line\//i.test(navigator.userAgent)) $('rotHint').innerHTML = 'إنت فاتح اللعبة من جوّا تطبيق (متل إنستغرام)، وهون الشاشة ما بتلف.<br>اكبس على <b>⋯</b> فوق واختار <b>فتح بالمتصفح</b> (كروم أو سفاري).';
 // شاشة كاملة، وبنقفل التلفون على العرض (متل الفيلم) لو المتصفح بيسمح
+// شاشة كاملة + قفل بالعرض. بترجع وعد بيخلص لما الشاشة تخلص تكبر (أو بعد 700ms)،
+// عشان ما نشغّل الكاميرا والتصويب بنص حركة التكبير (هاد اللي كان يخلي الشاشة تبين نصها وتعلق)
 function goFull() {
   const lock = () => { try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {} };
-  try { const p = document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); if (p) p.then(lock, lock); else lock(); } catch { lock(); }
+  const el = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) { lock(); return Promise.resolve(); }
+  return new Promise(res => {
+    let done = false; const fin = () => { if (done) return; done = true; lock(); setTimeout(() => { relayout(); res(); }, 120); };
+    document.addEventListener('fullscreenchange', fin, { once: true });
+    document.addEventListener('webkitfullscreenchange', fin, { once: true });
+    setTimeout(fin, 700);
+    try {
+      const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen?.();
+      if (p?.catch) p.catch(fin); else if (!el.requestFullscreen && !el.webkitRequestFullscreen) fin();
+    } catch { fin(); }
+  });
 }
 
 // ---------- الدخول للعب ----------
@@ -559,7 +630,8 @@ function enterGame(title) {
   playing = true; streak = 0; marks.clear(); nextRoundAt = 0; lastBeep = -1;
   $('feed').innerHTML = '';
   $('stage').appendChild(video);
-  show('game');
+  show('game'); relayout();
+  if (!store.get('coachDone', false)) setTimeout(startCoach, 900);
   $('dead').hidden = true; $('pause').hidden = true; $('end').classList.remove('on');
   buildWeapons(); setGun(me.weapon || 'pistol', true); renderHud(); renderScore(); renderComms();
   if (title !== null) { if (practice) { sfx.start(); announce('تدريب'); } else announce(title); }
@@ -1007,6 +1079,11 @@ const fx = $('fx'), g = fx.getContext('2d');
 let dpr = 1;
 function resizeFx() { dpr = Math.min(2, devicePixelRatio || 1); fx.width = innerWidth * dpr; fx.height = innerHeight * dpr; }
 addEventListener('resize', resizeFx);
+// بعد اللف أو التكبير المتصفح أحياناً بيعطي مقاسات قديمة: منعيد الحساب كم مرة لحد ما تثبت
+function relayout() { resizeFx(); for (const d of [60, 250, 600]) setTimeout(resizeFx, d); }
+for (const ev of ['orientationchange', 'fullscreenchange', 'webkitfullscreenchange', 'pageshow']) addEventListener(ev, relayout);
+document.addEventListener('fullscreenchange', relayout);
+window.visualViewport?.addEventListener('resize', resizeFx);
 function coverScale() { const vw = vis.vw || video.videoWidth || 1, vh = vis.vh || video.videoHeight || 1; return Math.max(innerWidth / vw, innerHeight / vh); }
 function toScreen(nx, ny) { const s = coverScale(); return [innerWidth / 2 + (nx - 0.5) * vis.vw * s, innerHeight / 2 + (ny - 0.5) * vis.vh * s]; }
 let lockInfo = { pose: -1, who: null, t: 0 };
@@ -1386,6 +1463,46 @@ function showTalker(id, ch) {
   el.textContent = `🎙 ${nameOf(id)}${ch === 'leaders' ? ' (قائد العدو)' : ''}`;
   el.style.color = ch === 'leaders' ? 'var(--gold)' : '#fff';
   el.classList.add('on'); clearTimeout(talkT); talkT = setTimeout(() => el.classList.remove('on'), 400);
+}
+
+// ---------- شرح الأزرار (أول مرة بس، وكل خطوة لازم يكبس "تم") ----------
+const COACH = [
+  ['fire', 'زر الطخ', 'وجّه الدائرة اللي بنص الشاشة على خصمك واكبس هون. إذا مسكته بيضل يطخ بالأسلحة الأوتوماتيك.'],
+  ['markBtn', 'التصويب والتكبير', 'كبسة بتكبّر الشاشة عشان تصيب من بعيد، وكبسة كمان بترجّعها.'],
+  ['reload', 'التعبئة', 'لما يخلص المخزن أو يقرب يخلص، اكبس هون لتعبّي.'],
+  ['nade', 'القنبلة', 'كبسة سريعة بترميها لقدّام. إذا مسكتها وسحبت إصبعك بتصوّب وين تنزل، وافلت لترميها.'],
+  ['weapons', 'الأسلحة', 'من هون بتختار سلاحك: مسدس، بندقية، رشاش، خرطوش، قناصة، أو سكين.'],
+  ['micBtn', 'اللاسلكي', 'امسك الزر واحكي، وافلته لما تخلص. إذا حدا عم يحكي، استنى دورك.'],
+  ['radarBox', 'الرادار', 'بيبين فريقك بس، والأعداء ما بيبينوا. كبسة عليه بتفتح الخريطة.'],
+  ['lightBtn', 'الضو', 'بيشغّل فلاش التلفون إذا المكان عتمة.'],
+  ['menuBtn', 'القائمة', 'من هون بتوقف اللعبة أو بتطلع منها.'],
+];
+function startCoach() {
+  if (!playing || !$('coach').hidden) return;
+  const steps = COACH.filter(([id]) => { const el = $(id); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; });
+  if (!steps.length) return;
+  let i = 0; const box = $('coach'), ring = box.querySelector('.co-ring'), tip = box.querySelector('.co-tip');
+  box.hidden = false;
+  const place = () => {
+    const [id, t, d] = steps[i], r = $(id).getBoundingClientRect(), pad = 8;
+    Object.assign(ring.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+    box.querySelector('.co-n').textContent = `${i + 1} من ${steps.length}`;
+    box.querySelector('.co-t').textContent = t; box.querySelector('.co-d').textContent = d;
+    box.querySelector('.co-ok').textContent = i === steps.length - 1 ? 'تم، يلا نلعب ✓' : 'تم ✓';
+    // الشرح بيطلع بالمكان الفاضي جنب الزر
+    const tw = tip.offsetWidth, th = tip.offsetHeight, cx = r.left + r.width / 2;
+    let left = cx < innerWidth / 2 ? r.right + 18 : r.left - tw - 18;
+    let top = Math.min(innerHeight - th - 10, Math.max(10, r.top + r.height / 2 - th / 2));
+    if (left < 10 || left + tw > innerWidth - 10) { left = Math.min(innerWidth - tw - 10, Math.max(10, cx - tw / 2)); top = r.top > innerHeight / 2 ? r.top - th - 18 : r.bottom + 18; }
+    tip.style.left = left + 'px'; tip.style.top = Math.max(10, top) + 'px';
+  };
+  box.querySelector('.co-ok').onclick = () => {
+    sfx.click?.(); i++;
+    if (i >= steps.length) { box.hidden = true; store.set('coachDone', true); toast('يلا! صرت جاهز تلعب'); return; }
+    place();
+  };
+  place();
+  addEventListener('resize', () => { if (!box.hidden) place(); });
 }
 
 // ---------- وضع التدريب (بدون سيرفر) ----------

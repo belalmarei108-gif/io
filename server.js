@@ -34,8 +34,10 @@ function mergeConfig(base, over) {
   }
   return out;
 }
+// تسجيل الدخول بجوجل: بيشتغل لما تحط GOOGLE_CLIENT_ID بإعدادات Render (Environment)
+const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
 function publicConfig() {
-  return { game: config.game, grenade: config.grenade, weapons: config.weapons, maintenance: config.game.maintenance };
+  return { game: config.game, grenade: config.grenade, weapons: config.weapons, maintenance: config.game.maintenance, googleClientId: GOOGLE_CLIENT_ID || null };
 }
 
 // ---------- HTTP ----------
@@ -51,6 +53,17 @@ app.use(express.static(path.join(__dirname, 'public'), {
   }
 }));
 app.get('/api/config', (_req, res) => res.json(publicConfig()));
+// بنتأكد من جوجل إنه الدخول حقيقي، وبنرجّع رقم الحساب الثابت (sub) والاسم والصورة
+app.post('/api/google', async (req, res) => {
+  try {
+    const cred = String(req.body?.credential || '');
+    if (!GOOGLE_CLIENT_ID || !cred || cred.length > 4096) return res.status(400).json({ error: 'غير متاح' });
+    const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(cred));
+    const t = await r.json();
+    if (!r.ok || t.aud !== GOOGLE_CLIENT_ID || !t.sub || Number(t.exp) * 1000 < Date.now()) return res.status(401).json({ error: 'ما زبط الدخول' });
+    res.json({ sub: t.sub, name: String(t.given_name || t.name || '').slice(0, 16), picture: /^https:\/\//.test(t.picture || '') ? t.picture : '' });
+  } catch { res.status(500).json({ error: 'ما زبط الدخول' }); }
+});
 app.get('/healthz', (_req, res) => res.json({ ok: true, rooms: rooms.size, players: io.engine.clientsCount }));
 
 function adminOnly(req, res, next) {
