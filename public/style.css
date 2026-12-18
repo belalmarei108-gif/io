@@ -1126,3 +1126,37 @@ body.vweak #boxOpen .bx,body.vweak .hm-card *{animation:none!important}
 #talkTeam .tk-t{position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:#ffc83d;color:#1a1200;font:800 13px/1 var(--num);font-style:normal;padding:3px 7px;border-radius:99px;pointer-events:none}
 #talkTeam.cool{opacity:.45}
 #talkTeam.cool .tk-t{background:#ff4d2e;color:#fff}
+
+/* ===== شاشة START الجديدة: جندي بالمنظار ===== */
+#gate{background:radial-gradient(70vh 60vh at 36% 44%,#5a1a10 0%,#26100c 45%,#0a0b0d 80%),#0a0b0d;overflow:hidden}
+#gate .gt2-bg{position:absolute;inset:0;background:radial-gradient(60vh 22vh at 24% 85%,#ffffff10,transparent),radial-gradient(70vh 28vh at 50% 92%,#ffffff0b,transparent)}
+#gate .gt2-sol{position:absolute;left:13vw;bottom:-1vh;height:103vh;filter:drop-shadow(3px -1px 2px #ff4a2acc) drop-shadow(-2px 0 2px #7fd3ff55);pointer-events:none}
+#gate .gt2-scope{position:absolute;left:calc(13vw + 51vh - 54vh);top:-8vh;width:108vh;height:108vh;border-radius:50%;border:3px solid #ffffff22;box-shadow:0 0 0 200vmax #0007;pointer-events:none}
+#gate .gt2-scope::before,#gate .gt2-scope::after{content:"";position:absolute;background:#ff3b2acc}
+#gate .gt2-scope::before{left:50%;top:15%;bottom:15%;width:2px}
+#gate .gt2-scope::after{top:50%;left:15%;right:15%;height:2px}
+#gate .gt2-scope i{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#ff3b2a;box-shadow:0 0 14px 4px #ff3b2a;animation:gtDot 1.4s ease-in-out infinite}
+@keyframes gtDot{50%{opacity:.45}}
+#gate .gt2-tint{position:absolute;inset:0;background:linear-gradient(90deg,#0006,transparent 40%,#0008),linear-gradient(#0000 60%,#000a);pointer-events:none}
+#gate .gt-in.gt2{position:absolute;right:calc(7vw + var(--safe-r,0px));top:50%;transform:translateY(-50%);justify-items:center;gap:0;padding:0}
+#gate .gt2-logo{margin:0;font:900 clamp(56px,24vh,120px)/1 var(--font);color:#fff;text-shadow:0 .06em 0 #9b1b12,0 .12em 30px #000}
+#gate .gt2-sub{font:700 clamp(10px,4vh,16px)/1 var(--num);letter-spacing:.5em;color:#ff7a6c;direction:ltr;margin:2.5vh 0 5vh}
+#gate .gt-tap span.gt-start{display:flex;flex-direction:column;align-items:center;justify-content:center;width:clamp(200px,66vh,280px);height:clamp(52px,16vh,68px);padding:0;border:0;border-radius:0;background:#ff3b2a;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);box-shadow:none;text-shadow:none;font:700 clamp(22px,7vh,30px)/1 var(--num);letter-spacing:.35em;color:#fff;animation:gtPulse 1.6s ease-in-out infinite}
+#gate .gt-start em{color:#fff;opacity:.92;font-size:clamp(11px,3.2vh,13px);margin-top:4px;letter-spacing:0}
+@keyframes gtPulse{50%{filter:brightness(1.25)}}
+#gate .gt2-hud{position:absolute;left:calc(20px + var(--safe-l,0px));bottom:calc(12px + var(--safe-b,0px));font:700 11px var(--num);letter-spacing:.2em;color:#ffffff80;direction:ltr}
+#gate .gt2-hud b{color:#ff3b2a;animation:blink 1s infinite}
+@media (orientation:portrait){
+  #gate .gt2-sol{left:50%;transform:translateX(-50%);height:auto;width:110vw;bottom:-2vh;opacity:.55}
+  #gate .gt2-scope{left:50%;top:auto;bottom:8vh;transform:translateX(-50%);width:96vw;height:96vw}
+  #gate .gt-in.gt2{right:auto;left:50%;top:18vh;transform:translateX(-50%)}
+  #gate .gt2-logo{font-size:clamp(56px,20vw,100px)}
+  #gate .gt-tap span.gt-start{width:clamp(200px,64vw,280px);height:64px}
+}
+body.vweak #gate .gt2-scope i,body.vweak #gate .gt-start{animation:none!important}
+@media (orientation:landscape) and (max-aspect-ratio:16/10){
+  #gate .gt2-sol{left:-2vw;height:90vh}
+  #gate .gt2-scope{left:calc(-2vw + 42.9vh - 48vh);top:-2vh;width:96vh;height:96vh}
+  #gate .gt-in.gt2{right:calc(4vw + var(--safe-r,0px))}
+  #gate .gt2-logo{font-size:clamp(56px,17vh,140px)}
+}
