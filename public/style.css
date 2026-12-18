@@ -819,3 +819,8 @@ body.fpimg #viewmodel,body.fpimg.ads #viewmodel,body.fpimg[data-gun] #viewmodel{
 body.fpimg[data-gun=pistol] #viewmodel{width:min(38vw,80vh);right:calc(6vw + var(--safe-r))}
 body.fpimg[data-gun=knife] #viewmodel{width:min(40vw,84vh)}
 body.fpimg[data-gun=sniper] #viewmodel{width:min(46vw,96vh);bottom:-6%}
+
+#musicBtn .off{display:none}
+#musicBtn[aria-pressed=false] .on{display:none}
+#musicBtn[aria-pressed=false] .off{display:block}
+#musicBtn[aria-pressed=false]{opacity:.7}

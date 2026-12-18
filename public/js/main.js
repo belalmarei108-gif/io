@@ -93,7 +93,39 @@ socket.on('voice', ({ from, ch, d }) => {
 function send(ev, data, ack) { if (practice) return practiceServer(ev, data); socket.emit(ev, data, ack); }
 
 // ---------- عناصر عامة ----------
-function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
+function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); syncMusic(); }
+
+// ---------- موسيقى الواجهة: بتشتغل بالواجهة الأولى بس، وبصوت واطي، وبتوقف لما يفوت على الغرفة أو التدريب ----------
+const MUSIC_VOL = 0.22;
+let menuMusic = null, musicGain = null, musicWanted = store.get('music', true);
+function musicSetup() {
+  if (menuMusic) return true;
+  const ctx = getCtx(); if (!ctx) return false;
+  menuMusic = new Audio('/audio/menu.mp3'); menuMusic.loop = true; menuMusic.preload = 'auto'; menuMusic.setAttribute('playsinline', '');
+  try { // عن طريق WebAudio عشان الآيفون بيتجاهل volume
+    const src = ctx.createMediaElementSource(menuMusic); musicGain = ctx.createGain(); musicGain.gain.value = 0;
+    src.connect(musicGain).connect(ctx.destination);
+  } catch { musicGain = null; menuMusic.volume = MUSIC_VOL; }
+  return true;
+}
+function syncMusic() {
+  const onHome = $('home')?.classList.contains('on') && !document.hidden;
+  $('musicBtn')?.setAttribute('aria-pressed', musicWanted);
+  if (!menuMusic) return;
+  const ctx = getCtx(), want = onHome && musicWanted;
+  if (musicGain) {
+    const g = musicGain.gain, t = ctx.currentTime;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(want ? MUSIC_VOL * (prefs.vol ?? 1) : 0, t + (want ? 1.2 : 0.45));
+  }
+  clearTimeout(syncMusic.t);
+  if (want) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); menuMusic.play().catch(() => {}); }
+  else syncMusic.t = setTimeout(() => menuMusic.pause(), 500);
+}
+// المتصفحات ما بتسمح بالصوت قبل أول لمسة، فمنشغّلها من أول لمسة على الواجهة
+document.addEventListener('pointerdown', () => { if (musicSetup()) syncMusic(); }, { capture: true });
+document.addEventListener('visibilitychange', () => syncMusic());
+$('musicBtn').onclick = () => { musicWanted = !musicWanted; store.set('music', musicWanted); musicSetup(); syncMusic(); };
 let toastT;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
 function vibrate(p) { if (prefs.vib) try { navigator.vibrate?.(p); } catch {} }
