@@ -533,7 +533,7 @@ io.on('connection', socket => {
     if (now - (p.lastShot[p.weapon] || 0) < w.fireIntervalMs * 0.85) return;
     if (!w.melee && p.ammo[p.weapon] <= 0) return;
     p.lastShot[p.weapon] = now;
-    if (!w.melee) p.ammo[p.weapon]--;
+    if (!w.melee && !config.game.infiniteAmmo) p.ammo[p.weapon]--; // الطلق فل دايماً وما بيخلص
     p.shots = (p.shots || 0) + 1;
     p.revealUntil = now + config.game.radarRevealSec * 1000; // الطخ بيكشف مكانك عالرادار
     sendSelf(p);
@@ -551,7 +551,7 @@ io.on('connection', socket => {
     const distM = Math.min(150, 1.7 / (size * 0.9)); // تقدير بالأمتار لزاوية كاميرا تلفون عادية
     let falloff = 1;
     if (w.melee) return applyDamage(r, p, target, w.damage * mult, p.weapon, zone);
-    if (p.weapon === 'shotgun' && distM > w.rangeM * 2) return; // الخرطوش بس من قريب
+    if (w.maxM && distM > w.maxM) return; // الخرطوش من قريب بس، والمسدس أبعد منه بشوي
     if (distM > w.rangeM) falloff = Math.max(w.minFalloff, 1 - (distM - w.rangeM) / (w.rangeM * 1.5));
     const pellets = Math.max(1, Math.min(w.pellets, Number(msg.pellets) || 1));
     applyDamage(r, p, target, w.damage * mult * falloff * pellets, p.weapon, zone);

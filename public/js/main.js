@@ -887,7 +887,7 @@ function fireOnce() {
   if (Date.now() < me.reloadUntil) return false;
   if (!w.melee && (me.ammo[me.weapon] ?? 0) <= 0) { sfx.empty(); vibrate(10); renderHud(); return false; }
   lastFire = t;
-  if (!w.melee) me.ammo[me.weapon]--;
+  if (!w.melee && !cfg.game.infiniteAmmo) me.ammo[me.weapon]--;
   sfx.shot(me.weapon);
   kick(w); vmFire();
   // نقاط الإصابة: الطلقة مع انحراف عشوائي (الشوزن عدة خردقات)

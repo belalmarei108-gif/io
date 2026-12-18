@@ -12,10 +12,11 @@
     "maxHitDamage": 100,
     "headshotKills": true,
     "meleeMinSize": 0.45,
-    "respawnSec": 2
+    "respawnSec": 2,
+    "infiniteAmmo": true
   },
   "grenade": {
-    "perLife": 2,
+    "perLife": 3,
     "fuseMs": 3000,
     "maxDamage": 100
   },
@@ -31,11 +32,12 @@
       "reloadMs": 1300,
       "auto": false,
       "pellets": 1,
-      "rangeM": 45,
-      "minFalloff": 0.8,
+      "rangeM": 14,
+      "minFalloff": 0.5,
       "zoom": 1,
       "spread": 0.006,
-      "melee": false
+      "melee": false,
+      "maxM": 28
     },
     "rifle": {
       "name": "بندقية هجومية 5.56",
@@ -86,7 +88,8 @@
       "minFalloff": 0.0,
       "zoom": 1,
       "spread": 0.045,
-      "melee": false
+      "melee": false,
+      "maxM": 16
     },
     "sniper": {
       "name": "قناصة 7.62",
