@@ -47,6 +47,9 @@ app.disable('x-powered-by');
 app.use(express.json({ limit: '64kb' }));
 // ضغط الملفات (أهمها محرك التصويب 15MB بيصير تقريباً ثلثه): التحميل أسرع بكثير
 app.use(compression({ threshold: 1024, filter: (req, res) => /\.(wasm|js|mjs|css|html|json|svg)$/.test(req.path) || req.path === '/' || compression.filter(req, res) }));
+// عشان جوجل يلاقي اللعبة لما حدا يكتب "طخطخة"
+app.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: https://${req.get('host')}/sitemap.xml\n`));
+app.get('/sitemap.xml', (req, res) => res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://${req.get('host')}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url></urlset>`));
 app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules/leaflet/dist'), { maxAge: '30d' }));
 app.use('/vendor/mediapipe', express.static(path.join(__dirname, 'node_modules/@mediapipe/tasks-vision'), { maxAge: '30d', immutable: true }));
 app.use(express.static(path.join(__dirname, 'public'), {
@@ -110,14 +113,15 @@ const server = http.createServer(app);
 const io = new Server(server, {
   transports: ['websocket'],      // بدون long-polling: أسرع وأقل تعليق
   perMessageDeflate: false,
-  pingInterval: 10000,
-  pingTimeout: 8000,
+  // اللابتوب والآيباد بيعلقوا كم ثانية وهني عم يحمّلوا نظام التصويب: ما منفصلهم بسرعة
+  pingInterval: 15000,
+  pingTimeout: 30000,
   maxHttpBufferSize: 96 * 1024
 });
 
 // ---------- الغرف ----------
 const rooms = new Map();
-const MAX_PLAYERS = 8;
+const MAX_PLAYERS = 20; // لحد 20 لاعب بالغرفة
 const COLORS = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c00', '#212121', '#f5f5f5'];
 
 function newCode() {
@@ -129,7 +133,8 @@ function newCode() {
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 const isHex = c => /^#[0-9a-f]{6}$/i.test(c);
 const SKINS = ['none', 'soldier', 'ninja', 'knight', 'king', 'astro', 'pirate'];
-const TEAM_MAX = 4; // لحد 4 ضد 4
+const OFFLINE_MS = 25000;
+const TEAM_MAX = 10; // لحد 10 ضد 10
 
 function makePlayer(socket, name, color) {
   return {
@@ -183,7 +188,7 @@ function selfView(p) {
 // تجميع التحديثات: بث واحد كل 50ms بدل بث لكل حدث => أقل ضغط على الشبكة.
 function dirty(r) {
   if (r.flush) return;
-  r.flush = setTimeout(() => { r.flush = null; io.to(r.code).volatile.emit('room', roomView(r)); }, 50);
+  r.flush = setTimeout(() => { r.flush = null; io.to(r.code).volatile.emit('room', roomView(r)); }, 50 + Math.min(150, r.players.size * 8));
 }
 function sendSelf(p) { io.to(p.id).emit('self', selfView(p)); }
 function clearTimers(r) { clearInterval(r.radar); clearTimeout(r.flush); clearTimeout(r.timer); for (const t of r.respawnTimers.values()) clearTimeout(t); r.respawnTimers.clear(); }
@@ -415,13 +420,14 @@ io.on('connection', socket => {
   socket.on('disconnect', () => {
     const { r, p } = ctx();
     if (!r) return;
-    if ((r.phase === 'playing' || r.phase === 'between') && p) {
+    // إذا طفى التلفون أو طلع من اللعبة: منستنى 25 ثانية، إذا ما رجع منطلّعه من الغرفة وبتكمل اللعبة عادي للباقي
+    if (p) {
       p.offline = true;
       const id = socket.id;
-      p.dropTimer = setTimeout(() => removePlayer(r, id), 30000);
+      p.dropTimer = setTimeout(() => { if (r.players.get(id)?.offline) { removePlayer(r, id); io.to(r.code).emit('toast', `${p.name} طلع من اللعبة`); } }, OFFLINE_MS);
       checkRoundEnd(r);
       dirty(r);
-    } else removePlayer(r, socket.id);
+    }
   });
 
   socket.on('profile', msg => {
@@ -430,7 +436,7 @@ io.on('connection', socket => {
     if (isHex(msg?.color)) p.color = msg.color.toLowerCase();
     if (SKINS.includes(msg?.skin)) p.skin = msg.skin;
     if (r.mode === 'teams' && (msg?.team === 0 || msg?.team === 1) && r.phase !== 'playing' && msg.team !== p.team) {
-      if ([...r.players.values()].filter(x => x.team === msg.team).length >= TEAM_MAX) socket.emit('toast', 'هالفريق مليان (4 لاعبين)');
+      if ([...r.players.values()].filter(x => x.team === msg.team).length >= TEAM_MAX) socket.emit('toast', 'هالفريق مليان (10 لاعبين)');
       else { p.team = msg.team; p.vote = null; }
     }
     if (typeof msg?.ready === 'boolean') p.ready = msg.ready;

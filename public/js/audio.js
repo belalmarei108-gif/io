@@ -6,7 +6,7 @@ let cur; const bus = {};
 const BOOST = 2.2;
 const busVol = { weapons: 1, voices: 1, fx: 1, music: 1 };
 let muted = false;
-const SAMPLES = ['pistol', 'shotgun', 'rifle', 'sniper', 'bolt', 'smg', 'lqm', 'draw', 'slash', 'pin', 'boom', 'alarm', 'sonar', 'fart', 'meme', 'arab'];
+const SAMPLES = ['pistol', 'shotgun', 'rifle', 'sniper', 'bolt', 'smg', 'lqm', 'draw', 'slash', 'pin', 'boom', 'alarm', 'sonar', 'fart', 'meme', 'arab', 'vrun', 'vwin', 'vlose'];
 const buf = {};
 
 export function initAudio() {
@@ -214,6 +214,8 @@ export const sfx = {
   land() { if (!ctx) return; const t = now(); clack(t, 1800, 0.45); clack(t + 0.14, 2400, 0.25); clack(t + 0.24, 2800, 0.15); },
   // إنذار القنبلة
   alarm() { if (!ctx) return; play('alarm', { gain: 1.1, b: bus.fx }) || [0, 0.25, 0.5, 0.75].forEach(d => tone({ t: now() + d, f: 950, dur: 0.18, type: 'square', gain: 0.2 })); },
+  // المصري الحزين: كل ما تموت
+  egy() { if (!ctx) return; voiceLimit.last = performance.now(); voiceLimit.prev = 'arab'; play('arab', { gain: 1.1, b: bus.voices }); },
   sonar() { if (!ctx) return; play('sonar', { gain: 0.5, b: bus.fx }); },
   // أصوات مضحكة: عشوائية وما بتتكرر ورا بعض، ومش أكتر من وحدة كل 6 ثواني
   funny(kind) {
@@ -240,8 +242,11 @@ const LINES = {
   kill: ['طاح!', 'خذ هاي', 'واحد راح'],
 };
 let lastLine = '', lastLineAt = 0;
+// صوت معلّق محترف (ملفات مسجّلة)؛ إذا الملف مش موجود بيرجع false ومنستعمل صوت التلفون
+export function voice(name, gain = 1.2) { if (!ctx || !buf[name]) return false; play(name, { gain, b: bus.voices }); return true; }
 export function line(kind) {
-  const n = performance.now(); if (n - lastLineAt < 4000) return; const pool = (LINES[kind] || []).filter(x => x !== lastLine); if (!pool.length) return;
+  const n = performance.now(); if (n - lastLineAt < 4000) return;
+  if ((kind === 'win' || kind === 'lose') && Math.random() < 0.6 && voice(kind === 'win' ? 'vwin' : 'vlose')) { lastLineAt = n; return; } const pool = (LINES[kind] || []).filter(x => x !== lastLine); if (!pool.length) return;
   lastLine = pool[Math.floor(Math.random() * pool.length)]; lastLineAt = n; say(lastLine, { rate: 1.05, pitch: kind === 'die' || kind === 'lose' ? 0.85 : 1.1 });
 }
 // كلام عربي بصوت التلفون (مثلاً: اهرب اهرب)

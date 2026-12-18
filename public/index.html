@@ -7,7 +7,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>طخطخة — قتال بالكاميرا</title>
+<title>طخطخة — لعبة طخ بالكاميرا | Takhtakha AR</title>
+<meta name="description" content="طخطخة: لعبة طخ أونلاين بالكاميرا. وجّه كاميرا تلفونك على صحابك وطخهم بالحقيقة — فرق، 1 ضد 1، قنابل ولاسلكي. بتشتغل عالآيفون والأندرويد والآيباد واللابتوب بدون تحميل.">
+<meta name="keywords" content="طخطخة, طخطخه, طخ, لعبة طخ, لعبة كاميرا, لعبة AR, takhtakha, تخطخة">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="طخطخة — لعبة طخ بالكاميرا">
+<meta property="og:description" content="وجّه الكاميرا على صحابك وطخهم بالحقيقة. العب أونلاين بدون تحميل.">
+<meta property="og:image" content="/icon-180.png">
+<meta property="og:locale" content="ar_AR">
+<meta name="application-name" content="طخطخة">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"طخطخة","alternateName":["طخطخه","Takhtakha"],"description":"لعبة طخ أونلاين بالكاميرا (AR) بالتلفون","genre":"Shooter","playMode":"MultiPlayer","applicationCategory":"Game","operatingSystem":"iOS, Android, Windows, macOS","inLanguage":"ar"}</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-180.png">
@@ -33,6 +43,14 @@
     </div>
   </div>
   <!-- تسجيل الدخول: مرة وحدة، والحساب بيضل محفوظ لحد ما يعمل تسجيل خروج -->
+  <div id="devModal" hidden>
+    <div class="dv-card">
+      <h2>شو جهازك؟</h2>
+      <p class="dv-sub" id="dvSub">منختار جودة اللعبة على قد جهازك، عشان ما تعلق.</p>
+      <div class="dv-list" id="dvList"></div>
+      <button class="btn ghost dv-back" id="dvBack" type="button" hidden>‹ رجوع</button>
+    </div>
+  </div>
   <div id="login" hidden>
     <div class="hm-bg" aria-hidden="true"><i class="hm-sweep"></i><i class="hm-grid"></i></div>
     <div class="lg-card">
@@ -72,7 +90,7 @@
         <h1>طخطخة</h1>
       </div>
       <p class="hm-tag">افتح الكاميرا، وجّه على خصمك، واطخ.<br>قتال حقيقي بالشارع أو بالحديقة.</p>
-      <div class="hm-badges"><span>📷 كاميرا حقيقية</span><span>👥 من 1 ضد 1 لـ 4 ضد 4</span><span>🎙 لاسلكي</span></div>
+      <div class="hm-badges"><span>📷 كاميرا حقيقية</span><span>👥 من 1 ضد 1 لـ 10 ضد 10</span><span>🎙 لاسلكي</span></div>
     </div>
 
     <div class="hm-card">
@@ -188,7 +206,6 @@
     <button id="lightBtn" class="gl round light" type="button" aria-label="فلاش" aria-pressed="false" data-ico="torch"></button>
   </div>
 
-  <button id="micBtn" class="gl round" type="button" aria-label="مايك: اضغط ومسّك واحكي" data-ico="mic"></button>
   <!-- فوق بالنص: اسم الجولة | الوقت -->
   <div id="topbar">
     <div class="tb1">
@@ -204,11 +221,10 @@
   <div id="teamBar" hidden></div>
   <div id="trBtns">
     <button id="fullBtn2" class="gl round" type="button" aria-label="تكبير الشاشة"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <button id="setBtn" class="gl round" type="button" aria-label="الإعدادات" data-ico="gear"></button>
     <button id="menuBtn" class="gl round" type="button" aria-label="إيقاف مؤقت" data-ico="pause"></button>
   </div>
   <div id="hpBox"><span id="hpTxt">100</span><div id="hpBar"><i></i></div></div>
-  <div id="ammoBox"><b id="ammo">12</b><span id="mag">/ 12</span><em id="wname" hidden>مسدس</em></div>
+  <div id="ammoBox"><b id="ammo">12</b><span id="mag">/ 12</span><em id="wname" hidden>مسدس</em><div id="ammoSegs"></div><small id="magsLeft"></small></div>
   <div id="ping" dir="ltr">-- ms</div>
 
   <!-- المؤشر -->
@@ -221,9 +237,12 @@
   <!-- السلاح بالإيد (من عين اللاعب) -->
   <div id="nextRound" hidden><span>الجولة الجاية بعد</span><b>3</b></div>
     <div id="nadeWarn" hidden role="alert"><b>⚠ اهرب اهرب! المكان فيه قنبلة</b><small></small></div>
-    <div id="viewmodel"><img id="gunImg" alt="" draggable="false" decoding="async"><svg id="gunSvg" viewBox="0 0 400 400"></svg><div id="muzzle"></div></div>
+    <div id="viewmodel"><img id="gunImg" alt="" draggable="false" decoding="async"><svg id="gunSvg" viewBox="0 0 400 400"></svg><div id="muzzle"></div><div id="rds" aria-hidden="true"><i></i></div></div>
 
-  <div id="reloadHint" hidden>فاضي! اضغط تعبئة</div>
+  <div id="reloadHint" hidden>RELOAD</div>
+  <div id="scanMsg" hidden>SCAN THE FLOOR FOR AMMO<small>وجّه الكاميرا عالأرض لتلاقي مخزن</small></div>
+  <div id="dmgLayer"></div>
+  <div id="rdsCenter" aria-hidden="true"><i></i></div>
   <div id="talking"></div>
 
   <!-- يمين تحت: التحديد، التعبئة، الطخ -->
@@ -354,6 +373,7 @@
     <input type="checkbox" id="optLeft" hidden>
     <label class="opt"><span>اهتزاز</span><input type="checkbox" id="optVib"></label>
     <label class="opt"><span>إظهار الهيكل (للتجربة)</span><input type="checkbox" id="optSkel"></label>
+    <button class="btn ghost" id="optDev" type="button">📱 جهازي: <b id="optDevName">ما اخترت</b> — غيّر</button>
     <label class="opt">الجودة
       <select id="optQual">
         <option value="auto">تلقائي (حسب جهازك)</option>
@@ -403,7 +423,7 @@
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="rotate"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="14" width="44" height="76" rx="8" fill="none" stroke="currentColor" stroke-width="5"/><g class="rotPh"><rect x="22" y="38" width="76" height="44" rx="8" fill="none" stroke="#7fd6ff" stroke-width="5"/></g><path d="M96 30 A40 40 0 0 1 104 62" fill="none" stroke="#7fd6ff" stroke-width="4" stroke-linecap="round"/><path d="M98 60 L104 66 L110 58" fill="none" stroke="#7fd6ff" stroke-width="4" stroke-linecap="round"/></svg><b>ممنوع! لازم تلف التلفون بالعرض</b><span>اللعبة من أولها لآخرها بتنلعب والتلفون بالعرض بس، متل لما تحضر فيلم</span><small id="rotHint">إذا الشاشة ما لفّت: شغّل <b>التدوير التلقائي</b> من القائمة اللي بتنزل من فوق الشاشة.</small></div>
+<div id="rotate"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="14" width="44" height="76" rx="8" fill="none" stroke="currentColor" stroke-width="5"/><g class="rotPh"><rect x="22" y="38" width="76" height="44" rx="8" fill="none" stroke="#7fd6ff" stroke-width="5"/></g><path d="M96 30 A40 40 0 0 1 104 62" fill="none" stroke="#7fd6ff" stroke-width="4" stroke-linecap="round"/><path d="M98 60 L104 66 L110 58" fill="none" stroke="#7fd6ff" stroke-width="4" stroke-linecap="round"/></svg><b>ممنوع! لازم تلف التلفون بالعرض</b><span>اللعبة من أولها لآخرها بتنلعب والتلفون بالعرض بس، متل لما تحضر فيلم</span><small id="rotHint">إذا الشاشة ما لفّت: شغّل <b>التدوير التلقائي</b> من القائمة اللي بتنزل من فوق الشاشة.</small><div id="inappBtns" hidden><button class="btn" id="openExt" type="button">افتح بسفاري</button><button class="btn ghost" id="playPortrait" type="button">كمّل هون بالطول</button></div></div>
 <div id="preModal" class="modal" hidden>
   <div class="panel pre-panel">
     <h2>قبل ما تبلش 🎯</h2>

@@ -33,7 +33,7 @@ export async function startTalk(channel, send) {
   if (micStream && !micStream.getAudioTracks().some(t => t.readyState === 'live')) { micStream = null; src = null; }
   if (!micStream) {
     try {
-      micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1), noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
     } catch { return false; }
   }
   if (!src) {

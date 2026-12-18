@@ -2,6 +2,12 @@
 import { FilesetResolver, PoseLandmarker } from '/vendor/mediapipe/vision_bundle.mjs';
 import { toPoses, WASM_URL, POSE_OPTS } from './vision-core.js';
 
+// بالـWorker من نوع module ما في importScripts، وMediaPipe بيرجع لـimport() اللي ما بيعرّف ModuleFactory عالـglobal.
+// هون منحمّل ملف الـwasm loader ومنشغّله بالـscope العام تبع الـWorker عشان يشتغل الفحص بعيد عن الواجهة (بدون تعليق).
+self.import = async url => {
+  const src = await (await fetch(url)).text();
+  (0, eval)(src + '\n;self.ModuleFactory = self.ModuleFactory || (typeof ModuleFactory !== "undefined" ? ModuleFactory : undefined);');
+};
 let lm = null;
 self.onmessage = async e => {
   const m = e.data;

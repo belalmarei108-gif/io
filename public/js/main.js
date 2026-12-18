@@ -1,5 +1,5 @@
 // طخطخة — منطق اللعبة على التلفون
-import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, sfx, getCtx } from './audio.js';
+import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx } from './audio.js';
 import { SKINS, drawSkin } from './skins.js';
 import { initVoice, setMicGain, setVoiceVolume, startTalk, stopTalk, playVoice, setMicStream, wakeAudio } from './voice.js';
 import { setBoost, setDetW, initVision, detect, hitAt, torsoColor, centerColor, colorDist, rgbHex, state as vis } from './vision.js';
@@ -39,7 +39,7 @@ const socket = io({ transports: ['websocket'], reconnectionDelay: 500, reconnect
 socket.on('connect', () => {
   $('status').textContent = 'متصل بالسيرفر ✓';
   if (roomCode && !practice) socket.emit('join', { code: roomCode, name: prefs.name, color: prefs.color, skin: prefs.skin, token }, r => {
-    if (r?.error) { toast(r.error); goHome(); } else { meId = r.me; toast('رجع الاتصال'); }
+    if (r?.error) { toast(r.error); goHome(); } else { meId = r.me; if (r.resumed) toast('رجع الاتصال ✓'); }
   });
 });
 socket.on('disconnect', () => { $('status').textContent = 'انقطع الاتصال… عم نحاول نرجع'; if (roomCode) toast('انقطع الاتصال… عم نرجع'); });
@@ -89,7 +89,8 @@ socket.on('nadeWarn', w => {
   if (!playing || !me.alive) return;
   nadeWarn = { until: Date.now() + (w.fuseMs || 3000), at: w.at };
   sfx.alarm(); vibrate([120, 60, 120, 60, 200]);
-  setTimeout(() => say('اهرب اهرب، المكان فيه قنبلة', { rate: 1.25, pitch: 1.1 }), 250);
+  try { speechSynthesis.cancel(); } catch {}
+  setTimeout(() => { if (!voiceLine('vrun', 1.4)) say('اهرب اهرب، المكان فيه قنبلة', { rate: 1.25, pitch: 1.1 }); }, 250);
   const el = $('nadeWarn'); el.querySelector('small').textContent = w.d != null ? `على بعد ${w.d} متر تقريباً — شوف الرادار` : 'شوف الرادار';
   el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
   clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; nadeWarn = null; }, w.fuseMs || 3000);
@@ -315,8 +316,38 @@ function setAccount(a) {
   prefs.name = a.name; store.set('name', a.name); $('name').value = a.name;
   renderAcc(); $('login').hidden = true; sfx.click?.();
   toast(`أهلاً ${a.name}! حسابك محفوظ`);
+  if (!device) setTimeout(() => openDevPicker(), 600);
 }
+// ---------- اختيار الجهاز: نوعه بعدين موديله ← جودة اللعبة (vlow/low/med/high) ----------
+const DEVICES = {
+  phone: { label: '📱 تلفون', sub: { iphone: ['🍎 آيفون', [['آيفون 7 / 8 أو أقدم', 'vlow'], ['آيفون SE', 'low'], ['آيفون X / XR / XS', 'low'], ['آيفون 11', 'med'], ['آيفون 12', 'med'], ['آيفون 13', 'high'], ['آيفون 14', 'high'], ['آيفون 15', 'high'], ['آيفون 16 أو أحدث', 'high']]],
+    android: ['🤖 أندرويد', [['تلفون قديم أو رخيص', 'vlow'], ['سامسونج A (A10 لـ A34)', 'low'], ['سامسونج A54 أو أحدث', 'med'], ['سامسونج S20 / S21', 'med'], ['سامسونج S22 أو أحدث', 'high'], ['شاومي / ريدمي / بوكو', 'med'], ['هواوي / أونر', 'med'], ['أوبو / ريلمي / فيفو', 'med'], ['جوجل بكسل', 'high']]] } },
+  tablet: { label: '📲 آيباد / تابلت', models: [['آيباد 6 / 7 / 8 أو أقدم', 'vlow'], ['آيباد 9 / 10', 'med'], ['آيباد ميني 5 أو أقدم', 'low'], ['آيباد ميني 6 أو أحدث', 'high'], ['آيباد إير 3 / 4', 'med'], ['آيباد إير 5 أو أحدث (M1)', 'high'], ['آيباد برو', 'high'], ['تابلت أندرويد', 'low']] },
+  pc: { label: '💻 لابتوب / كمبيوتر', models: [['لابتوب قديم أو ضعيف', 'low'], ['لابتوب عادي', 'med'], ['لابتوب قوي / ماك M', 'high']] },
+};
+let device = store.get('device', null); // {name, tier}
+function openDevPicker(then) {
+  const list = $('dvList'), back = $('dvBack'), m = $('devModal');
+  const btn = (txt, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dv-opt ' + cls; b.textContent = txt; b.onclick = () => { sfx.click?.(); fn(); }; list.append(b); };
+  const step1 = () => { list.innerHTML = ''; back.hidden = true; $('dvSub').textContent = 'منختار جودة اللعبة على قد جهازك، عشان ما تعلق.';
+    for (const [k, d] of Object.entries(DEVICES)) btn(d.label, () => d.sub ? step2(d) : step3(d.models, step1), k === devKind ? 'hint' : ''); };
+  const step2 = d => { list.innerHTML = ''; back.hidden = false; back.onclick = step1; $('dvSub').textContent = 'آيفون ولا أندرويد؟';
+    for (const [k, [lbl, models]] of Object.entries(d.sub)) btn(lbl, () => step3(models, () => step2(d)), (k === 'iphone') === /iPhone/.test(navigator.userAgent) ? 'hint' : ''); };
+  const step3 = (models, prev) => { list.innerHTML = ''; back.hidden = false; back.onclick = prev; $('dvSub').textContent = 'اختار موديل جهازك (أو أقرب واحد إله)';
+    for (const [name, tier] of models) btn(name, () => { setDevice({ name, tier }); m.hidden = true; then?.(); }); };
+  step1(); m.hidden = false;
+}
+function setDevice(d) {
+  device = d; store.set('device', d);
+  prefs.qual = 'auto'; store.set('qual', 'auto');
+  const r = applyQuality(true); if (r) { prefs.res = r; store.set('res', r); }
+  $('optDevName').textContent = d.name;
+  toast(`تمام: ${d.name} — الجودة ${({ vlow: 'خفيفة جداً', low: 'خفيفة', med: 'متوسطة', high: 'عالية' })[d.tier]}`);
+}
+$('optDev').onclick = () => { saveSettings(); $('setModal').hidden = true; openDevPicker(); };
+if (device) $('optDevName').textContent = device.name;
 function afterGate() {
+  if (account && !device) return openDevPicker(afterGate);
   if (!account) showLogin();
   // إذا كان بنص غرفة وطلع: منرجّعه لنفس المكان لحاله
   else { const lr = store.get('lastRoom', null); if (lr && Date.now() - lr.t < 20 * 60000 && !qs) setTimeout(() => { toast('عم نرجّعك لغرفتك…'); $('rejoin').click(); }, 300); }
@@ -490,7 +521,7 @@ async function startCamera(force) {
     ...(phone ? [] : [true]),
   ];
   // الكاميرا والمايك بطلب واحد: التلفونات (خصوصاً الآيفون) بتوقف المايك إذا انطلب لحال والكاميرا شغالة
-  const AUD = { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
+  const AUD = { echoCancellation: devKind === 'pc', noiseSuppression: true, autoGainControl: true, channelCount: 1 };
   for (const v of tries) {
     try { camStream = await navigator.mediaDevices.getUserMedia({ video: v, audio: AUD }); break; }
     catch (e) {
@@ -549,13 +580,16 @@ document.body.dataset.dev = devKind;
 const veryWeak = (devKind === 'tablet' && Math.max(screen.width, screen.height) <= 1024 && /iPad|Macintosh/.test(navigator.userAgent))
   || (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 2;
 if (veryWeak && !store.get('res', null)) prefs.res = '480';
-function applyQuality() {
-  const q = prefs.qual === 'auto' ? (weakDevice ? 'low' : devKind === 'pc' ? 'high' : 'med') : prefs.qual;
+function applyQuality(fromDevice) {
+  const dt = typeof device !== 'undefined' && device?.tier;
+  const vw = dt ? dt === 'vlow' : veryWeak;
+  const q = prefs.qual === 'auto' ? (dt ? (dt === 'vlow' ? 'low' : dt) : weakDevice ? 'low' : 'med') : prefs.qual;
   document.body.dataset.q = q;
-  document.body.classList.toggle('vweak', veryWeak && q === 'low');
+  document.body.classList.toggle('vweak', vw && q === 'low');
   setLite(q === 'low');
-  if (q === 'low' && veryWeak) setDetW(256);
+  if (q === 'low' && vw) setDetW(256);
   if (q === 'high') setDetW(640);
+  if (fromDevice) return vw ? '480' : q === 'low' ? '720' : q === 'med' ? '720' : '1080';
   return prefs.qual === 'auto' ? null : q === 'low' ? '720' : q === 'med' ? '1080' : '1440';
 }
 applyQuality();
@@ -662,6 +696,16 @@ function stopCamera() {
 }
 addEventListener('pagehide', stopCamera);
 document.addEventListener('visibilitychange', () => { if (document.hidden && !playing && !roomCode) stopCamera(); });
+// إذا طلع من اللعبة أو طفى الشاشة أكتر من 25 ثانية: السيرفر بيطلّعه، وهون منرجّعه عالرئيسية بشكل طبيعي
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  const away = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0;
+  if (away > 25000 && roomCode && !practice) {
+    try { socket.emit('leave'); } catch {}
+    toast('طلعت من المباراة لأنك غبت أكتر من 25 ثانية'); goHome();
+  }
+});
 function goHome() {
   store.set('lastRoom', null); renderRejoin(); stopCamera();
   playing = false; practice = false; roomCode = null; room = null; zoomOff();
@@ -670,7 +714,21 @@ function goHome() {
   show('home');
 }
 // إذا الرابط مفتوح من جوّا إنستغرام/فيسبوك/تيك توك: الشاشة غالباً ما بتلف، فبنقله يفتحه بكروم أو سفاري
-if (/Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Snapchat|Line\//i.test(navigator.userAgent)) $('rotHint').innerHTML = 'إنت فاتح اللعبة من جوّا تطبيق (متل إنستغرام)، وهون الشاشة ما بتلف.<br>اكبس على <b>⋯</b> فوق واختار <b>فتح بالمتصفح</b> (كروم أو سفاري).';
+// جوّا إنستغرام/فيسبوك/تيك توك/سناب: التطبيق بيقفل الشاشة على الطول وما بتلف.
+// الحل: زر بيفتح اللعبة بسفاري (آيفون) أو كروم (أندرويد) مباشرة، أو بيكمّل هون واللعبة بتشتغل بالطول.
+const inApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|TikTok|musical_ly|Bytedance|Snapchat|Line\/|Twitter|LinkedInApp|GSA\//i.test(navigator.userAgent);
+if (inApp) {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), path = location.host + location.pathname + location.search;
+  document.body.classList.add('inapp');
+  $('rotHint').innerHTML = 'إنت فاتح اللعبة من جوّا تطبيق (متل إنستغرام)، وهون الشاشة ما بتلف.<br>اكبس الزر وبتفتح ب' + (ios ? 'سفاري' : 'كروم') + ' لحالها، أو من <b>⋯</b> فوق اختار <b>فتح بالمتصفح</b>.';
+  $('inappBtns').hidden = false; $('openExt').textContent = ios ? '🧭 افتح بسفاري' : '🌐 افتح بكروم';
+  $('openExt').onclick = () => {
+    location.href = ios ? 'x-safari-https://' + path : 'intent://' + path + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(location.href) + ';end';
+    setTimeout(() => toast('إذا ما فتح: اكبس ⋯ فوق واختار "فتح بالمتصفح"'), 1500);
+  };
+  $('playPortrait').onclick = () => { document.body.classList.add('portraitOK'); sessionStorage.setItem('portraitOK', '1'); };
+  if (sessionStorage.getItem('portraitOK')) document.body.classList.add('portraitOK');
+}
 // شاشة كاملة، وبنقفل التلفون على العرض (متل الفيلم) لو المتصفح بيسمح
 // شاشة كاملة + قفل بالعرض. بترجع وعد بيخلص لما الشاشة تخلص تكبر (أو بعد 700ms)،
 // عشان ما نشغّل الكاميرا والتصويب بنص حركة التكبير (هاد اللي كان يخلي الشاشة تبين نصها وتعلق)
@@ -692,6 +750,7 @@ function goFull() {
 
 // ---------- الدخول للعب ----------
 function enterGame(title) {
+  refillMags();
   playing = true; streak = 0; marks.clear(); nextRoundAt = 0; lastBeep = -1;
   $('feed').innerHTML = '';
   $('stage').appendChild(video);
@@ -827,6 +886,8 @@ function doReload() {
   if (!me.alive) return;
   const w = W();
   if (w.melee || me.ammo[me.weapon] >= w.magazine || Date.now() < me.reloadUntil) return;
+  if (!mags[me.weapon]) { $('scanMsg').hidden = false; vibrate(30); return; }
+  mags[me.weapon]--;
   me.reloadUntil = Date.now() + w.reloadMs;
   sfx.reload(w.reloadMs); vmReload(w.reloadMs);
   send('reload');
@@ -1016,7 +1077,7 @@ function onHitConfirm({ target, amount, zone, kind, kill }) {
   if (!fresh || kill) { const hm = $('hitmark'); hm.className = ''; void hm.offsetWidth; hm.className = 'go' + (zone === 'head' ? ' hs' : '') + (kill ? ' kill' : ''); }
   if (kill) { sfx.lqm(); setTimeout(() => sfx.ouch(), 120); streak++; vibrate([30, 30, 60]); streakAnnounce(); }
   else if (!fresh) { if (zone === 'head') sfx.head(); else sfx.hit(); }
-  floatDmg(amount, zone);
+  dmgNum(Math.round(amount * HP_X), zone === 'head' ? 'hs' : kill ? 'kill' : '');
   if (kind === 'grenade') toast(`قنبلتك صابت ${nameOf(target)} (${amount})`);
 }
 function streakAnnounce() {
@@ -1026,6 +1087,8 @@ function streakAnnounce() {
 let lowHpT = null;
 function onHurt({ by, amount, zone, kind }) {
   sfx.hurt(); vibrate(kind === 'grenade' ? [100, 50, 150] : 80);
+  { const el = document.createElement('b'); el.className = 'hurtN'; el.textContent = Math.round(amount * HP_X); $('dmgLayer').appendChild(el); setTimeout(() => el.remove(), 900);
+    const f = $('flash'); f.style.transition = 'none'; f.style.background = '#ff1a1a'; f.style.opacity = 0.35; requestAnimationFrame(() => { f.style.transition = 'opacity .45s'; f.style.opacity = 0; setTimeout(() => { f.style.background = ''; }, 500); }); }
   const v = $('vignette'); v.style.opacity = Math.min(1, 0.35 + amount / 60);
   setTimeout(() => { v.style.opacity = me.hp < 35 && me.alive ? 0.45 : 0; }, 350);
   $('stage').classList.remove('shake'); void $('stage').offsetWidth; $('stage').classList.add('shake');
@@ -1034,8 +1097,8 @@ function onHurt({ by, amount, zone, kind }) {
 function onDeath() {
   zoomOff(); endHold(); streak = 0;
   sfx.ouch(0.95); sfx.lqm(); vibrate([200, 80, 200]);
-  // صوت مضحك أو جملة عربية زعلانة (عشوائي، مش كل مرة)
-  setTimeout(() => { const r = Math.random(); if (r < 0.35) sfx.funny('die'); else if (r < 0.75) line('die'); }, 1900);
+  // كل ما تموت: صوت اللقم وبعده المصري الحزين
+  setTimeout(() => sfx.egy?.(), 1300);
   $('dead').hidden = false; document.body.classList.add('dead'); renderSpec(); respTick();
 }
 // عدّاد الرجوع للعب
@@ -1047,7 +1110,26 @@ function respTick() {
   $('respIn').textContent = left;
   if (left > 0) respT = setTimeout(respTick, 250);
 }
-function onRespawn() { $('dead').hidden = true; document.body.classList.remove('dead'); stopWatching(); sfx.spawn(); $('vignette').style.opacity = 0; }
+// تدوير عالأرض: وجّه الكاميرا لتحت (التلفون مسطّح) ثانية وشوي = +1 MAGAZINE. الكمبيوتر: بعد 3 ثواني لحاله
+let floorT = 0, lastBeta = null, lastGamma = null;
+addEventListener('deviceorientation', e => { lastBeta = e.beta; lastGamma = e.gamma; }, { passive: true });
+setInterval(() => {
+  if ($('scanMsg').hidden || !playing) { floorT = 0; return; }
+  const down = lastBeta == null ? true : Math.abs(lastBeta) < 40 && Math.abs(lastGamma) < 40;
+  floorT = down ? floorT + 200 : 0;
+  if (floorT >= (lastBeta == null ? 3000 : 1200)) {
+    floorT = 0; mags[me.weapon] = (mags[me.weapon] || 0) + 1;
+    $('scanMsg').hidden = true; popMsg('+1 MAGAZINE'); sfx.swap(); vibrate([20, 30, 20]); renderHud();
+  }
+}, 200);
+function popMsg(t) { const el = document.createElement('div'); el.className = 'popMsg'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 1600); }
+// رقم الضرر طاير جنب المنظار
+function dmgNum(n, cls) {
+  const el = document.createElement('b'); el.className = 'dmgN ' + (cls || ''); el.textContent = n;
+  el.style.setProperty('--dx', (20 + Math.random() * 50) + 'px'); el.style.setProperty('--dy', (-10 - Math.random() * 30) + 'px');
+  $('dmgLayer').appendChild(el); setTimeout(() => el.remove(), 900);
+}
+function onRespawn() { refillMags(); $('dead').hidden = true; document.body.classList.remove('dead'); stopWatching(); sfx.spawn(); $('vignette').style.opacity = 0; }
 function onRoundEnd({ round, rounds, winner, teamWins, over, nextIn }) {
   endHold(); zoomOff(); stopWatching();
   nextRoundAt = over ? 0 : Date.now() + (nextIn || 6000);
@@ -1094,6 +1176,9 @@ function onEnded({ reason, board }) {
   const iWon = arguments[0].mode === 'teams' ? (tw[0] !== tw[1] && (tw[0] > tw[1] ? 0 : 1) === myTeam()) : win?.id === meId;
   $('endTitle').textContent = iWon ? 'VICTORY' : 'GAME OVER';
   $('endTitle').classList.toggle('win', iWon);
+  const md = arguments[0].mode, np = board.length;
+  $('endSub').textContent = (md === 'teams' ? 'TEAM DEATHMATCH' : md === 'duel' ? '1 VS 1' : 'FREE FOR ALL') + ` - ${np} PLAYERS`;
+  $('end').classList.toggle('vic', iWon);
   $('board').innerHTML = board.map((p, i) => {
     const acc = p.shots ? Math.round(p.hits / p.shots * 100) : 0;
     return `<li><span class="pos">${i + 1}</span><span class="sw" style="background:${esc(p.color)}"></span><b>${i === 0 && p.kills ? '<span class="crownk">♛ </span>' : ''}${esc(p.name)}${p.id === meId ? ' (أنت)' : ''}</b>
@@ -1109,6 +1194,10 @@ $('endHome').onclick = () => { send('leave'); goHome(); };
 const nameOf = id => id === meId ? 'أنت' : esc(room?.players.find(p => p.id === id)?.name || '؟');
 
 // ---------- واجهة اللعب ----------
+const HP_X = 5; // الصحة بتنعرض من 500 (والضرر كمان ×5)
+// المخازن الاحتياط: لما يخلصوا لازم تدوّر عالأرض (SCAN THE FLOOR FOR AMMO)
+const MAGS = 3; let mags = {};
+function refillMags() { mags = {}; for (const id of Object.keys(cfg?.weapons || {})) mags[id] = MAGS; }
 function renderHud() {
   if (!cfg) return;
   const w = W(); if (!w) return;
@@ -1125,8 +1214,21 @@ function renderHud() {
   $('wname').textContent = w.name;
   const hp = Math.max(0, Math.round(me.hp)), max = cfg.game.maxHp;
   $('hpBar').firstElementChild.style.width = (hp / max * 100) + '%';
+  $('hpBar').firstElementChild.style.height = (hp / max * 100) + '%';
   $('hpBar').classList.toggle('low', hp < max * 0.35);
-  $('hpTxt').textContent = hp;
+  $('hpBar').classList.toggle('mid', hp >= max * 0.35 && hp < max * 0.6);
+  $('hpTxt').textContent = hp * HP_X;
+  // شريط الطلقات العمودي: مربع لكل طلقة
+  const segs = $('ammoSegs');
+  if (w.melee) segs.innerHTML = '';
+  else {
+    const n = w.magazine, cur = reloading ? 0 : a;
+    if (segs.childElementCount !== n) segs.innerHTML = '<i></i>'.repeat(n);
+    [...segs.children].forEach((el, i) => el.classList.toggle('off', i >= cur));
+  }
+  if (mags[me.weapon] == null) mags[me.weapon] = MAGS;
+  $('magsLeft').textContent = w.melee ? '' : `× ${mags[me.weapon]}`;
+  $('scanMsg').hidden = !(playing && me.alive && !w.melee && empty && !mags[me.weapon]);
   $('nadeN').textContent = me.grenades;
   $('nade').disabled = me.grenades <= 0;
   clearInterval(lowHpT);
@@ -1167,7 +1269,6 @@ function floatDmg(n, zone) {
 $('menuBtn').onclick = () => { renderScore(); $('stopMatch').hidden = practice || room?.host !== meId; $('pause').hidden = false; endHold(); };
 $('resume').onclick = () => { $('pause').hidden = true; };
 $('openSet2').onclick = () => { loadSettings(); openModal('setModal'); };
-$('setBtn').onclick = () => { endHold(); loadSettings(); openModal('setModal'); };
 $('stopMatch').onclick = () => { send('stop'); $('pause').hidden = true; };
 $('quit').onclick = () => { $('pause').hidden = true; send('leave'); goHome(); };
 
@@ -1504,11 +1605,18 @@ setInterval(() => {
 // ---------- التحديد واللاسلكي ----------
 const marks = new Map();
 // كبسة الإيم (يمين): تكبير/تصغير الإيم بس، بدون ما يلزم يكون في حدا (وما بتكشف العدو لحدا).
-$('markBtn').onclick = () => {
-  if (W()?.melee) return toast('السكين ما إله تكبير');
-  autoAds = false; adsOn ? zoomOff() : zoomOn();
-  $('markBtn').classList.toggle('on', adsOn); sfx.click?.();
-};
+// AIM: امسك = تصويب، وافلت = برجع. كبسة سريعة = بيضل مصوّب لحد الكبسة الجاية
+{
+  let t0 = 0, was = false;
+  const mb = $('markBtn');
+  mb.addEventListener('pointerdown', e => {
+    e.preventDefault(); if (W()?.melee) return toast('السكين ما إله تكبير');
+    try { mb.setPointerCapture(e.pointerId); } catch {}
+    t0 = performance.now(); was = adsOn; autoAds = false; if (!adsOn) zoomOn(); sfx.click?.();
+  });
+  const up = () => { if (!t0) return; const held = performance.now() - t0; t0 = 0; if (held > 280 || was) zoomOff(); mb.classList.toggle('on', adsOn); };
+  mb.addEventListener('pointerup', up); mb.addEventListener('pointercancel', up);
+}
 let leadMode = false;
 function amLeader() { return !!room && room.mode === 'teams' && room.players.length > 2 && room.leaders?.[myTeam()] === meId; }
 function renderComms() {
@@ -1540,7 +1648,12 @@ function bindTalk(btn, chFn) {
 // القائد بيختار: يحكي مع فريقه أو مع قائد العدو (كبسة على "فريقي / العدو")
 const talkCh = () => room?.mode === 'teams' && room.players.length > 2 ? (leadMode && amLeader() ? 'leaders' : 'team') : 'all';
 bindTalk($('talkTeam'), talkCh);
-bindTalk($('micBtn'), talkCh);
+// باللابتوب/الكمبيوتر: امسك زر T (أو V) عالكيبورد واحكي
+{
+  const tb = $('talkTeam'); let kd = false;
+  addEventListener('keydown', e => { if (kd || e.repeat || !playing || !/^(t|v|ف|ر)$/i.test(e.key) || e.target.closest?.('input,textarea')) return; kd = true; tb.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 99, bubbles: true })); });
+  addEventListener('keyup', e => { if (!kd || !/^(t|v|ف|ر)$/i.test(e.key)) return; kd = false; tb.dispatchEvent(new PointerEvent('pointerup', { pointerId: 99, bubbles: true })); });
+}
 $('talkLead').onclick = () => { if (!amLeader()) return; leadMode = !leadMode; $('talkLead').classList.remove('incoming'); renderComms(); sfx.click(); };
 // نجهز تشغيل اللاسلكي المستلم من أول كبسة
 document.addEventListener('pointerdown', () => initVoice(getCtx));
@@ -1567,11 +1680,11 @@ function showTalker(id, ch) {
 // ---------- شرح الأزرار (أول مرة بس، وكل خطوة لازم يكبس "تم") ----------
 const COACH = [
   ['fire', 'زر الطخ', 'وجّه الدائرة اللي بنص الشاشة على خصمك واكبس هون. إذا مسكته بيضل يطخ بالأسلحة الأوتوماتيك.'],
-  ['markBtn', 'التصويب والتكبير', 'كبسة بتكبّر الشاشة عشان تصيب من بعيد، وكبسة كمان بترجّعها.'],
+  ['markBtn', 'AIM: التصويب', 'امسك الزر والسلاح بيطلع لنص الشاشة على المنظار. افلته وبيرجع. كبسة سريعة بتخليه مصوّب.'],
   ['reload', 'التعبئة', 'لما يخلص المخزن أو يقرب يخلص، اكبس هون لتعبّي.'],
   ['nade', 'القنبلة', 'كبسة سريعة بترميها لقدّام. إذا مسكتها وسحبت إصبعك بتصوّب وين تنزل، وافلت لترميها.'],
   ['weapons', 'الأسلحة', 'من هون بتختار سلاحك: مسدس، بندقية، رشاش، خرطوش، قناصة، أو سكين.'],
-  ['micBtn', 'اللاسلكي', 'امسك الزر واحكي، وافلته لما تخلص. إذا حدا عم يحكي، استنى دورك.'],
+  ['talkTeam', 'اللاسلكي', 'امسك الزر واحكي، وافلته لما تخلص (باللابتوب: امسك زر T). إذا حدا عم يحكي، استنى دورك.'],
   ['radarBox', 'الرادار', 'بيبين فريقك بس، والأعداء ما بيبينوا. كبسة عليه بتفتح الخريطة.'],
   ['lightBtn', 'الضو', 'بيشغّل فلاش التلفون إذا المكان عتمة.'],
   ['menuBtn', 'القائمة', 'من هون بتوقف اللعبة أو بتطلع منها.'],
