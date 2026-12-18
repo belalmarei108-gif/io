@@ -189,8 +189,8 @@ function radarTick(r) {
       if (o === me || !o.pos || !o.alive || now - o.pos.t > 15000) continue;
       const ally = r.mode === 'teams' && o.team === me.team;
       const marked = (o.markedBy?.[me.team] || 0) > now;
-      // بس فريقك بيبين. العدو ما بيبين إلا إذا حدا من فريقك حدده (10 ثواني) أو المدير فعّل خيارات إضافية.
-      if (ally || marked || config.game.radarShowAll || (config.game.radarRevealSec > 0 && now < o.revealUntil)) out.push({ id: o.id, lat: o.pos.lat, lon: o.pos.lon, acc: o.pos.acc, ally, marked });
+      // الأعداء ما بيبينوا أبداً على الرادار ولا الخريطة: بس فريقك.
+      if (ally) out.push({ id: o.id, lat: o.pos.lat, lon: o.pos.lon, acc: o.pos.acc, ally });
     }
     io.to(me.id).volatile.emit('radar', out);
   }

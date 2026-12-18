@@ -22,13 +22,27 @@
 
 <!-- ======= الشاشة الرئيسية ======= -->
 <section id="home" class="screen on">
+  <div id="gate" role="button" tabindex="0" aria-label="اكبس للبدء">
+    <div class="hm-bg" aria-hidden="true"><i class="hm-sweep"></i><i class="hm-grid"></i></div>
+    <div class="gt-in">
+      <div class="hm-logo">
+        <svg class="hm-ret" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="80" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="6 7" opacity=".55"/><circle cx="100" cy="100" r="62" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="100" cy="100" r="4.5" fill="currentColor"/><path d="M100 18v44M100 138v44M18 100h44M138 100h44" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>
+        <h1>طخطخة</h1>
+      </div>
+      <ul class="gt-perms">
+        <li id="gCam"><b>📷</b>الكاميرا<em></em></li>
+        <li id="gMic"><b>🎙</b>المايك<em></em></li>
+        <li id="gLoc"><b>📍</b>الموقع GPS<em></em></li>
+      </ul>
+      <div class="gt-tap"><span>TAP TO START</span><small>اكبس عالشاشة للبدء، ولما يسألك التلفون اكبس <b>سماح</b></small></div>
+    </div>
+  </div>
   <div class="hm-bg" aria-hidden="true"><i class="hm-sweep"></i><i class="hm-grid"></i></div>
 
   <header class="hm-top">
     <button class="hm-chip" id="fullBtn" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> كبّر الشاشة</button>
     <div class="hm-links">
       <button class="hm-chip" id="howBtn" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.4 2.5c-.6.3-.9.8-.9 1.5v.6M12 17.2v.3"/></svg> طريقة اللعب</button>
-      <button class="hm-chip ico" id="musicBtn" type="button" aria-label="الموسيقى" aria-pressed="true"><svg class="on" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><svg class="off" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
       <button class="hm-chip ico" id="setBtn" type="button" aria-label="الإعدادات"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg></button>
     </div>
   </header>

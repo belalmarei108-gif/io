@@ -824,3 +824,26 @@ body.fpimg[data-gun=sniper] #viewmodel{width:min(46vw,96vh);bottom:-6%}
 #musicBtn[aria-pressed=false] .on{display:none}
 #musicBtn[aria-pressed=false] .off{display:block}
 #musicBtn[aria-pressed=false]{opacity:.7}
+
+
+/* ================= شاشة البداية (TAP TO START) ================= */
+#gate{position:fixed;inset:0;z-index:60;display:grid;place-items:center;cursor:pointer;text-align:center;
+  background:radial-gradient(90% 70% at 85% 10%,rgba(255,77,46,.2),transparent 60%),radial-gradient(80% 80% at 10% 100%,rgba(57,208,255,.16),transparent 60%),linear-gradient(160deg,#07131c,#0a1018 50%,#05080c);
+  transition:opacity .45s ease}
+#gate.out{opacity:0;pointer-events:none}
+#gate .gt-in{position:relative;z-index:1;display:grid;justify-items:center;gap:clamp(10px,3vh,22px);padding:16px}
+#gate .hm-logo h1{font-size:clamp(56px,16vmin,110px)}
+.gt-perms{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.gt-perms li{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-weight:800;font-size:13px;color:#dbeeff;background:rgba(10,25,38,.6);border:1px solid rgba(160,215,255,.3)}
+.gt-perms li em{font-style:normal;min-width:10px}
+.gt-perms li.ok{border-color:#5be38a;color:#d7ffe5}.gt-perms li.ok em{color:#5be38a}
+.gt-perms li.no{border-color:#ff6a4d;color:#ffd9d1}.gt-perms li.no em{color:#ff6a4d}
+.gt-perms li.wait em{animation:blink .8s infinite}
+@keyframes blink{50%{opacity:.2}}
+.gt-tap{display:grid;gap:4px}
+.gt-tap span{font:700 clamp(24px,6vmin,40px)/1 var(--num);letter-spacing:.18em;color:#fff;text-shadow:0 0 18px rgba(57,208,255,.7);animation:pulseT 1.6s ease-in-out infinite;direction:ltr}
+.gt-tap small{color:#a9bccb;font-size:13px}
+@keyframes pulseT{50%{opacity:.35;transform:scale(.97)}}
+body.lite #gate .hm-sweep{display:none}
+@media (orientation:landscape) and (max-height:480px){#gate .gt-in{gap:8px}#gate .hm-ret{width:clamp(110px,36vh,170px)}#gate .hm-logo h1{font-size:clamp(44px,16vh,76px)}}
+#home > #gate{position:fixed;inset:0;z-index:60}

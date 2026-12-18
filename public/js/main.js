@@ -97,7 +97,7 @@ function show(id) { for (const s of document.querySelectorAll('.screen')) s.clas
 
 // ---------- موسيقى الواجهة: بتشتغل بالواجهة الأولى بس، وبصوت واطي، وبتوقف لما يفوت على الغرفة أو التدريب ----------
 const MUSIC_VOL = 0.22;
-let menuMusic = null, musicGain = null, musicWanted = store.get('music', true);
+let menuMusic = null, musicGain = null, musicWanted = true;
 function musicSetup() {
   if (menuMusic) return true;
   const ctx = getCtx(); if (!ctx) return false;
@@ -110,7 +110,6 @@ function musicSetup() {
 }
 function syncMusic() {
   const onHome = $('home')?.classList.contains('on') && !document.hidden;
-  $('musicBtn')?.setAttribute('aria-pressed', musicWanted);
   if (!menuMusic) return;
   const ctx = getCtx(), want = onHome && musicWanted;
   if (musicGain) {
@@ -125,7 +124,6 @@ function syncMusic() {
 // المتصفحات ما بتسمح بالصوت قبل أول لمسة، فمنشغّلها من أول لمسة على الواجهة
 document.addEventListener('pointerdown', () => { if (musicSetup()) syncMusic(); }, { capture: true });
 document.addEventListener('visibilitychange', () => syncMusic());
-$('musicBtn').onclick = () => { musicWanted = !musicWanted; store.set('music', musicWanted); musicSetup(); syncMusic(); };
 let toastT;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
 function vibrate(p) { if (prefs.vib) try { navigator.vibrate?.(p); } catch {} }
@@ -204,7 +202,39 @@ $('fullBtn').onclick = () => {
 $('fullBtn2').onclick = $('fullBtn').onclick;
 document.addEventListener('fullscreenchange', syncFull); syncFull();
 $('setBtn').onclick = () => { loadSettings(); openModal('setModal'); };
-if (!store.get('seenHow', false)) { openModal('howModal'); store.set('seenHow', true); }
+// ---------- شاشة البداية: أول كبسة بتشغّل الأغنية وبتطلب الكاميرا والمايك والموقع ----------
+function gateRow(id, st) { const li = $(id); li.className = st === true ? 'ok' : st === false ? 'no' : st === 0 ? 'wait' : ''; li.querySelector('em').textContent = st === true ? '✓' : st === false ? '✗' : st === 0 ? '…' : ''; }
+async function openGate() {
+  const g = $('gate'); if (g.dataset.busy) return; g.dataset.busy = '1';
+  if (musicSetup()) syncMusic();
+  initAudio();
+  let cam = false, mic = false, loc = false;
+  gateRow('gCam', 0); gateRow('gMic', 0);
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: true });
+    cam = st.getVideoTracks().length > 0; mic = st.getAudioTracks().length > 0; st.getTracks().forEach(t => t.stop());
+  } catch {
+    try { const v = await navigator.mediaDevices.getUserMedia({ video: true }); cam = true; v.getTracks().forEach(t => t.stop()); } catch {}
+    try { const a = await navigator.mediaDevices.getUserMedia({ audio: true }); mic = true; a.getTracks().forEach(t => t.stop()); } catch {}
+  }
+  gateRow('gCam', cam); gateRow('gMic', mic); gateRow('gLoc', 0);
+  // الموقع: منطلب الإذن، بس ما منستنى الـGPS أكتر من ثانيتين ونص (بيكمّل لحاله بالخلفية)
+  const locP = new Promise(r => {
+    if (!navigator.geolocation) return r(false);
+    navigator.geolocation.getCurrentPosition(p => { myPos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }; gateRow('gLoc', true); r(true); },
+      e => { const denied = e.code === 1; gateRow('gLoc', denied ? false : 0); r(denied ? false : null); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
+  });
+  loc = await Promise.race([locP, new Promise(r => setTimeout(() => r(null), 2500))]);
+  if (loc !== null) gateRow('gLoc', loc);
+  const off = [!cam && 'الكاميرا', !mic && 'المايك', loc === false && 'الموقع'].filter(Boolean);
+  setTimeout(() => {
+    g.classList.add('out'); setTimeout(() => { g.hidden = true; }, 450);
+    if (off.length) toast(`لسا مش مفعّل: ${off.join('، ')}. بنسألك كمان مرة لما تفوت تلعب`);
+    if (!store.get('seenHow', false)) { setTimeout(() => openModal('howModal'), 500); store.set('seenHow', true); }
+  }, off.length ? 900 : 450);
+}
+$('gate').addEventListener('click', openGate);
+$('gate').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') openGate(); });
 
 // ---------- الإعدادات ----------
 function loadSettings() {
@@ -1077,7 +1107,7 @@ function drawRadar() {
   rg.fillText('N', C + Math.sin(nh) * (R - 18), C - Math.cos(nh) * (R - 18));
   if (myPos) {
     const cosL = Math.cos(myPos.lat * Math.PI / 180);
-    for (const o of radarOthers.filter(x => x.ally || x.marked)) {
+    for (const o of radarOthers.filter(x => x.ally)) {
       const dx = (o.lon - myPos.lon) * 111320 * cosL, dy = (o.lat - myPos.lat) * 111320;
       const d = Math.hypot(dx, dy); const br = Math.atan2(dx, dy) - heading * Math.PI / 180;
       const rr = Math.min(1, d / RANGE) * (R - 10);
@@ -1119,11 +1149,11 @@ let lmap = null, myMarker = null, mateMarkers = new Map();
 $('radarBox').onclick = () => { openModal('mapModal'); setTimeout(updateMap, 50); };
 function distM(a, b) { const k = Math.cos(a.lat * Math.PI / 180); return Math.hypot((b.lon - a.lon) * 111320 * k, (b.lat - a.lat) * 111320); }
 function updateMap() {
-  const mates = radarOthers.filter(o => o.ally || o.marked);
+  const mates = radarOthers.filter(o => o.ally);
   $('mateList').innerHTML = mates.length ? mates.map(o => {
     const p = room?.players.find(x => x.id === o.id);
     const d = myPos ? Math.round(distM(myPos, o)) + ' م' : '';
-    return `<li style="color:${o.ally ? 'var(--ally)' : 'var(--hot)'}"><span>${o.ally ? '' : '⚠ عدو محدد: '}${esc(p?.name || '؟')}</span><span dir="ltr">${d}</span></li>`;
+    return `<li style="color:${o.ally ? 'var(--ally)' : 'var(--hot)'}"><span>${o.ally ? '' : '⚠ عدو: '}${esc(p?.name || '؟')}</span><span dir="ltr">${d}</span></li>`;
   }).join('') : '<li>ما في حدا من فريقك ظاهر هلق (لازم يكون الموقع مفعّل عندهم)</li>';
   if (!window.L || !myPos) return;
   if (!lmap) {
@@ -1199,18 +1229,11 @@ setInterval(() => {
 
 // ---------- التحديد واللاسلكي ----------
 const marks = new Map();
-// كبسة الإيم (يمين): تكبير/تصغير الإيم على طول، بدون ما يلزم يكون في حدا. وإذا صدف في عدو تحت المؤشر منحدده لفريقك كمان.
+// كبسة الإيم (يمين): تكبير/تصغير الإيم بس، بدون ما يلزم يكون في حدا (وما بتكشف العدو لحدا).
 $('markBtn').onclick = () => {
   if (W()?.melee) return toast('السكين ما إله تكبير');
   autoAds = false; adsOn ? zoomOff() : zoomOn();
   $('markBtn').classList.toggle('on', adsOn); sfx.click?.();
-  if (!adsOn || !canShoot()) return;
-  const h = hitAt(0.5, 0.5);
-  const who = h && identify(h.pose);
-  if (!who || who.ally) return;
-  marks.set(who.id, performance.now() + 10000);
-  if (!practice) send('mark', who.id);
-  toast(`حددت ${who.name} — فريقك صار يشوفه`);
 };
 let leadMode = false;
 function amLeader() { return !!room && room.mode === 'teams' && room.players.length > 2 && room.leaders?.[myTeam()] === meId; }
