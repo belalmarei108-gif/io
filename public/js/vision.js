@@ -204,6 +204,8 @@ function lab([r, g, b]) {
 }
 export const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 export const rgbHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+// قديش اللون واضح (أسود/أبيض/رمادي = قليل)
+export function chroma(hex) { const a = lab(hexRgb(hex)); return Math.hypot(a[1], a[2]); }
 export function colorDist(rgb, hex) {
   const a = lab(rgb), b = lab(hexRgb(hex));
   return Math.hypot((a[0] - b[0]) * 0.5, a[1] - b[1], a[2] - b[2]);

@@ -2,7 +2,7 @@
 import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx } from './audio.js';
 import { SKINS, drawSkin } from './skins.js';
 import { initVoice, setMicGain, setVoiceVolume, startTalk, stopTalk, playVoice, setMicStream, wakeAudio } from './voice.js';
-import { setBoost, setDetW, initVision, detect, hitAt, torsoColor, centerColor, colorDist, rgbHex, state as vis } from './vision.js';
+import { setBoost, setDetW, initVision, detect, hitAt, torsoColor, centerColor, colorDist, chroma, rgbHex, state as vis } from './vision.js';
 import { GUNS_SVG, SIGHTS } from './guns.js';
 import { FP, ICONS } from './fpguns.js';
 import { initViewmodel, vmSetGun, vmAds, vmFire, vmReload, vmStart } from './fpanim.js';
@@ -189,7 +189,7 @@ function syncMusic() {
 document.addEventListener('pointerdown', () => { if (musicSetup()) syncMusic(); }, { capture: true });
 document.addEventListener('visibilitychange', () => syncMusic());
 let toastT;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 function vibrate(p) { if (prefs.vib) try { navigator.vibrate?.(p); } catch {} }
 function openModal(id) { $(id).hidden = false; }
 for (const m of document.querySelectorAll('.modal')) m.addEventListener('click', e => { if (e.target === m || e.target.hasAttribute('data-close')) { m.hidden = true; if (m.id === 'setModal') saveSettings(); } });
@@ -1173,10 +1173,12 @@ function identify(poseIdx) {
     .map(o => ({ ...o, d: colorDist(rgb, o.p.color) })).sort((a, b) => a.d - b.d);
   const best = scored[0];
   if (!best) return null;
-  if (best.ally && best.d < 30) return { ally: true, ...best.p };
+  // لازم يطابق بدقة: الألوان العادية (أسود/أبيض/رمادي) كل الناس لابسينها فبدها تطابق أدق كثير
+  const thr = o => chroma(o.p.color) < 18 ? 10 : (enemies.length === 1 ? 28 : 25);
+  if (best.ally && best.d < thr(best)) return { ally: true, ...best.p };
   // لازم لون التيشيرت يطابق لاعب بالغرفة، حتى لو واحد ضد واحد (عشان الناس اللي مش لاعبين ما ينحسبوا)
   const firstEnemy = scored.find(s => !s.ally);
-  if (firstEnemy && firstEnemy.d < (enemies.length === 1 ? 48 : 40)) return firstEnemy.p;
+  if (firstEnemy && firstEnemy.d < thr(firstEnemy)) return firstEnemy.p;
   return { none: true };
 }
 const myTeam = () => room?.players.find(p => p.id === meId)?.team ?? 0;
@@ -1749,7 +1751,7 @@ $('pickShirt').onclick = async () => {
 function closeShirt() { const d = shirtDone; shirtDone = null; setTimeout(() => d?.(), 0); clearInterval(shirtT); shirtStream = null; try { $('shirtCam').srcObject = null; } catch {} $('shirtModal').hidden = true; }
 $('shirtClose').onclick = closeShirt;
 $('shirtTake').onclick = () => {
-  if (shirtRgb) { prefs.color = rgbHex(shirtRgb); store.set('color', prefs.color); store.set('colorSet', true); store.set('shirtAt', Date.now()); renderSwatches(); if (roomCode) send('profile', { color: prefs.color }); toast('اعتمدنا لون تيشيرتك ✓'); }
+  if (shirtRgb) { prefs.color = rgbHex(shirtRgb); store.set('color', prefs.color); store.set('colorSet', true); store.set('shirtAt', Date.now()); renderSwatches(); if (roomCode) send('profile', { color: prefs.color }); toast(chroma(prefs.color) < 18 ? '⚠ لونك عادي (أسود/أبيض/رمادي) ومنتشر كثير. البس لون واضح متل أحمر، أصفر، أخضر أو أزرق عشان الطخ يزبط' : 'اعتمدنا لون تيشيرتك ✓', 4500); }
   closeShirt();
 };
 
