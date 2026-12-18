@@ -104,68 +104,41 @@
 
 <!-- ======= الردهة ======= -->
 <section id="lobby" class="screen">
-  <div class="hm-bg" aria-hidden="true"><i class="hm-grid"></i></div>
-  <header class="lob-head">
-    <button class="btn ghost sm" id="leaveLobby" type="button">خروج</button>
-    <div class="code-box">
-      <span>رمز الغرفة</span>
-      <b id="roomCode" dir="ltr">----</b>
-    </div>
-    <div class="lob-share"><button class="btn sm wa" id="waInvite" type="button">ادعي صحابك واتساب</button><button class="btn ghost sm" id="copyLink" type="button">نسخ الرابط</button></div>
+  <header class="lb1-top">
+    <button class="lb1-x" id="leaveLobby" type="button">خروج</button>
+    <h2 class="lb1-title">إعدادات الجولة</h2>
+    <span></span>
   </header>
-
-  <div class="lb-wrap">
-  <div class="lb-card lb-set">
-  <h3 class="lb-h">إعدادات الجولة</h3>
-  <div class="modes" id="modes">
-    <button data-mode="ffa" type="button">كل واحد لحاله</button>
-    <button data-mode="teams" type="button">فريقين</button>
-    <button data-mode="duel" type="button">1 ضد 1</button>
-    <button data-mode="zombie" type="button">🧟 زومبي</button>
+  <div class="lb1-main">
+    <div class="lb1-h">نوع اللعب</div>
+    <div class="modes lb1-modes" id="modes">
+      <button data-mode="duel" type="button"><b>1 ضد 1</b><span class="dots"><i></i><em>VS</em><i class="r"></i></span><small>أول قتلة بتنهي الجولة</small></button>
+      <button data-mode="teams2" type="button"><b>2 ضد 2</b><span class="dots"><i></i><i></i><em>VS</em><i class="r"></i><i class="r"></i></span><small>فريقين صغار</small></button>
+      <button data-mode="teams4" type="button"><b>4 ضد 4</b><span class="dots"><i></i><i></i><i></i><i></i><em>VS</em><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i></span><small>فريقين</small></button>
+      <button data-mode="teams" type="button"><b>فرق كبيرة</b><span class="dots"><i></i><i></i><i></i><i></i><i></i><em>VS</em><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i></span><small>لحد 10 ضد 10</small></button>
+      <button data-mode="ffa" type="button"><b>كل واحد لحاله</b><span class="dots"><i class="r"></i><i style="background:#ffc83d"></i><i style="background:#5be38a"></i><i style="background:#b06bff"></i><i></i><i style="background:#ff8a3d"></i></span><small>لحد 20 لاعب</small></button>
+      <button data-mode="zombie" type="button"><b>🧟 زومبي</b><span class="dots"><i style="background:#5be38a"></i><em>→</em><i></i><i></i><i></i></span><small>اللي بيموت بيصير زومبي</small></button>
+    </div>
+    <div class="lb1-row"><span class="lb1-h">عدد الجولات</span><div class="lb1-chips" id="rounds"></div></div>
+    <div class="lb1-row"><span class="lb1-h">مدة الجولة</span><div class="lb1-chips" id="duration"></div></div>
+    <p class="fine lb-note"></p>
   </div>
-
-  <label class="dur">اسمك <input id="lobbyName" maxlength="16"></label>
-  <label class="dur">عدد الجولات
-    <select id="rounds">
-      <option value="1">جولة وحدة</option>
-      <option value="3">3 جولات</option>
-      <option value="5">5 جولات</option>
-      <option value="7">7 جولات</option>
-      <option value="9">9 جولات</option>
-    </select>
-  </label>
-  <label class="dur">مدة الجولة
-    <select id="duration">
-      <option value="3">3 دقايق</option>
-      <option value="5">5 دقايق</option>
-      <option value="10">10 دقايق</option>
-      <option value="15">ربع ساعة</option>
-      <option value="20">20 دقيقة</option>
-      <option value="30">نص ساعة</option>
-      <option value="45">45 دقيقة</option>
-      <option value="60">ساعة</option>
-      <option value="90">ساعة ونص</option>
-      <option value="120">ساعتين</option>
-    </select>
-  </label>
-
-  <p class="fine lb-note">الجولة بتخلص على الوقت بس، واللي بيموت بيرجع بعد 10 ثواني.</p>
-  <p class="fine" id="lobbyHint">شارك الرمز مع أصحابك. كل واحد يلبس لون مختلف.</p>
-  </div>
-  <div class="lb-card lb-ppl">
-  <h3 class="lb-h">اللاعبين</h3>
-  <ul class="plist" id="plist"></ul>
-  <div id="voteBox" hidden>
-    <h3>اختار قائد فريقك</h3>
-    <div id="voteList"></div>
-    <p class="fine" id="voteHint"></p>
-  </div>
-
-  <div class="lob-foot">
-    <button class="btn" id="readyBtn" type="button">جاهز</button>
-    <button class="btn primary" id="startBtn" type="button">ابدأ الجولة</button>
-  </div>
-  </div>
+  <div class="lb1-side">
+    <div class="lb1-code"><span>رمز الغرفة</span><b id="roomCode" dir="ltr">----</b></div>
+    <div class="lb1-share"><button class="wa" id="waInvite" type="button">واتساب</button><button id="copyLink" type="button">نسخ الرابط</button></div>
+    <label class="lb1-name">اسمك <input id="lobbyName" maxlength="16"></label>
+    <ul class="plist" id="plist"></ul>
+    <div id="voteBox" hidden>
+      <h3>اختار قائد فريقك</h3>
+      <div id="voteList"></div>
+      <p class="fine" id="voteHint"></p>
+    </div>
+    <p class="lb1-time" id="readyTime" hidden></p>
+    <p class="fine" id="lobbyHint"></p>
+    <div class="lob-foot">
+      <button class="btn" id="readyBtn" type="button">جاهز</button>
+      <button class="btn primary" id="startBtn" type="button">ابدأ ▶</button>
+    </div>
   </div>
 </section>
 

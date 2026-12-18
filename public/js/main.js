@@ -694,6 +694,19 @@ function startDetectLoop() {
 }
 
 // ---------- الردهة ----------
+// عدّاد الجاهزية: دقيقة، وبآخر 10 ثواني صفارة إنذار
+let readyDeadline = 0, readyTimer = null, readyBeep = 0;
+function readyTick() {
+  clearTimeout(readyTimer);
+  const el = $('readyTime'); if (!el) return;
+  const mine = room?.players.find(p => p.id === meId);
+  if (!readyDeadline || !room || room.phase !== 'lobby' || !$('lobby').classList.contains('on')) { el.hidden = true; return; }
+  const left = Math.max(0, Math.ceil((readyDeadline - Date.now()) / 1000));
+  el.hidden = false; el.textContent = `⏱ ${left} ثانية لحتى الكل يكبس جاهز`;
+  el.classList.toggle('hot', left <= 10);
+  if (left <= 10 && left > 0 && mine && !mine.ready && left !== readyBeep) { readyBeep = left; sfx.alarm?.(); vibrate(120); if (left === 10) toast('اكبس جاهز! وإلا بتطلع من الغرفة'); }
+  if (left > 0) readyTimer = setTimeout(readyTick, 250);
+}
 function renderLobby() {
   if (!room || practice) return;
   $('roomCode').textContent = room.code;
@@ -702,7 +715,9 @@ function renderLobby() {
   $('modes').classList.toggle('locked', !host);
   const note = document.querySelector('.lb-note');
   if (note) note.textContent = room.mode === 'zombie' ? '🧟 زومبي: واحد عشوائي بيبلش زومبي، وكل حدا بيقتله بيصير زومبي معه. البشر بيربحوا إذا ضل منهم حدا لآخر الوقت.' : room.mode === 'duel' ? '1 ضد 1: أول قتلة بتنهي الجولة، وبعد 3 ثواني بتبلش الجاية (3-2-1).' : 'الجولة بتخلص على الوقت بس، واللي بيموت بيرجع بعد 10 ثواني.';
-  for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === room.mode);
+  const mkey = room.mode === 'teams' ? ({ 2: 'teams2', 4: 'teams4' }[room.teamSize] || 'teams') : room.mode;
+  for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === mkey);
+  const cap = room.mode === 'teams' ? (room.teamSize || 10) : 10;
   const skinName = id => SKINS.find(k => k.id === id)?.name || '';
   const row = p => {
     const isLead = room.mode === 'teams' && room.leaders?.[p.team] === p.id && room.players.filter(q => q.team === p.team).length > 1;
@@ -712,9 +727,9 @@ function renderLobby() {
   };
   if (room.mode === 'teams') {
     const t = [0, 1].map(k => room.players.filter(p => p.team === k));
-    const join = k => mine && mine.team !== k && t[k].length < 10 ? ` <button class="tg t${k}" data-join="${k}" type="button">انضم ${k ? 'للأزرق' : 'للأحمر'}</button>` : '';
-    $('plist').innerHTML = `<li class="teamhead">${t[0].length} ضد ${t[1].length}</li><li class="teamhead" style="color:#ff8a73">الفريق الأحمر (${t[0].length}/10)${join(0)}</li>` + t[0].map(row).join('') +
-      `<li class="teamhead" style="color:var(--ally)">الفريق الأزرق (${t[1].length}/10)${join(1)}</li>` + t[1].map(row).join('');
+    const join = k => mine && mine.team !== k && t[k].length < cap ? ` <button class="tg t${k}" data-join="${k}" type="button">انضم ${k ? 'للأزرق' : 'للأحمر'}</button>` : '';
+    $('plist').innerHTML = `<li class="teamhead">${t[0].length} ضد ${t[1].length}</li><li class="teamhead" style="color:#ff8a73">الفريق الأحمر (${t[0].length}/${cap})${join(0)}</li>` + t[0].map(row).join('') +
+      `<li class="teamhead" style="color:var(--ally)">الفريق الأزرق (${t[1].length}/${cap})${join(1)}</li>` + t[1].map(row).join('');
   } else $('plist').innerHTML = room.players.map(row).join('');
   // التصويت على القائد: مربعات بأسماء زملاءك (بدون اسمك)
   const mates = room.mode === 'teams' && mine ? room.players.filter(p => p.team === mine.team && p.id !== meId) : [];
@@ -729,13 +744,16 @@ function renderLobby() {
   }
   $('readyBtn').textContent = mine?.ready ? 'مش جاهز' : 'جاهز';
   $('startBtn').hidden = !host;
-  $('duration').value = String(room.minutes || 10);
-  $('duration').disabled = !host;
-  $('rounds').value = String(room.rounds || 1);
-  $('rounds').disabled = !host;
+  const chips = (el, list, cur, lbl) => { el.innerHTML = list.map(v => `<button type="button" data-v="${v}" aria-pressed="${v === cur}" ${host ? '' : 'disabled'}>${lbl(v)}</button>`).join(''); };
+  chips($('rounds'), [1, 3, 5, 7, 9], room.rounds || 1, v => v);
+  chips($('duration'), [3, 5, 10, 15, 20, 30, 45, 60, 90, 120], room.minutes || 10, v => v < 60 ? v + 'د' : v === 60 ? 'ساعة' : v === 90 ? 'ساعة ونص' : 'ساعتين');
   if (document.activeElement !== $('lobbyName')) $('lobbyName').value = mine?.name || prefs.name;
-  $('startBtn').disabled = room.players.length < 2;
-  $('lobbyHint').textContent = room.players.length < 2 ? 'ناطرين لاعب ثاني… شارك الرمز.' : host ? 'لما الكل يجهز اضغط ابدأ.' : 'ناطرين المضيف يبدأ الجولة.';
+  const notReady = room.players.filter(p => !p.ready && !p.offline);
+  $('startBtn').disabled = room.players.length < 2 || notReady.length > 0;
+  readyDeadline = room.readyAt ? Date.now() + (room.readyAt - room.now) : 0; readyTick();
+  $('lobbyHint').textContent = room.players.length < 2 ? 'ناطرين لاعب ثاني… شارك الرمز.'
+    : notReady.length ? `ناطرين يكبسوا جاهز: ${notReady.map(p => p.name).join('، ')}`
+    : host ? 'الكل جاهز ✓ اكبس ابدأ.' : 'الكل جاهز ✓ ناطرين المضيف يبدأ.';
   // تنبيه إذا في لونين متقاربين
   const close = [];
   for (let i = 0; i < room.players.length; i++) for (let j = i + 1; j < room.players.length; j++) {
@@ -746,11 +764,11 @@ function renderLobby() {
   }
   if (close.length) $('lobbyHint').textContent = `ألوان متقاربة: ${close.join('، ')} — غيّروا لون التيشيرت عشان اللعبة تميّزكم.`;
 }
-$('modes').addEventListener('click', e => { const m = e.target.dataset?.mode; if (m && room?.host === meId) send('mode', m); });
+$('modes').addEventListener('click', e => { const m = e.target.closest('[data-mode]')?.dataset.mode; if (m && room?.host === meId) send('mode', m); });
 $('voteList').addEventListener('click', e => { const v = e.target.closest('[data-vote]'); if (v) send('vote', v.dataset.vote); });
 $('plist').addEventListener('click', e => { const j = e.target.closest('[data-join]'); if (j) send('profile', { team: +j.dataset.join }); });
-$('duration').addEventListener('change', e => send('duration', +e.target.value));
-$('rounds').addEventListener('change', e => send('rounds', +e.target.value));
+$('duration').addEventListener('click', e => { const v = e.target.closest('[data-v]'); if (v && room?.host === meId) send('duration', +v.dataset.v); });
+$('rounds').addEventListener('click', e => { const v = e.target.closest('[data-v]'); if (v && room?.host === meId) send('rounds', +v.dataset.v); });
 $('lobbyName').addEventListener('change', e => { const n = e.target.value.trim(); if (!n) return; prefs.name = n; store.set('name', n); $('name').value = n; send('profile', { name: n }); });
 $('readyBtn').onclick = () => { const mine = room?.players.find(p => p.id === meId); send('profile', { ready: !mine?.ready }); goFull(); };
 $('startBtn').onclick = () => { goFull(); send('start'); };
@@ -1292,7 +1310,11 @@ function onRoundEnd({ round, rounds, winner, teamWins, over, nextIn }) {
   if (!over && nextIn) roundCountdown(nextIn);
   if (winner && winner.team != null) setTimeout(() => toast(`${teamWins[0]} - ${teamWins[1]}`), 1800);
   if (!winner) sfx.streak(); else if (won) { sfx.win(); setTimeout(() => line('win'), 900); } else { sfx.lose(); setTimeout(() => Math.random() < 0.5 ? sfx.funny('lose') : line('lose'), 1300); }
-  if (!over) toast(`الجولة ${round + 1} بعد ${Math.round((nextIn || 6000) / 1000)} ثواني…`);
+  // "خلصت الجولة الأولى / الثانية…" مكتوبة كبيرة بعد النتيجة
+  const ORD = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة'];
+  const done = `خلصت الجولة ${ORD[round - 1] || round}` + (rounds > 1 ? ` من ${rounds}` : '');
+  setTimeout(() => { announce(done, 'big'); toast(done); }, over ? 300 : 1500);
+  if (!over) setTimeout(() => toast(`الجولة ${ORD[round] || round + 1} بعد ${Math.max(1, Math.round((nextIn || 6000) / 1000) - 3)} ثواني…`), 3200);
 }
 // عدّاد واضح بين الجولات: النتيجة، وبعدين 3-2-1 (العد 3-2-1 بيجي من GAME START)
 function roundCountdown(ms) {

@@ -1215,3 +1215,59 @@ body.vweak #home .h2-cam{animation:none}
 #home .h2-tiles{flex:0 1 auto;height:clamp(150px,52vh,400px)}
 @media (min-height:600px){#home .h2-t b{font-size:clamp(22px,3.6vh,32px)}#home .h2-t small{font-size:12px}}
 @media (orientation:portrait){#home .h2-tiles{height:auto}}
+
+/* ===== شاشة إعدادات الجولة (تصميم 1) ===== */
+#lobby{background:radial-gradient(70vh 60vh at 30% 45%,#4a160e 0%,#1d0d0a 45%,#0a0b0d 80%),#0a0b0d;display:none;flex-direction:row;align-items:stretch;gap:12px;padding:calc(52px + var(--safe-t)) calc(14px + var(--safe-r)) calc(10px + var(--safe-b)) calc(14px + var(--safe-l));position:fixed;overflow-y:auto}
+#lobby.on{display:flex}
+#lobby .lb1-top{position:absolute;top:calc(8px + var(--safe-t));left:calc(14px + var(--safe-l));right:calc(14px + var(--safe-r));display:flex;align-items:center;justify-content:space-between}
+#lobby .lb1-x{padding:6px 14px;border-radius:8px;background:#0008;border:1px solid #ffffff22;color:#fff;font:800 13px var(--font);cursor:pointer}
+#lobby .lb1-title{margin:0;font:900 clamp(18px,6vh,26px)/1.2 var(--font);text-shadow:0 2px 0 #9b1b12}
+#lobby .lb1-main{flex:1.6;min-width:0;display:flex;flex-direction:column;gap:8px}
+#lobby .lb1-h{font:900 13px var(--font);color:#ffffffa0;white-space:nowrap}
+#lobby .lb1-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;background:none;border:0;padding:0}
+#lobby .lb1-modes button{min-height:clamp(62px,19vh,96px);border-radius:12px;background:linear-gradient(160deg,#23262c,#121418);border:1px solid #ffffff1f;padding:8px 10px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;color:#fff;cursor:pointer;text-align:right;font:inherit;box-shadow:none}
+#lobby .lb1-modes button b{font:900 clamp(14px,4.6vh,18px)/1.2 var(--font)}
+#lobby .lb1-modes button small{font:700 10px/1.3 var(--font);color:#ffffff80}
+#lobby .lb1-modes button[aria-pressed=true]{background:linear-gradient(160deg,#ff3b2a,#8a160d);border-color:#ff7a6c;box-shadow:0 6px 20px #ff3b2a44}
+#lobby .lb1-modes button[aria-pressed=true] small{color:#ffffffcc}
+#lobby .modes.locked button:not([aria-pressed=true]){opacity:.45}
+#lobby .dots{display:flex;align-items:center;gap:3px;direction:ltr}
+#lobby .dots i{width:8px;height:8px;border-radius:50%;background:#2fb3ff;display:block}
+#lobby .dots i.r{background:#ff3b2a}
+#lobby [aria-pressed=true] .dots i.r{background:#fff}
+#lobby .dots em{font:700 10px var(--num);color:#ffffff80;margin:0 3px;font-style:normal}
+#lobby .lb1-row{display:flex;align-items:center;gap:8px}
+#lobby .lb1-row .lb1-h{min-width:78px}
+#lobby .lb1-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+#lobby .lb1-chips button{flex:none;min-width:38px;height:34px;padding:0 10px;border-radius:8px;background:#ffffff10;border:1px solid #ffffff22;color:#fff;font:800 13px var(--font);cursor:pointer}
+#lobby .lb1-chips button[aria-pressed=true]{background:#ff3b2a;border-color:#ff3b2a}
+#lobby .lb1-chips button:disabled{cursor:default}
+#lobby .lb1-chips button:disabled:not([aria-pressed=true]){opacity:.45}
+#lobby .lb-note{margin:2px 0 0;font-size:11px;color:#ffffff90}
+#lobby .lb1-side{flex:1;min-width:250px;max-width:380px;border-radius:14px;background:#0009;border:1px solid #ffffff1f;padding:10px;display:flex;flex-direction:column;gap:7px;min-height:0}
+#lobby .lb1-code{display:flex;align-items:center;justify-content:space-between}
+#lobby .lb1-code span{font:800 11px var(--font);color:#ffffff90}
+#lobby .lb1-code b{font:700 26px/1 var(--num);letter-spacing:.3em;color:#ffc83d}
+#lobby .lb1-share{display:flex;gap:6px}
+#lobby .lb1-share button{flex:1;height:30px;border:0;border-radius:7px;background:#ffffff14;color:#fff;font:800 12px var(--font);cursor:pointer}
+#lobby .lb1-share .wa{background:#25d366;color:#04310f}
+#lobby .lb1-name{display:flex;align-items:center;gap:8px;font:800 11px var(--font);color:#ffffff90;margin:0}
+#lobby .lb1-name input{flex:1;min-width:0;height:30px;border-radius:7px;background:#ffffff10;border:1px solid #ffffff22;color:#fff;font:800 13px var(--font);padding:0 8px}
+#lobby .plist{flex:1;min-height:40px;overflow-y:auto;margin:0;padding:0}
+#lobby .lb1-time{margin:0;text-align:center;font:800 12px var(--font);color:#ffc83d;padding:4px;border-radius:7px;background:#ffc83d18}
+#lobby .lb1-time.hot{color:#fff;background:#ff3b2a;animation:blink .5s infinite}
+#lobby #lobbyHint{margin:0;font-size:11px;text-align:center}
+#lobby .lob-foot{display:flex;gap:8px;margin:0;padding:0;position:static;background:none}
+#lobby .lob-foot .btn{flex:1;height:44px;border-radius:10px;font:900 15px var(--font)}
+#lobby #readyBtn{background:#1d3a28;border:1px solid #5be38a77;color:#bff5d0}
+#lobby #startBtn{background:#ff3b2a;border:0;color:#fff;box-shadow:0 6px 20px #ff3b2a55}
+#lobby #startBtn:disabled{opacity:.4;box-shadow:none}
+@media (orientation:portrait){
+  #lobby{flex-direction:column}
+  #lobby .lb1-modes{grid-template-columns:repeat(2,1fr)}
+  #lobby .lb1-side{max-width:none;min-height:300px}
+}
+#lobby .plist li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 8px;min-height:0;margin:0 0 4px;border-radius:8px;background:#ffffff0a;border:0;font-size:13px}
+#lobby .plist li.teamhead{background:none;padding:2px 4px;font:900 11px var(--font);color:#ffffffa0}
+#lobby .plist li .tg{font-size:10px;padding:2px 6px}
+#lobby .plist li .sw{width:14px;height:14px}

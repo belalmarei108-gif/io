@@ -147,6 +147,7 @@ const isHex = c => /^#[0-9a-f]{6}$/i.test(c);
 const SKINS = ['none', 'soldier', 'ninja', 'knight', 'king', 'astro', 'pirate'];
 const OFFLINE_MS = 25000;
 const TEAM_MAX = 10; // لحد 10 ضد 10
+const teamCap = r => r.mode === 'teams' ? (r.teamSize || TEAM_MAX) : TEAM_MAX;
 
 // زومبي: فريق 0 = بشر، فريق 1 = زومبي. بيتعامل متل الفرق (ما في طخ على زملاءك)
 const teamish = r => r.mode === 'teams' || r.mode === 'zombie';
@@ -174,7 +175,7 @@ function resetLoadout(p) {
 }
 function roomView(r) {
   return {
-    code: r.code, host: r.host, phase: r.phase, mode: r.mode, minutes: r.minutes, rounds: r.rounds, round: r.round, teamWins: r.teamWins, leaders: [leaderOf(r, 0), leaderOf(r, 1)], endsAt: r.endsAt,
+    code: r.code, host: r.host, phase: r.phase, mode: r.mode, teamSize: r.teamSize || 10, readyAt: r.readyAt || 0, now: Date.now(), minutes: r.minutes, rounds: r.rounds, round: r.round, teamWins: r.teamWins, leaders: [leaderOf(r, 0), leaderOf(r, 1)], endsAt: r.endsAt,
     players: [...r.players.values()].map(p => ({
       id: p.id, name: p.name, color: p.color, team: p.team, skin: p.skin, vote: p.vote || null, ready: p.ready, hp: p.hp, alive: p.alive,
       kills: p.kills, deaths: p.deaths, damage: p.damage, roundWins: p.roundWins || 0, shots: p.shots || 0, hits: p.hits || 0, respawnAt: p.respawnAt, weapon: p.weapon, offline: !!p.offline, lvl: p.lvl || 0
@@ -209,12 +210,32 @@ function selfView(p) {
   return { hp: p.hp, alive: p.alive, ammo: p.ammo, reloadUntil: p.reloadUntil, grenades: p.grenades, medkits: p.medkits || 0, weapon: p.weapon, respawnAt: p.respawnAt, spawnProtectUntil: p.spawnProtectUntil };
 }
 // تجميع التحديثات: بث واحد كل 50ms بدل بث لكل حدث => أقل ضغط على الشبكة.
+// كل اللاعبين (حتى صاحب الغرفة) لازم يكبسوا جاهز خلال دقيقة، واللي ما بيكبس بيطلع من الغرفة
+const READY_MS = 60000;
+function readyCheck(r) {
+  const ps = [...r.players.values()].filter(p => !p.offline);
+  const need = r.phase === 'lobby' && ps.length >= 2 && ps.some(p => !p.ready);
+  if (need && !r.readyAt) { r.readyAt = Date.now() + READY_MS; clearTimeout(r.readyT); r.readyT = setTimeout(() => readyExpire(r), READY_MS); }
+  else if (!need && r.readyAt) { clearTimeout(r.readyT); r.readyAt = 0; }
+}
+function readyExpire(r) {
+  r.readyAt = 0;
+  if (r.phase !== 'lobby' || !rooms.has(r.code)) return;
+  for (const p of [...r.players.values()]) {
+    if (p.ready || p.offline || p.id === r.host) continue;
+    io.to(p.id).emit('kicked', 'طلعت من الغرفة لأنك ما كبست جاهز خلال دقيقة');
+    const s = io.sockets.sockets.get(p.id); if (s) { s.leave(r.code); s.data.room = null; }
+    removePlayer(r, p.id);
+  }
+  if (rooms.has(r.code)) dirty(r);
+}
 function dirty(r) {
+  readyCheck(r);
   if (r.flush) return;
   r.flush = setTimeout(() => { r.flush = null; io.to(r.code).volatile.emit('room', roomView(r)); }, 50 + Math.min(150, r.players.size * 8));
 }
 function sendSelf(p) { io.to(p.id).emit('self', selfView(p)); }
-function clearTimers(r) { clearInterval(r.radar); clearTimeout(r.flush); clearTimeout(r.timer); for (const t of r.respawnTimers.values()) clearTimeout(t); r.respawnTimers.clear(); }
+function clearTimers(r) { clearTimeout(r.readyT); clearInterval(r.radar); clearTimeout(r.flush); clearTimeout(r.timer); for (const t of r.respawnTimers.values()) clearTimeout(t); r.respawnTimers.clear(); }
 
 // الرادار: كل لاعب بيشوف زملاءه دائماً، والأعداء بس لما يطخوا (أو إذا المدير فعّل إظهار الكل).
 function radarTick(r) {
@@ -435,6 +456,7 @@ io.on('connection', socket => {
     }
     if (r.players.size >= MAX_PLAYERS) return ack({ error: 'الغرفة مليانة' });
     if (r.mode === 'duel' && r.players.size >= 2) return ack({ error: 'الغرفة مليانة (1 ضد 1)' });
+    if (r.mode === 'teams' && r.players.size >= teamCap(r) * 2) return ack({ error: `الغرفة مليانة (${teamCap(r)} ضد ${teamCap(r)})` });
     const name = clean(msg?.name, 16) || 'لاعب';
     let color = isHex(msg?.color) ? msg.color.toLowerCase() : COLORS[r.players.size % COLORS.length];
     const p = makePlayer(socket, name, color);
@@ -481,7 +503,7 @@ io.on('connection', socket => {
     if (isHex(msg?.color)) p.color = msg.color.toLowerCase();
     if (SKINS.includes(msg?.skin)) p.skin = msg.skin;
     if (r.mode === 'teams' && (msg?.team === 0 || msg?.team === 1) && r.phase !== 'playing' && msg.team !== p.team) {
-      if ([...r.players.values()].filter(x => x.team === msg.team).length >= TEAM_MAX) socket.emit('toast', 'هالفريق مليان (10 لاعبين)');
+      if ([...r.players.values()].filter(x => x.team === msg.team).length >= teamCap(r)) socket.emit('toast', `هالفريق مليان (${teamCap(r)} لاعبين)`);
       else { p.team = msg.team; p.vote = null; }
     }
     if (typeof msg?.ready === 'boolean') p.ready = msg.ready;
@@ -489,9 +511,22 @@ io.on('connection', socket => {
   });
   socket.on('mode', mode => {
     const { r } = ctx(); if (!r || r.host !== socket.id || r.phase === 'playing') return;
+    const size = { teams2: 2, teams4: 4, teams: 10 }[mode];
+    if (size) {
+      if (r.players.size > size * 2) return socket.emit('toast', `في ${r.players.size} لاعبين، ما بيزبطوا ${size} ضد ${size}`);
+      const same = r.mode === 'teams';
+      r.teamSize = size; mode = 'teams';
+      if (same) { // نفس الفرق بس منظبط إذا فريق صار أكبر من المسموح
+        const t = [0, 1].map(k => [...r.players.values()].filter(p => p.team === k));
+        for (const k of [0, 1]) while (t[k].length > size) { const p = t[k].pop(); p.team = 1 - k; t[1 - k].push(p); }
+        for (const p of r.players.values()) p.ready = false;
+        return dirty(r);
+      }
+    }
     if (mode === r.mode) return; // نفس الوضع: ما منغيّر الفرق اللي اختاروها
     if (mode === 'duel' && r.players.size > 2) return socket.emit('toast', 'وضع 1 ضد 1 بس للاعبين اثنين');
     r.mode = MODES.includes(mode) ? mode : 'ffa';
+    for (const p of r.players.values()) p.ready = false; // تغيّر الوضع: كل واحد يرجع يكبس جاهز
     if (r.mode === 'duel' && r.rounds < 3) r.rounds = 5; // 1 ضد 1: أحسن من 5 جولات
     let i = 0; for (const p of r.players.values()) { p.team = r.mode === 'teams' ? (i++ % 2) : 0; p.vote = null; }
     if (r.mode === 'zombie' && r.rounds < 3) r.rounds = 3;
@@ -510,6 +545,8 @@ io.on('connection', socket => {
     const { r } = ctx(); if (!r || r.host !== socket.id || r.phase === 'playing' || r.phase === 'between') return;
     if (r.players.size < 2) return socket.emit('toast', 'لازم لاعبين على الأقل');
     if (r.mode === 'duel' && r.players.size !== 2) return socket.emit('toast', '1 ضد 1 بدها لاعبين بالزبط');
+    const notReady = [...r.players.values()].filter(p => !p.ready && !p.offline);
+    if (notReady.length) return socket.emit('toast', `لازم الكل يكبس جاهز. لسا: ${notReady.map(p => p.name).join('، ')}`);
     if (r.mode === 'teams') {
       const n = [0, 1].map(t => [...r.players.values()].filter(p => p.team === t).length);
       if (!n[0] || !n[1]) return socket.emit('toast', 'لازم يكون في لاعب واحد على الأقل بكل فريق');
