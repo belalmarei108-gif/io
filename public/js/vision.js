@@ -2,7 +2,8 @@
 import { toPoses, MODEL_URL, WASM_URL, POSE_OPTS } from './vision-core.js';
 
 let DET_W = 512;
-export function setDetW(w) { DET_W = w; }           // عرض الصورة اللي بتنفحص (أسرع بكثير من فحص الـ4K كاملة)
+export function setDetW(w) { DET_W = w; }
+let NUM_POSES = 4; export function setPoses(n) { NUM_POSES = n; }           // عرض الصورة اللي بتنفحص (أسرع بكثير من فحص الـ4K كاملة)
 
 let landmarker = null;         // وضع احتياطي على نفس المسار
 let worker = null, busy = false;
@@ -46,7 +47,7 @@ function startWorker(model) {
       }
     };
     w.onerror = e => { clearTimeout(to); reject(new Error(e.message || 'worker error')); };
-    w.postMessage({ type: 'init', model: model.buffer }, [model.buffer]);
+    w.postMessage({ type: 'init', model: model.buffer, numPoses: NUM_POSES }, [model.buffer]);
   });
 }
 

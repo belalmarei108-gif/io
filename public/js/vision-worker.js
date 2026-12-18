@@ -15,6 +15,7 @@ self.onmessage = async e => {
     try {
       const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
       const model = new Uint8Array(m.model);
+      if (m.numPoses) POSE_OPTS.numPoses = m.numPoses;
       let delegate = 'GPU';
       try {
         lm = await PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetBuffer: model, delegate: 'GPU' }, canvas: new OffscreenCanvas(1, 1), ...POSE_OPTS });

@@ -71,6 +71,8 @@ const ease = t => t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 function loop(now) {
   if (!running) return;
   requestAnimationFrame(loop);
+  // الأجهزة الضعيفة: 30 لقطة بالثانية بدل 60
+  if (document.body.classList.contains('vweak') && now - last < 30) return;
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!el || document.hidden) return;
   // التصويب

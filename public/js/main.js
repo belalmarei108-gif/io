@@ -2,7 +2,7 @@
 import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx } from './audio.js';
 import { SKINS, drawSkin } from './skins.js';
 import { initVoice, setMicGain, setVoiceVolume, startTalk, stopTalk, playVoice, setMicStream, wakeAudio } from './voice.js';
-import { setBoost, setDetW, initVision, detect, hitAt, torsoColor, centerColor, colorDist, chroma, rgbHex, state as vis } from './vision.js';
+import { setBoost, setDetW, setPoses, initVision, detect, hitAt, torsoColor, centerColor, colorDist, chroma, rgbHex, state as vis } from './vision.js';
 import { GUNS_SVG, SIGHTS } from './guns.js';
 import { FP, ICONS } from './fpguns.js';
 import { initViewmodel, vmSetGun, vmAds, vmFire, vmReload, vmStart } from './fpanim.js';
@@ -646,15 +646,15 @@ const veryWeak = (devKind === 'tablet' && Math.max(screen.width, screen.height) 
 if (veryWeak && !store.get('res', null)) prefs.res = '480';
 function applyQuality(fromDevice) {
   const dt = typeof device !== 'undefined' && device?.tier;
-  const vw = dt ? dt === 'vlow' : veryWeak;
+  const vw = veryWeak || dt === 'vlow'; // آيباد 6 وأمثاله: دايماً خفيف حتى لو اختار جهاز أقوى
   const q = prefs.qual === 'auto' ? (dt ? (dt === 'vlow' ? 'low' : dt) : weakDevice ? 'low' : 'med') : prefs.qual;
   document.body.dataset.q = q;
-  document.body.classList.toggle('vweak', vw && q === 'low');
-  setLite(q === 'low');
-  if (q === 'low' && vw) setDetW(256);
-  if (q === 'high') setDetW(640);
+  document.body.classList.toggle('vweak', vw);
+  setLite(q === 'low' || vw);
+  if (vw) { setDetW(256); setPoses(2); if (prefs.res !== '480') { prefs.res = '480'; store.set('res', '480'); } }
+  if (q === 'high' && !vw) setDetW(640);
   if (fromDevice) return vw ? '480' : q === 'low' ? '720' : q === 'med' ? '720' : '1080';
-  return prefs.qual === 'auto' ? null : q === 'low' ? '720' : q === 'med' ? '1080' : '1440';
+  return prefs.qual === 'auto' ? null : vw ? '480' : q === 'low' ? '720' : q === 'med' ? '1080' : '1440';
 }
 applyQuality();
 // الآيباد: لما تلف الشاشة أو تطلع من الفل سكرين، أحياناً اللعبة بتضل نص/ربع الشاشة → منرجّع المقاس الصح
@@ -939,13 +939,14 @@ function fireOnce() {
   }
   bloom = Math.min(0.06, bloom + w.spread * 0.5 + (w.auto ? 0.004 : 0.008));
   let best = null; for (const v of per.values()) if (!best || v.n > best.n) best = v;
-  { const [gx, gy] = gauss(); const hitIt = !!best && !(w.melee && best.size < cfg.game.meleeMinSize);
+  const who0 = best ? identify(best.pose) : null;
+  { const [gx, gy] = gauss(); const hitIt = !!best && !(w.melee && best.size < cfg.game.meleeMinSize) && !!who0 && !who0.none && !who0.ally;
     addShotFx(gx * spread * 0.4, gy * spread * 0.4, hitIt, best?.zones?.head > 0, w.melee);
     if (hitIt) (w.melee ? sfx.stab : sfx.impact)(); else if (!w.melee) sfx.ricochet(); }
   const msg = {};
   if (best && w.melee && best.size < cfg.game.meleeMinSize) { toast('قرّب أكثر عشان تضرب بالسكين'); best = null; }
   if (best) {
-    const who = identify(best.pose);
+    const who = who0;
     if (who?.ally) { toast('هذا من فريقك!'); }
     else if (who?.none) { notPlayerToast(); }
     else if (who) {

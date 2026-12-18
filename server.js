@@ -728,4 +728,5 @@ process.on('unhandledRejection', e => console.error('خطأ (السيرفر كم
 // منخلي السيرفر يزور حاله كل 10 دقايق عشان يضل صاحي دايماً.
 const SELF_URL = process.env.RENDER_EXTERNAL_URL || process.env.SELF_URL;
 if (SELF_URL) setInterval(() => { fetch(SELF_URL.replace(/\/$/, '') + '/healthz').catch(() => {}); }, 10 * 60 * 1000);
+server.on('error', e => { console.error('السيرفر ما قدر يشتغل:', e.message); process.exit(1); }); // Render بيعيد تشغيله لحاله
 server.listen(PORT, () => console.log(`طخطخة شغالة على http://localhost:${PORT}  (لوحة المدير: /admin.html${ADMIN_KEY ? '' : ' — اضبط ADMIN_KEY'})`));
