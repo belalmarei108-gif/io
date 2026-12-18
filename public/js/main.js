@@ -450,11 +450,21 @@ function buildWeapons() {
   $('weapons').innerHTML = enabledWeapons().map(([id, w]) => `<button type="button" data-w="${id}" aria-pressed="${id === me.weapon}" aria-label="${esc(w.name)}"><svg viewBox="0 0 300 160">${GUNS_SVG[id] || GUNS_SVG.pistol}</svg><span>${esc(w.name.split(' ')[0])}</span></button>`).join('');
 }
 $('weapons').addEventListener('click', e => { const id = e.target.closest('[data-w]')?.dataset.w; if (id && id !== me.weapon) setGun(id); });
+// مكان فوهة كل سلاح بالصورة (نسبة من العرض والطول) عشان ضو الطلقة يطلع منها
+const GUN_IMG = { pistol: { mx: .30, my: .244 }, rifle: { mx: .129, my: .118 }, smg: { mx: .132, my: .169 }, shotgun: { mx: .106, my: .073 }, sniper: { mx: .01, my: .176 }, knife: { mx: .3, my: .1 } };
+// نحمّل الصور من البداية عشان ما يصير تأخير لما يبدّل
+for (const k of Object.keys(GUN_IMG)) { const im = new Image(); im.src = `/img/fp/${k}.webp`; }
 function setGun(id, silent) {
   if (!cfg?.weapons[id]) id = enabledWeapons()[0]?.[0] || 'pistol';
   me.weapon = id; zoomOff();
   if (!silent) { send('weapon', id); sfx.swap(); }
   $('gunSvg').innerHTML = FP[id] || FP.pistol;
+  // صور الأسلحة الحقيقية بالإيدين (وإذا ما تحملت الصورة منرجع للرسمة)
+  const gi = $('gunImg'), m = GUN_IMG[id] || GUN_IMG.pistol;
+  gi.onload = () => document.body.classList.add('fpimg');
+  gi.onerror = () => document.body.classList.remove('fpimg');
+  gi.src = `/img/fp/${GUN_IMG[id] ? id : 'pistol'}.webp`;
+  $('viewmodel').style.setProperty('--mx', m.mx * 100 + '%'); $('viewmodel').style.setProperty('--my', m.my * 100 + '%');
   document.body.dataset.gun = id;
   for (const b of $('weapons').children) b.setAttribute('aria-pressed', b.dataset.w === id);
   renderHud();
