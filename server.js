@@ -544,13 +544,14 @@ io.on('connection', socket => {
     // السكين: بس إذا الهدف قريب كثير (جسمه مالي الشاشة تقريباً)
     if (w.melee && !(Number(msg.size) >= config.game.meleeMinSize)) return;
     // الطلقة بالراس بتقتل من أول مرة
-    if (zone === 'head' && config.game.headshotKills) return applyDamage(r, p, target, config.game.maxHitDamage, p.weapon, zone);
+    if (zone === 'head' && config.game.headshotKills && !w.melee) return applyDamage(r, p, target, config.game.maxHitDamage, p.weapon, zone);
     const mult = zone === 'head' ? w.headMult : zone === 'limb' ? w.limbMult : 1;
     // المسافة تقريبية من طول جسم الهدف بالصورة (0..1)، وكل سلاح إله مدى.
     const size = Math.min(1, Math.max(0.02, Number(msg.size) || 0.3));
-    const distM = Math.min(60, 1.7 / (size * 0.9)); // تقدير بالأمتار لزاوية كاميرا تلفون عادية
+    const distM = Math.min(150, 1.7 / (size * 0.9)); // تقدير بالأمتار لزاوية كاميرا تلفون عادية
     let falloff = 1;
     if (w.melee) return applyDamage(r, p, target, w.damage * mult, p.weapon, zone);
+    if (p.weapon === 'shotgun' && distM > w.rangeM * 2) return; // الخرطوش بس من قريب
     if (distM > w.rangeM) falloff = Math.max(w.minFalloff, 1 - (distM - w.rangeM) / (w.rangeM * 1.5));
     const pellets = Math.max(1, Math.min(w.pellets, Number(msg.pellets) || 1));
     applyDamage(r, p, target, w.damage * mult * falloff * pellets, p.weapon, zone);
@@ -643,10 +644,7 @@ io.on('connection', socket => {
     const key = ch === 'team' && teamish(r) && r.players.size > 2 ? 'T' + p.team : ch === 'leaders' ? 'L' : 'A';
     r.floor ||= new Map();
     const f = r.floor.get(key), now = Date.now();
-    if (f && f.id !== p.id && now - f.t < 900 && r.players.has(f.id)) {
-      if (now - (p.busyAt || 0) > 1500) { p.busyAt = now; socket.emit('floorBusy', { by: f.id }); }
-      return;
-    }
+    void f; // اللاسلكي: الاثنين بيقدروا يحكوا مع بعض بنفس الوقت
     r.floor.set(key, { id: p.id, t: now });
     const out = { from: p.id, ch, d: data, s: msg.s | 0 };
     for (const q of r.players.values()) {

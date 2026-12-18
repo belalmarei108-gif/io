@@ -1092,3 +1092,5 @@ small.lvl{font:700 11px var(--num);color:#ffd23f;background:rgba(255,210,63,.12)
 #inappBar{position:fixed;top:0;left:0;right:0;z-index:180;display:flex;align-items:center;justify-content:center;gap:10px;padding:calc(6px + var(--safe-t)) 10px 6px;background:#1b6dff;color:#fff;font-weight:700;font-size:13px}
 #inappBar[hidden]{display:none}
 #inappBar .btn{background:#fff;color:#0b3a8f;text-decoration:none;font-weight:800;padding:6px 12px}
+.dv-cam{display:block;width:100%;max-width:420px;margin:0 auto 12px;font-size:17px;padding:14px}
+#shirtP{font-size:13px;line-height:1.6;margin:0 0 8px}

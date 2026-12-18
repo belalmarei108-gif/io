@@ -2,7 +2,7 @@
   "game": {
     "maxHp": 100,
     "matchMinutes": 10,
-    "spawnProtectSec": 3,
+    "spawnProtectSec": 2,
     "radarRevealSec": 0,
     "radarShowAll": false,
     "maintenance": false,
@@ -11,8 +11,8 @@
     "regenPerSec": 10,
     "maxHitDamage": 100,
     "headshotKills": true,
-    "meleeMinSize": 0.72,
-    "respawnSec": 10
+    "meleeMinSize": 0.45,
+    "respawnSec": 2
   },
   "grenade": {
     "perLife": 2,
@@ -31,10 +31,10 @@
       "reloadMs": 1300,
       "auto": false,
       "pellets": 1,
-      "rangeM": 15,
-      "minFalloff": 0.6,
+      "rangeM": 45,
+      "minFalloff": 0.8,
       "zoom": 1,
-      "spread": 0.012,
+      "spread": 0.006,
       "melee": false
     },
     "rifle": {
@@ -48,10 +48,10 @@
       "reloadMs": 2100,
       "auto": true,
       "pellets": 1,
-      "rangeM": 30,
-      "minFalloff": 0.75,
+      "rangeM": 60,
+      "minFalloff": 0.85,
       "zoom": 1.4,
-      "spread": 0.018,
+      "spread": 0.008,
       "melee": false
     },
     "smg": {
@@ -65,10 +65,10 @@
       "reloadMs": 1700,
       "auto": true,
       "pellets": 1,
-      "rangeM": 12,
-      "minFalloff": 0.6,
+      "rangeM": 45,
+      "minFalloff": 0.8,
       "zoom": 1.2,
-      "spread": 0.026,
+      "spread": 0.011,
       "melee": false
     },
     "shotgun": {
@@ -82,10 +82,10 @@
       "reloadMs": 2600,
       "auto": false,
       "pellets": 8,
-      "rangeM": 7,
-      "minFalloff": 0.15,
+      "rangeM": 8,
+      "minFalloff": 0.0,
       "zoom": 1,
-      "spread": 0.07,
+      "spread": 0.045,
       "melee": false
     },
     "sniper": {
@@ -99,7 +99,7 @@
       "reloadMs": 3000,
       "auto": false,
       "pellets": 1,
-      "rangeM": 80,
+      "rangeM": 120,
       "minFalloff": 0.95,
       "zoom": 3.5,
       "spread": 0.0,
@@ -108,7 +108,7 @@
     "knife": {
       "name": "سكين",
       "enabled": true,
-      "damage": 50,
+      "damage": 100,
       "headMult": 1,
       "limbMult": 1,
       "fireIntervalMs": 550,
