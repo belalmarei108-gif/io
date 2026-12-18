@@ -80,42 +80,24 @@
     </div>
   </header>
 
-  <div class="hm-wrap">
-    <div class="hm-brand">
-      <div class="hm-logo">
-        <svg class="hm-ret" viewBox="0 0 200 200" aria-hidden="true">
-          <circle cx="100" cy="100" r="80" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="6 7" opacity=".55"/>
-          <circle cx="100" cy="100" r="62" fill="none" stroke="currentColor" stroke-width="3.5"/>
-          <circle cx="100" cy="100" r="4.5" fill="currentColor"/>
-          <path d="M100 18v44M100 138v44M18 100h44M138 100h44" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
-        </svg>
-        <h1>طخطخة</h1>
+  <div class="hm-wrap h2w">
+    <h1 class="h2-logo">طخطخة</h1>
+    <button id="rejoin" class="hm-rejoin" type="button" hidden>↩ ارجع للغرفة <b></b></button>
+    <div class="h2-tiles">
+      <button class="h2-t h2-create" id="create" type="button"><img src="/img/soldier.svg" alt="" aria-hidden="true"><span class="h2-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 7v10M7 12h10"/></svg></span><b>إنشاء غرفة</b><small>CREATE ROOM</small></button>
+      <div class="h2-t h2-join">
+        <div class="join"><input id="code" maxlength="4" inputmode="latin" autocapitalize="characters" placeholder="ABCD" aria-label="رمز الغرفة"><button class="h2-jbtn" id="join" type="button">دخول</button></div>
+        <b>دخول برمز</b><small>JOIN</small>
       </div>
-      <p class="hm-tag">افتح الكاميرا، وجّه على خصمك، واطخ.<br>قتال حقيقي بالشارع أو بالحديقة.</p>
-      <div id="topBox" hidden><h4>🏆 أبطال اليوم</h4><ol id="topList"></ol></div>
-      <div class="hm-badges"><span>📷 كاميرا حقيقية</span><span>👥 من 1 ضد 1 لـ 10 ضد 10</span><span>🎙 لاسلكي</span></div>
+      <button class="h2-t h2-prac" id="practice" type="button"><span class="h2-ico" aria-hidden="true">🎯</span><b>تدريب لحالي</b><small>TRAINING</small></button>
     </div>
-
-    <div class="hm-card">
-      <label class="hm-fld"><span>اسمك بالجولة</span>
-        <input id="name" maxlength="16" autocomplete="nickname" placeholder="مثلاً: صقر">
-      </label>
-      <div class="hm-fld"><span>لون تيشيرتك <small>(هيك اللعبة بتعرف مين طخيت)</small></span>
-        <div class="hm-shirt">
-          <div class="swatches" id="swatches"></div>
-          <button class="hm-cam" id="pickShirt" type="button" aria-label="التقط اللون من الكاميرا" title="التقط اللون من الكاميرا"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
-        </div>
-      </div>
-      <div class="skins" id="skins" hidden></div>
-
-      <button id="rejoin" class="hm-rejoin" type="button" hidden>↩ ارجع للغرفة <b></b></button>
-      <button class="hm-play" id="create" type="button"><b>إنشاء غرفة</b><small>العب مع أصحابك</small><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
-      <div class="join">
-        <input id="code" maxlength="4" inputmode="latin" autocapitalize="characters" placeholder="رمز الغرفة" aria-label="رمز الغرفة">
-        <button class="btn hm-join" id="join" type="button">دخول</button>
-      </div>
-      <button class="btn hm-prac" id="practice" type="button">🎯 تدريب لحالي</button>
+    <div class="h2-bar">
+      <label class="h2-nm"><span>اسمك</span><input id="name" maxlength="16" autocomplete="nickname" placeholder="مثلاً: صقر"></label>
+      <div class="h2-shirt"><span>لون تيشيرتك</span><div class="swatches" id="swatches"></div></div>
+      <button class="h2-cam" id="pickShirt" type="button" aria-label="صوّر تيشيرتك">📸 صوّر</button>
     </div>
+    <div class="skins" id="skins" hidden></div>
+    <div id="topBox" hidden><h4>🏆 أبطال اليوم</h4><ol id="topList"></ol></div>
   </div>
   <p class="fine hm-status" id="status">جاري الاتصال بالسيرفر…</p>
 </section>
