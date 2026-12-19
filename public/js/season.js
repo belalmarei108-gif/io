@@ -1,6 +1,6 @@
 // زينة الموسم: تتغير تلقائيًا حسب التاريخ (الرئيسية فقط، خفيفة على الجهاز)
 const SEASONS = {
-  xmas:   { fx: ['❄', '❅', '❆'], n: 26, cls: 'ss-xmas',   badge: '🎄 عيد ميلاد مجيد' },
+  xmas:   { fx: ['❄', '❅', '❆'], n: 40, cls: 'ss-xmas',   badge: '🎄 عيد ميلاد مجيد' },
   winter: { fx: ['❄', '❅', '❆'], n: 22, cls: 'ss-winter' },
   spring: { fx: ['🌸', '🌼'],     n: 12, cls: 'ss-spring' },
   summer: { fx: ['✨'],           n: 10, cls: 'ss-summer' },

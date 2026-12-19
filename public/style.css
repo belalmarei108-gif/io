@@ -1389,3 +1389,12 @@ body.ss-summer .ss-fx i{animation-duration:12s,3s!important;color:#ffe9a0}
 .ss-sum{background:#7a4a00cc!important;border-color:#ffc83d88!important}
 .ss-glasses{animation:ssBob 2.4s ease-in-out infinite}
 @keyframes ssBob{0%,100%{transform:translateX(-50%) translateY(0) rotate(-4deg)}50%{transform:translateX(-50%) translateY(.12em) rotate(-2deg)}}
+/* كريسماس متحرك: الأضواء تتمرجح وتلمع، بابا نويل ينطنط، الشجرة تلمع */
+body.ss-xmas .ss-garland i{animation:ssSwing2 2.2s ease-in-out infinite alternate,ssTw 1.4s ease-in-out infinite alternate}
+@keyframes ssSwing2{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+@keyframes ssTw{from{filter:brightness(.6)}to{filter:brightness(1.5)}}
+body.ss-xmas .ss-r svg{animation:ssHop 1.3s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes ssHop{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-10%) rotate(-8deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-6%) rotate(8deg)}}
+body.ss-xmas .ss-l svg{animation:ssGlow 1.6s ease-in-out infinite alternate}
+@keyframes ssGlow{from{filter:drop-shadow(0 0 2px #ffd34d66)}to{filter:drop-shadow(0 0 12px #ffd34d)}}
+.ss-fx i{z-index:0}
