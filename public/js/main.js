@@ -2,7 +2,7 @@
 import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx, winSong, stopWinSong, heartbeat, stopHeart, killConfirm } from './audio.js';
 import { SKINS, drawSkin } from './skins.js';
 import { initVoice, setMicGain, setVoiceVolume, startTalk, stopTalk, playVoice, setMicStream, wakeAudio } from './voice.js';
-import { setBoost, setDetW, setPoses, initVision, detect, hitAt, torsoColor, centerColor, colorDist, chroma, rgbHex, state as vis } from './vision.js';
+import { setBoost, setDetW, setPoses, initVision, detect, hitAt, torsoColor, centerColor, colorDist, shirtDist, chroma, rgbHex, state as vis } from './vision.js';
 import { GUNS_SVG, SIGHTS } from './guns.js';
 import { FP, ICONS } from './fpguns.js';
 import { initViewmodel, vmSetGun, vmAds, vmFire, vmReload, vmStart } from './fpanim.js';
@@ -575,13 +575,14 @@ async function startCamera(force) {
   if (!navigator.mediaDevices?.getUserMedia) { toast('المتصفح ما بيدعم الكاميرا. افتح الرابط بـ Chrome أو Safari وعلى https'); return false; }
   camStream?.getTracks().forEach(t => t.stop());
   const apple = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const maxH = Math.min(+prefs.res, apple ? 1080 : 2160, cfg?.game?.maxVideoHeight || 2160); // الآيباد/الآيفون بيعلّقوا على 4K
+  const maxH = Math.min(+prefs.res, apple ? 1080 : 2160, cfg?.game?.maxVideoHeight || 2160);
+  const capH = devKind === 'phone' ? Math.min(maxH, 720) : maxH; // التلفون: 720 عشان ما يسخن // الآيباد/الآيفون بيعلّقوا على 4K
   // التلفون: الكاميرا الخلفية بس (exact). اللابتوب ما فيه كاميرا خلفية، فبيستعمل كاميرته.
   const phone = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
   const fm = phone ? { exact: 'environment' } : { ideal: 'environment' };
   const tries = [
-    { facingMode: fm, height: { ideal: maxH }, width: { ideal: Math.round(maxH * 16 / 9) }, frameRate: { ideal: 30 } },
-    { facingMode: fm, height: { ideal: Math.min(maxH, 1080) }, frameRate: { ideal: 30 } },
+    { facingMode: fm, height: { ideal: capH }, width: { ideal: Math.round(capH * 16 / 9) }, frameRate: { ideal: 30, max: 30 } },
+    { facingMode: fm, height: { ideal: Math.min(capH, 1080) }, frameRate: { ideal: 30, max: 30 } },
     { facingMode: fm },
     ...(phone ? [] : [true]),
   ];
@@ -654,7 +655,8 @@ function applyQuality(fromDevice) {
   setLite(q === 'low' || vw);
   if (vw) { setDetW(256); setPoses(2); if (prefs.res !== '480') { prefs.res = '480'; store.set('res', '480'); } }
   if (q === 'high' && !vw) setDetW(640);
-  if (fromDevice) return vw ? '480' : q === 'low' ? '720' : q === 'med' ? '720' : '1080';
+  // التلفونات: الكاميرا 720 بتكفي (1080 بتسخّن التلفون بدون فايدة)
+  if (fromDevice) return vw ? '480' : q === 'low' || q === 'med' || devKind === 'phone' ? '720' : '1080';
   return prefs.qual === 'auto' ? null : vw ? '480' : q === 'low' ? '720' : q === 'med' ? '1080' : '1440';
 }
 applyQuality();
@@ -677,7 +679,7 @@ setInterval(() => {
 }, 4000);
 
 // ---------- حلقة الفحص ----------
-let detecting = false, skip = 0;
+let detecting = false, skip = 0, lastDet = 0;
 function startDetectLoop() {
   if (detecting) return; detecting = true;
   const step = () => {
@@ -686,7 +688,10 @@ function startDetectLoop() {
     // الأجهزة الضعيفة (متل آيباد 6): منفحص أقل عشان الكاميرا ما تعلّق
     const every = vis.ms > 120 ? 4 : vis.ms > 70 ? 3 : vis.ms > 40 ? 2 : 1;
     const ev2 = document.body.classList.contains('vweak') ? Math.max(3, every) : every;
-    if (skip++ % ev2 === 0) {
+    // حد أعلى لعدد الفحوصات بالثانية: التلفون ما بيحتاج أكثر من ~15 بالثانية، وهيك ما بيسخن وما بيخلص شحنه بسرعة
+    const t = performance.now(), gap = document.body.classList.contains('vweak') ? 110 : devKind === 'pc' ? 33 : 66;
+    if (skip++ % ev2 === 0 && t - lastDet >= gap) {
+      lastDet = t;
       try { detect(video, cropZoom); } catch (e) { console.warn(e); }
     }
     if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(step); else requestAnimationFrame(step);
@@ -715,7 +720,10 @@ function renderLobby() {
   const mine = room.players.find(p => p.id === meId);
   $('modes').classList.toggle('locked', !host);
   const note = document.querySelector('.lb-note');
-  if (note) note.textContent = room.mode === 'zombie' ? '🧟 زومبي: واحد عشوائي بيبلش زومبي، وكل حدا بيقتله بيصير زومبي معه. البشر بيربحوا إذا ضل منهم حدا لآخر الوقت.' : room.mode === 'duel' ? '1 ضد 1: أول قتلة بتنهي الجولة، وبعد 3 ثواني بتبلش الجاية (3-2-1).' : 'الجولة بتخلص على الوقت بس، واللي بيموت بيرجع بعد 10 ثواني.';
+  if (note) {
+    const modeRule = room.mode === 'duel' ? 'أول قتلة بتنهي الجولة' : 'الجولة بتخلص على الوقت، واللي بيموت بيرجع بعد 10 ثواني';
+    note.innerHTML = `<b>📜 القوانين</b> ${modeRule} · كل لاعب يصوّر تيشيرته ولونه غير عن الباقي · ما بينحسب إلا اللاعبين · <b class="lt">💡 العبوا بمكان ضوه قوي</b>`;
+  }
   const mkey = room.mode === 'teams' ? ({ 2: 'teams2', 4: 'teams4' }[room.teamSize] || 'teams') : room.mode;
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === mkey);
   const cap = room.mode === 'teams' ? (room.teamSize || 10) : 10;
@@ -724,7 +732,7 @@ function renderLobby() {
     const isLead = room.mode === 'teams' && room.leaders?.[p.team] === p.id && room.players.filter(q => q.team === p.team).length > 1;
     const canLead = false;
     const team = '';
-    return `<li><span class="sw" style="background:${esc(p.color)}"></span><span class="nm">${isLead ? '<span class="crown">♛ </span>' : ''}${esc(p.name)}${p.id === meId ? ' (أنت)' : ''} <small class="lvl">Lv ${p.lvl || 0}</small></span>${team}${canLead ? `<button class="tg" data-lead="${esc(p.id)}" type="button">خلّيه قائد</button>` : ''}${p.id === room.host ? '<span class="tg">المضيف</span>' : ''}<span class="tg ${p.ready ? 'rd' : ''}">${p.offline ? 'منقطع' : p.ready ? 'جاهز' : 'مش جاهز'}</span></li>`;
+    return `<li><span class="sw" style="background:${esc(p.color)}"></span><span class="nm">${isLead ? '<span class="crown">♛ </span>' : ''}${esc(p.name)}${p.id === meId ? ' (أنت)' : ''} <small class="lvl">Lv ${p.lvl || 0}</small></span>${team}${canLead ? `<button class="tg" data-lead="${esc(p.id)}" type="button">خلّيه قائد</button>` : ''}${p.id === room.host ? '<span class="tg">المضيف</span>' : ''}${p.id === room.host && !p.offline ? '' : `<span class="tg ${p.ready ? 'rd' : ''}">${p.offline ? 'منقطع' : p.ready ? 'جاهز' : 'مش جاهز'}</span>`}</li>`;
   };
   if (room.mode === 'teams') {
     const t = [0, 1].map(k => room.players.filter(p => p.team === k));
@@ -745,11 +753,12 @@ function renderLobby() {
   }
   $('readyBtn').textContent = mine?.ready ? 'مش جاهز' : 'جاهز';
   $('startBtn').hidden = !host;
+  $('readyBtn').hidden = host; // صاحب الغرفة بس بيكبس «ابدأ»
   const chips = (el, list, cur, lbl) => { el.innerHTML = list.map(v => `<button type="button" data-v="${v}" aria-pressed="${v === cur}" ${host ? '' : 'disabled'}>${lbl(v)}</button>`).join(''); };
   chips($('rounds'), [1, 3, 5, 7, 9], room.rounds || 1, v => v);
   chips($('duration'), [3, 5, 10, 15, 20, 30, 45, 60, 90, 120], room.minutes || 10, v => v < 60 ? v + 'د' : v === 60 ? 'ساعة' : v === 90 ? 'ساعة ونص' : 'ساعتين');
   if (document.activeElement !== $('lobbyName')) $('lobbyName').value = mine?.name || prefs.name;
-  const notReady = room.players.filter(p => !p.ready && !p.offline);
+  const notReady = room.players.filter(p => !p.ready && !p.offline && p.id !== room.host);
   $('startBtn').disabled = room.players.length < 2 || notReady.length > 0;
   readyDeadline = room.readyAt ? Date.now() + (room.readyAt - room.now) : 0; readyTick();
   $('lobbyHint').textContent = room.players.length < 2 ? 'ناطرين لاعب ثاني… شارك الرمز.'
@@ -909,7 +918,7 @@ function buildWeapons() {
 }
 $('weapons').addEventListener('click', e => { const id = e.target.closest('[data-w]')?.dataset.w; if (id && id !== me.weapon) setGun(id); });
 // مكان فوهة كل سلاح بالصورة (نسبة من العرض والطول) عشان ضو الطلقة يطلع منها
-const GUN_IMG = { pistol: { mx: .5, my: .3, src: '/img/fp/pistol-rear.svg' }, rifle: { mx: .129, my: .118 }, smg: { mx: .132, my: .169 }, shotgun: { mx: .106, my: .073 }, sniper: { mx: .01, my: .176 }, knife: { mx: .3, my: .1 } };
+const GUN_IMG = { pistol: { mx: .5, my: .3, src: '/img/fp/pistol-rear.svg' }, rifle: { mx: .129, my: .118 }, smg: { mx: .5, my: .3, src: '/img/fp/smg-rear.svg' }, shotgun: { mx: .106, my: .073 }, sniper: { mx: .01, my: .176 }, knife: { mx: .3, my: .1 } };
 // نحمّل الصور من البداية عشان ما يصير تأخير لما يبدّل
 for (const k of Object.keys(GUN_IMG)) { const im = new Image(); im.src = GUN_IMG[k].src || `/img/fp/${k}.webp`; }
 initViewmodel($('viewmodel')); vmStart();
@@ -1193,11 +1202,12 @@ function identify(poseIdx) {
   const rgb = torsoColor(video, poseIdx);
   if (!rgb) return null; // ما شفنا التيشيرت منيح: ما منحسبها على حدا
   const scored = [...enemies.map(p => ({ p, ally: false })), ...allies.map(p => ({ p, ally: true }))]
-    .map(o => ({ ...o, d: colorDist(rgb, o.p.color) })).sort((a, b) => a.d - b.d);
+    .map(o => ({ ...o, d: shirtDist(rgb, o.p.color) })).sort((a, b) => a.d - b.d);
   const best = scored[0];
   if (!best) return null;
   // لازم يطابق بدقة: الألوان العادية (أسود/أبيض/رمادي) كل الناس لابسينها فبدها تطابق أدق كثير
-  const thr = o => chroma(o.p.color) < 18 ? 10 : (enemies.length === 1 ? 28 : 25);
+  // أوسع من قبل عشان اللاعب الحقيقي ينحسب حتى لو الضو تغيّر (كانت تقول «مش لاعب» عالغلط)
+  const thr = o => chroma(o.p.color) < 18 ? 20 : (enemies.length === 1 ? 36 : 32);
   if (best.ally && best.d < thr(best)) return { ally: true, ...best.p };
   // لازم لون التيشيرت يطابق لاعب بالغرفة، حتى لو واحد ضد واحد (عشان الناس اللي مش لاعبين ما ينحسبوا)
   const firstEnemy = scored.find(s => !s.ally);

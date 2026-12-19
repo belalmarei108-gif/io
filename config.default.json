@@ -76,7 +76,7 @@
       "pellets": 1,
       "rangeM": 45,
       "minFalloff": 0.8,
-      "zoom": 1.2,
+      "zoom": 1.5,
       "spread": 0.011,
       "melee": false
     },

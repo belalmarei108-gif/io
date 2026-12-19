@@ -218,7 +218,8 @@ function selfView(p) {
 const READY_MS = 60000;
 function readyCheck(r) {
   const ps = [...r.players.values()].filter(p => !p.offline);
-  const need = r.phase === 'lobby' && ps.length >= 2 && ps.some(p => !p.ready);
+  // صاحب الغرفة ما بيحتاج يكبس جاهز: كبسة «ابدأ» هي جاهز تبعه
+  const need = r.phase === 'lobby' && ps.length >= 2 && ps.some(p => !p.ready && p.id !== r.host);
   if (need && !r.readyAt) { r.readyAt = Date.now() + READY_MS; clearTimeout(r.readyT); r.readyT = setTimeout(() => readyExpire(r), READY_MS); }
   else if (!need && r.readyAt) { clearTimeout(r.readyT); r.readyAt = 0; }
 }
@@ -549,7 +550,7 @@ io.on('connection', socket => {
     const { r } = ctx(); if (!r || r.host !== socket.id || r.phase === 'playing' || r.phase === 'between') return;
     if (r.players.size < 2) return socket.emit('toast', 'لازم لاعبين على الأقل');
     if (r.mode === 'duel' && r.players.size !== 2) return socket.emit('toast', '1 ضد 1 بدها لاعبين بالزبط');
-    const notReady = [...r.players.values()].filter(p => !p.ready && !p.offline);
+    const notReady = [...r.players.values()].filter(p => !p.ready && !p.offline && p.id !== r.host);
     if (notReady.length) return socket.emit('toast', `لازم الكل يكبس جاهز. لسا: ${notReady.map(p => p.name).join('، ')}`);
     if (r.mode === 'teams') {
       const n = [0, 1].map(t => [...r.players.values()].filter(p => p.team === t).length);

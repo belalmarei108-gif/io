@@ -118,7 +118,6 @@
       <button data-mode="teams4" type="button"><b>4 ضد 4</b><span class="dots"><i></i><i></i><i></i><i></i><em>VS</em><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i></span><small>فريقين</small></button>
       <button data-mode="teams" type="button"><b>فرق كبيرة</b><span class="dots"><i></i><i></i><i></i><i></i><i></i><em>VS</em><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i></span><small>لحد 10 ضد 10</small></button>
       <button data-mode="ffa" type="button"><b>كل واحد لحاله</b><span class="dots"><i class="r"></i><i style="background:#ffc83d"></i><i style="background:#5be38a"></i><i style="background:#b06bff"></i><i></i><i style="background:#ff8a3d"></i></span><small>لحد 20 لاعب</small></button>
-      <button data-mode="zombie" type="button"><b>🧟 زومبي</b><span class="dots"><i style="background:#5be38a"></i><em>→</em><i></i><i></i><i></i></span><small>اللي بيموت بيصير زومبي</small></button>
     </div>
     <div class="lb1-row"><span class="lb1-h">عدد الجولات</span><div class="lb1-chips" id="rounds"></div></div>
     <div class="lb1-row"><span class="lb1-h">مدة الجولة</span><div class="lb1-chips" id="duration"></div></div>
@@ -221,8 +220,9 @@
   <div id="slots">
     <button id="nade" class="slot" type="button" aria-label="قنبلة: امسك وصوّب وافلت"><span data-ico="grenade"></span><span>قنبلة</span><small id="nadeN">2</small></button>
     <div id="weapons"></div>
-    <button id="heal" class="slot" type="button" aria-label="هيل: +50 صحة"><span class="healIco">✚</span><span>هيل</span><small id="healN">2</small></button>
   </div>
+  <!-- هيل: زر لحاله فوق زر التعبئة (كان فوق الأسلحة وما بينكبس) -->
+  <button id="heal" type="button" aria-label="هيل: +50 صحة"><span class="healIco">✚</span><small id="healN">2</small></button>
 
   <img id="specView" alt="" hidden>
   <div id="dead" hidden>

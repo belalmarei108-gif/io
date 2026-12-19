@@ -211,3 +211,12 @@ export function colorDist(rgb, hex) {
   const a = lab(rgb), b = lab(hexRgb(hex));
   return Math.hypot((a[0] - b[0]) * 0.5, a[1] - b[1], a[2] - b[2]);
 }
+// مطابقة التيشيرت باللعب: الإضاءة بتغيّر الفتاحة كثير، فمنعطيها وزن أقل، ومنركّز على اللون نفسه
+export function shirtDist(rgb, hex) {
+  const a = lab(rgb), b = lab(hexRgb(hex));
+  const cb = Math.hypot(b[1], b[2]);
+  if (cb < 18) { // تيشيرت أسود/أبيض/رمادي: الفتاحة مهمة بس بتسامح، واللون لازم يكون باهت كمان
+    return Math.hypot((a[0] - b[0]) * 0.45, Math.max(0, Math.hypot(a[1], a[2]) - 14) * 0.9);
+  }
+  return Math.hypot((a[0] - b[0]) * 0.3, a[1] - b[1], a[2] - b[2]);
+}

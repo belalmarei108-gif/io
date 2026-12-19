@@ -1283,3 +1283,25 @@ body.vweak #home .h2-cam{animation:none}
 /* رقم النسخة: دايماً ظاهر بزاوية الصفحة الرئيسية */
 #ver{position:absolute;left:calc(8px + env(safe-area-inset-left));bottom:calc(4px + env(safe-area-inset-bottom));font-size:11px;color:#9aa;opacity:.8;z-index:5;pointer-events:none;direction:rtl}
 #home{position:relative}
+
+#lobby #readyBtn[hidden],#readyBtn[hidden]{display:none!important}
+
+/* الرشاش: نفس طريقة المسدس (من ورا + عدسة نقطة حمرا، وبالتصويب بتطلع العدسة بالنص وبتكبّر) */
+body.fpimg[data-gun=smg] #game #viewmodel{width:var(--pw)!important;height:var(--pw)!important;right:auto!important;bottom:auto!important;left:calc(57% - var(--pw) * .5)!important;top:calc(100% - var(--pw) * .5)!important;transform-origin:50% 21.5%!important;transition:left .16s ease-out,top .16s ease-out}
+body.fpimg.ads[data-gun=smg] #game #viewmodel{left:calc(50% - var(--pw) * .47)!important;top:calc(50% - var(--pw) * .175)!important;right:auto!important;bottom:auto!important}
+body.fpimg[data-gun=smg] #rds,body.fpimg.ads[data-gun=smg] #rdsCenter{display:none!important}
+body.ads[data-gun=smg] #xhair,body.ads[data-gun=smg] #adsSight{display:none!important}
+
+/* زر الهيل: دائرة خضرا فوق زر التعبئة */
+#game #heal{position:fixed!important;right:calc(var(--E) + clamp(78px,25vh,104px) + 10px)!important;bottom:calc(var(--B) + clamp(44px,13vh,56px) + 12px)!important;width:clamp(44px,13vh,56px)!important;height:clamp(44px,13vh,56px)!important;border-radius:50%;background:rgba(30,160,80,.28)!important;border:2px solid #5be38a!important;color:#fff;display:grid;place-items:center;padding:0;z-index:6}
+#game #heal .healIco{font:900 24px/1 var(--num);color:#5be38a}
+#game #heal small{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#5be38a;color:#06240f;font:800 12px/20px var(--num);text-align:center;padding:0 4px}
+#game #heal:disabled{opacity:.35}
+@media (orientation:portrait){#game #heal{right:calc(var(--E) + clamp(78px,12vh,104px) + 10px)!important;bottom:calc(var(--B) + clamp(44px,13vh,56px) + 12px)!important}}
+
+/* القوانين بالغرفة: بوكس واضح */
+#lobby .lb-note{margin:4px 0 0;font-size:12px;line-height:1.5;color:#f1e6c8;background:rgba(255,196,0,.1);border:1px solid rgba(255,196,0,.55);border-radius:10px;padding:5px 10px;text-align:right}
+#lobby .lb-note b{color:#ffd24a}
+#lobby .lb-note b.lt{color:#fff;background:#b8860b;border-radius:6px;padding:0 6px;white-space:nowrap}
+#lobby .lb-note{font-size:11px;line-height:1.45;padding:3px 8px}
+#lobby #modes button[data-mode=ffa]{grid-column:span 2}
