@@ -175,7 +175,9 @@ function musicSetup() {
   return true;
 }
 function syncMusic() {
-  const onHome = $('home')?.classList.contains('on') && !document.hidden;
+  // الموسيقى: من أول ما يكبس START، بكل القوائم (الرئيسية والغرفة)، وبتوقف وقت اللعب وبشاشة النتيجة
+  const inGame = $('game')?.classList.contains('on') || $('end')?.classList.contains('on');
+  const onHome = !document.hidden && !!$('gate')?.dataset.busy && !inGame;
   if (!menuMusic) return;
   const ctx = getCtx(), want = onHome && musicWanted;
   if (musicGain) {
