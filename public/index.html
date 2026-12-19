@@ -32,7 +32,7 @@
 
 <!-- ======= الشاشة الرئيسية ======= -->
 <section id="home" class="screen on">
-  <div id="gate" role="button" tabindex="0" aria-label="اكبس للبدء">
+  <div id="gate" role="button" tabindex="0" aria-label="اضغط للبدء">
     <div class="gt2-bg" aria-hidden="true"></div>
     <img class="gt2-sol" src="/img/soldier.svg" alt="" aria-hidden="true">
     <div class="gt2-scope" aria-hidden="true"><i></i></div>
@@ -47,8 +47,8 @@
   <!-- تسجيل الدخول: مرة وحدة، والحساب بيضل محفوظ لحد ما يعمل تسجيل خروج -->
   <div id="devModal" hidden>
     <div class="dv-card">
-      <h2>شو جهازك؟</h2>
-      <p class="dv-sub" id="dvSub">منختار جودة اللعبة على قد جهازك، عشان ما تعلق.</p>
+      <h2>ما نوع جهازك؟</h2>
+      <p class="dv-sub" id="dvSub">نختار جودة اللعبة حسب جهازك، حتى لا تعلق.</p>
       <div class="dv-list" id="dvList"></div>
       <button class="btn ghost dv-back" id="dvBack" type="button" hidden>‹ رجوع</button>
     </div>
@@ -58,15 +58,15 @@
     <div class="lg-card">
       <div class="lg-head">
         <svg class="lg-ret" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="62" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="100" cy="100" r="7" fill="currentColor"/><path d="M100 18v44M100 138v44M18 100h44M138 100h44" stroke="currentColor" stroke-width="8" stroke-linecap="round"/></svg>
-        <div><h2>أهلاً فيك بطخطخة</h2><p>سجّل دخولك مرة وحدة، وحسابك بيضل محفوظ دايماً.</p></div>
+        <div><h2>أهلًا بك في طخطخة</h2><p>سجّل دخولك مرة واحدة، ويبقى حسابك محفوظًا.</p></div>
       </div>
       <div id="gBox" hidden>
         <div id="gBtn"></div>
         <div class="lg-or"><span>أو</span></div>
       </div>
-      <label class="hm-fld"><span>اسمك باللعبة</span><input id="lgName" maxlength="16" autocomplete="nickname" placeholder="مثلًا: صقر"></label>
+      <label class="hm-fld"><span>اسمك في اللعبة</span><input id="lgName" maxlength="16" autocomplete="nickname" placeholder="مثلًا: صقر"></label>
       <button class="btn lg-go" id="lgGo" type="button">دخول ▶</button>
-      <p class="lg-note">🔒 ما منطلب إيميل ولا كلمة سر. حسابك بيضل على هالجهاز لحد ما تكبس "تسجيل خروج".</p>
+      <p class="lg-note">🔒 لا نطلب بريدًا ولا كلمة سر. يبقى حسابك على هذا الجهاز حتى تضغط "تسجيل خروج".</p>
     </div>
   </div>
   <div class="hm-bg" aria-hidden="true"><i class="hm-sweep"></i><i class="hm-grid"></i></div>
@@ -113,11 +113,11 @@
   <div class="lb1-main">
     <div class="lb1-h">نوع اللعب</div>
     <div class="modes lb1-modes" id="modes">
-      <button data-mode="duel" type="button"><b>1 ضد 1</b><span class="dots"><i></i><em>VS</em><i class="r"></i></span><small>أول قتلة بتنهي الجولة</small></button>
-      <button data-mode="teams2" type="button"><b>2 ضد 2</b><span class="dots"><i></i><i></i><em>VS</em><i class="r"></i><i class="r"></i></span><small>فريقين صغار</small></button>
-      <button data-mode="teams4" type="button"><b>4 ضد 4</b><span class="dots"><i></i><i></i><i></i><i></i><em>VS</em><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i></span><small>فريقين</small></button>
-      <button data-mode="teams" type="button"><b>فرق كبيرة</b><span class="dots"><i></i><i></i><i></i><i></i><i></i><em>VS</em><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i></span><small>لحد 10 ضد 10</small></button>
-      <button data-mode="ffa" type="button"><b>كل واحد لحاله</b><span class="dots"><i class="r"></i><i style="background:#ffc83d"></i><i style="background:#5be38a"></i><i style="background:#b06bff"></i><i></i><i style="background:#ff8a3d"></i></span><small>لحد 20 لاعب</small></button>
+      <button data-mode="duel" type="button"><b>1 ضد 1</b><span class="dots"><i></i><em>VS</em><i class="r"></i></span><small>أول إصابة قاتلة تنهي الجولة</small></button>
+      <button data-mode="teams2" type="button"><b>2 ضد 2</b><span class="dots"><i></i><i></i><em>VS</em><i class="r"></i><i class="r"></i></span><small>فريقان صغيران</small></button>
+      <button data-mode="teams4" type="button"><b>4 ضد 4</b><span class="dots"><i></i><i></i><i></i><i></i><em>VS</em><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i></span><small>فريقان</small></button>
+      <button data-mode="teams" type="button"><b>فرق كبيرة</b><span class="dots"><i></i><i></i><i></i><i></i><i></i><em>VS</em><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i></span><small>حتى 10 ضد 10</small></button>
+      <button data-mode="ffa" type="button"><b>كل لاعب لوحده</b><span class="dots"><i class="r"></i><i style="background:#ffc83d"></i><i style="background:#5be38a"></i><i style="background:#b06bff"></i><i></i><i style="background:#ff8a3d"></i></span><small>حتى 20 لاعبًا</small></button>
     </div>
     <div class="lb1-row"><span class="lb1-h">عدد الجولات</span><div class="lb1-chips" id="rounds"></div></div>
     <div class="lb1-row"><span class="lb1-h">مدة الجولة</span><div class="lb1-chips" id="duration"></div></div>
@@ -129,7 +129,7 @@
     <label class="lb1-name">اسمك <input id="lobbyName" maxlength="16"></label>
     <ul class="plist" id="plist"></ul>
     <div id="voteBox" hidden>
-      <h3>اختار قائد فريقك</h3>
+      <h3>اختر قائد فريقك</h3>
       <div id="voteList"></div>
       <p class="fine" id="voteHint"></p>
     </div>
@@ -159,8 +159,8 @@
   <!-- يسار تحت الرادار: اللاسلكي، وتحته الفلاش -->
   <div id="leftCol">
     <div id="comms" class="gl">
-      <button id="talkTeam" data-lbl="لاسلكي" class="radio" type="button" aria-label="لاسلكي: اكبس مرة واحكي، واكبس كمان مرة لتوقف"><span class="rIco" data-ico="radio"></span><i class="sig"><b></b><b></b><b></b></i><em class="rLbl">لاسلكي</em></button>
-      <button id="talkLead" class="chSw" type="button" aria-label="مع مين بتحكي"><span class="chIco" data-ico="people"></span><span id="talkTeamLbl">فريقي</span></button>
+      <button id="talkTeam" data-lbl="لاسلكي" class="radio" type="button" aria-label="لاسلكي: اضغط لتتكلم، واضغط مرة ثانية لتتوقف"><span class="rIco" data-ico="radio"></span><i class="sig"><b></b><b></b><b></b></i><em class="rLbl">لاسلكي</em></button>
+      <button id="talkLead" class="chSw" type="button" aria-label="مع من تتكلم"><span class="chIco" data-ico="people"></span><span id="talkTeamLbl">فريقي</span></button>
     </div>
     <button id="qcBtn" data-lbl="رسائل" class="gl round" type="button" aria-label="رسائل سريعة">💬</button>
     <div id="qcMenu" hidden></div>
@@ -197,14 +197,14 @@
   <div id="announce"></div>
 
   <!-- السلاح بالإيد (من عين اللاعب) -->
-  <div id="nextRound" hidden><span>الجولة الجاية بعد</span><b>3</b></div>
-    <div id="nadeWarn" hidden role="alert"><b>⚠ اهرب اهرب! المكان فيه قنبلة</b><small></small></div>
+  <div id="nextRound" hidden><span>الجولة التالية بعد</span><b>3</b></div>
+    <div id="nadeWarn" hidden role="alert"><b>⚠ اهرب! توجد قنبلة قريبة</b><small></small></div>
     <div id="viewmodel"><img id="gunImg" alt="" draggable="false" decoding="async"><svg id="gunSvg" viewBox="0 0 400 400"></svg><div id="muzzle"></div><div id="rds" aria-hidden="true"><i></i></div></div>
 
   <div id="reloadHint" hidden>RELOAD</div>
-  <div id="boxMsg" hidden><b>📦 صندوق عالأرض!</b><small>وجّه الكاميرا لتحت لتلاقيه</small><i id="boxBar"></i></div>
+  <div id="boxMsg" hidden><b>📦 صندوق على الأرض!</b><small>وجّه الكاميرا للأسفل لتجده</small><i id="boxBar"></i></div>
   <div id="boxOpen" hidden><div class="bx">📦</div><button id="boxBtn" type="button">افتح الصندوق</button></div>
-  <div id="scanMsg" hidden>SCAN THE FLOOR FOR AMMO<small>وجّه الكاميرا عالأرض لتلاقي مخزن</small></div>
+  <div id="scanMsg" hidden>SCAN THE FLOOR FOR AMMO<small>وجّه الكاميرا إلى الأرض لتجد مخزنًا</small></div>
   <div id="dmgLayer"></div>
   <div id="rdsCenter" aria-hidden="true"><i></i></div>
   <div id="talking"></div>
@@ -219,19 +219,19 @@
 
   <!-- تحت بالنص: القنبلة والأسلحة -->
   <div id="slots">
-    <button id="nade" data-lbl="قنبلة" class="slot" type="button" aria-label="قنبلة: امسك وصوّب وافلت"><span data-ico="grenade"></span><span>قنبلة</span><small id="nadeN">2</small></button>
+    <button id="nade" data-lbl="قنبلة" class="slot" type="button" aria-label="قنبلة: اضغط لترمي أو اسحب لتصوّب"><span data-ico="grenade"></span><span>قنبلة</span><small id="nadeN">2</small></button>
     <div id="weapons"></div>
   </div>
   <!-- هيل: زر لحاله فوق زر التعبئة (كان فوق الأسلحة وما بينكبس) -->
-  <button id="heal" data-lbl="هيل" type="button" aria-label="هيل: +50 صحة"><span class="healIco">✚</span><small id="healN">2</small></button>
+  <button id="heal" data-lbl="علاج" type="button" aria-label="علاج: +50 صحة"><span class="healIco">✚</span><small id="healN">2</small></button>
 
   <img id="specView" alt="" hidden>
   <div id="dead" hidden>
     <h2 class="go">GAME OVER</h2>
     <p id="deadBy"></p>
-    <p class="wait">وقّف واستنى… بترجع تلعب بعد <b id="respIn">10</b> ثواني</p>
+    <p class="wait">انتظر… تعود للعب بعد <b id="respIn">10</b> ثواني</p>
     <div class="spec">
-      <span>تفرّج على:</span>
+      <span>شاهد:</span>
       <div id="specList"></div>
     </div>
   </div>
@@ -275,8 +275,8 @@
 <!-- ======= التقاط لون التيشيرت ======= -->
 <div id="shirtModal" class="modal" hidden>
   <div class="panel">
-    <h2 id="shirtH">صوّر أواعيك</h2>
-    <p class="fine" id="shirtP">وجّه الكاميرا على أواعيك اللي لابسها هلأ (أو خلي صاحبك يصوّرك). اللعبة بتحفظ لونها، وما بتطخ إلا اللاعبين اللي صوّروا حالهم — الناس اللي حواليكم ما بتنحسب.</p>
+    <h2 id="shirtH">صوّر ملابسك</h2>
+    <p class="fine" id="shirtP">وجّه الكاميرا على ملابسك (أو اطلب من صديقك أن يصوّرك). تحفظ اللعبة لونها، ولا تُحسب الإصابة إلا على اللاعبين.</p>
     <div class="shirt-cam"><video id="shirtCam" playsinline muted autoplay></video><i class="shirt-box"></i></div>
     <div class="shirt-res"><span id="shirtSw"></span><button class="btn primary" id="shirtTake" type="button">📸 صوّر واحفظ</button></div>
     <button class="btn ghost" id="shirtClose" type="button">إلغاء</button>
@@ -286,25 +286,25 @@
 <!-- ======= طريقة اللعب ======= -->
 <div id="permTip" class="modal" hidden>
   <div class="panel scroll-y">
-    <h2>خلّي سفاري ما يرجع يسألك</h2>
-    <p>سفاري بيسأل عن الكاميرا والمايك والموقع كل ما تفتح اللعبة، إلا إذا حكيتله "اسمح دايماً". مرة وحدة بس:</p>
+    <h2>حتى لا يسألك سفاري كل مرة</h2>
+    <p>يسأل سفاري عن الكاميرا والمايك والموقع كل مرة. اختر "السماح دائمًا" مرة واحدة:</p>
     <ol class="how">
-      <li>فوق جنب الرابط، اكبس على <b>aA</b> (أو أيقونة ☰).</li>
-      <li>اختار <b>إعدادات موقع الويب</b> (Website Settings).</li>
-      <li>خلّي <b>الكاميرا</b> و<b>الميكروفون</b> و<b>الموقع</b> كلهم على <b>سماح</b> (Allow).</li>
+      <li>في الأعلى بجانب الرابط، اضغط على <b>aA</b> (أو أيقونة ☰).</li>
+      <li>اختر <b>إعدادات موقع الويب</b> (Website Settings).</li>
+      <li>اجعل <b>الكاميرا</b> و<b>الميكروفون</b> و<b>الموقع</b> كلها على <b>سماح</b> (Allow).</li>
     </ol>
-    <p>وخلص، ما رح يرجع يسألك أبداً.</p>
+    <p>وهكذا لن يسألك مرة أخرى.</p>
     <button id="permTipOk" class="btn primary" type="button">تمام، فهمت</button>
   </div>
 </div>
 <div id="iosModal" class="modal" hidden>
   <div class="panel scroll-y">
-    <h2>حط اللعبة على شاشة التلفون</h2>
-    <p>هيك بتفتح متل التطبيق، بالشاشة كاملة وبدون شريط سفاري فوق:</p>
+    <h2>أضف اللعبة إلى شاشة الهاتف</h2>
+    <p>لتفتح مثل التطبيق، بشاشة كاملة:</p>
     <ol class="how">
-      <li>بسفاري، اكبس زر المشاركة <b>⎙</b> (المربع اللي طالع منه سهم).</li>
-      <li>انزل واختار <b>«إضافة إلى الشاشة الرئيسية»</b>.</li>
-      <li>اكبس <b>«إضافة»</b>، وبعدها افتح طخطخة من الأيقونة اللي صارت على شاشتك.</li>
+      <li>في سفاري، اضغط زر المشاركة <b>⎙</b> (المربع الذي يخرج منه سهم).</li>
+      <li>انزل واختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</li>
+      <li>اضغط <b>«إضافة»</b>، ثم افتح طخطخة من أيقونتها على شاشتك.</li>
     </ol>
     <button data-close type="button" class="btn primary">تمام</button>
   </div>
@@ -348,13 +348,13 @@
     <label class="opt">قوة المايك <input type="range" id="optMic" min="0.3" max="3" step="0.1"></label>
     <label class="opt">صوت اللاسلكي <input type="range" id="optWalkie" min="0" max="2" step="0.05"></label>
     <h3 class="opt-h">اللعب</h3>
-    <label class="opt"><span>الضغط على الشاشة بيطخ</span><input type="checkbox" id="optTap"></label>
-    <label class="opt"><span>تقريب تلقائي لما توجّه على حدا</span><input type="checkbox" id="optAuto"></label>
+    <label class="opt"><span>الضغط على الشاشة يُطلق</span><input type="checkbox" id="optTap"></label>
+    <label class="opt"><span>تقريب تلقائي عند التصويب على لاعب</span><input type="checkbox" id="optAuto"></label>
     <input type="checkbox" id="optLeft" hidden>
     <label class="opt"><span>اهتزاز</span><input type="checkbox" id="optVib"></label>
     <label class="opt" hidden><span>هيكل</span><input type="checkbox" id="optSkel"></label>
-    <button class="btn ghost" id="optPerm" type="button">🔓 خلّي سفاري ما يرجع يسأل عن الكاميرا</button>
-    <button class="btn ghost" id="optDev" type="button">📱 جهازي: <b id="optDevName">ما اخترت</b> — غيّر</button>
+    <button class="btn ghost" id="optPerm" type="button">🔓 إيقاف أسئلة سفاري عن الكاميرا</button>
+    <button class="btn ghost" id="optDev" type="button">📱 جهازي: <b id="optDevName">لم تختر</b> — تغيير</button>
     <label class="opt">الجودة
       <select id="optQual">
         <option value="auto">تلقائي (حسب جهازك)</option>
@@ -381,32 +381,32 @@
 <!-- ======= خريطة الفريق ======= -->
 <div id="mapModal" class="modal" hidden>
   <div class="panel mapp">
-    <div class="maphead"><h2>وين فريقك</h2><button class="btn ghost sm" data-close type="button">سكّر</button></div>
+    <div class="maphead"><h2>أين فريقك</h2><button class="btn ghost sm" data-close type="button">إغلاق</button></div>
     <div id="map"></div>
     <ul id="mateList"></ul>
-    <p class="fine">بيبين بس فريقك. العدو ما بيبين إلا إذا حدا منكم حدده.</p>
+    <p class="fine">يظهر فريقك فقط. لا يظهر العدو إلا إذا حدّده أحدكم.</p>
   </div>
 </div>
 
 <!-- ======= الأذونات ======= -->
 <div id="permModal" class="modal" hidden>
   <div class="panel">
-    <h2>اللعبة بدها تستعمل</h2>
+    <h2>تحتاج اللعبة إلى</h2>
     <ul class="perms">
-      <li id="pCam"><b>الكاميرا</b><span>عشان تشوف وتطخ</span><em>…</em></li>
-      <li id="pMic"><b>المايك</b><span>عشان تحكي مع فريقك</span><em>…</em></li>
-      <li id="pLoc"><b>الموقع</b><span>عشان الخريطة تبين فريقك</span><em>…</em></li>
+      <li id="pCam"><b>الكاميرا</b><span>لترى وتُطلق</span><em>…</em></li>
+      <li id="pMic"><b>المايك</b><span>لتتكلم مع فريقك</span><em>…</em></li>
+      <li id="pLoc"><b>الموقع</b><span>لتُظهر الخريطة فريقك</span><em>…</em></li>
     </ul>
-    <p class="fine" id="permHelp">اكبس "سماح"، والتلفون رح يسألك. اكبس "سماح" كمان مرة بالرسالة اللي بتطلع.</p>
+    <p class="fine" id="permHelp">اضغط "سماح"، ثم اضغط "سماح" مرة أخرى في رسالة الهاتف.</p>
     <button class="btn primary" id="permRetry" type="button">سماح</button>
     <button class="btn ghost" data-close type="button">إلغاء</button>
   </div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="rotate"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="14" width="44" height="76" rx="8" fill="none" stroke="currentColor" stroke-width="5"/><g class="rotPh"><rect x="22" y="38" width="76" height="44" rx="8" fill="none" stroke="#7fd6ff" stroke-width="5"/></g><path d="M96 30 A40 40 0 0 1 104 62" fill="none" stroke="#7fd6ff" stroke-width="4" stroke-linecap="round"/><path d="M98 60 L104 66 L110 58" fill="none" stroke="#7fd6ff" stroke-width="4" stroke-linecap="round"/></svg><b>لف التلفون بالعرض</b><span>طخطخة بتنلعب والتلفون بالعرض</span><small id="rotHint">إذا الشاشة ما لفّت: شغّل <b>التدوير التلقائي</b> من القائمة اللي بتنزل من فوق الشاشة.</small><div id="inappBtns" hidden><a class="btn" id="openExt" href="#" rel="noopener">افتح بسفاري</a><button class="btn ghost" id="playPortrait" type="button">كمّل هون بالطول</button></div></div>
-<div id="inappBar" hidden><span>إنت فاتح اللعبة من جوّا تطبيق</span><a class="btn sm" id="openExt2" href="#">انتقل إلى سفاري</a></div>
-<div id="extGuide" hidden><div class="eg-arrow">⬈</div><div class="eg-box"><b>اكبس على ⋯ فوق باليمين</b><span>واختار <strong>"فتح في المتصفح الخارجي"</strong> أو <strong>Open in external browser</strong></span><small id="egCopied">ونسخنالك الرابط: إذا بدك افتح سفاري والصقه</small><button class="btn ghost" type="button" id="egClose">تمام</button></div></div>
+<div id="rotate"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="14" width="44" height="76" rx="8" fill="none" stroke="currentColor" stroke-width="5"/><g class="rotPh"><rect x="22" y="38" width="76" height="44" rx="8" fill="none" stroke="#7fd6ff" stroke-width="5"/></g><path d="M96 30 A40 40 0 0 1 104 62" fill="none" stroke="#7fd6ff" stroke-width="4" stroke-linecap="round"/><path d="M98 60 L104 66 L110 58" fill="none" stroke="#7fd6ff" stroke-width="4" stroke-linecap="round"/></svg><b>أدِر الهاتف بالعرض</b><span>تُلعب طخطخة والهاتف بالعرض</span><small id="rotHint">إذا لم تدُر الشاشة: شغّل <b>التدوير التلقائي</b> من القائمة أعلى الشاشة.</small><div id="inappBtns" hidden><a class="btn" id="openExt" href="#" rel="noopener">افتح في سفاري</a><button class="btn ghost" id="playPortrait" type="button">تابع هنا بالطول</button></div></div>
+<div id="inappBar" hidden><span>أنت تفتح اللعبة من داخل تطبيق</span><a class="btn sm" id="openExt2" href="#">انتقل إلى سفاري</a></div>
+<div id="extGuide" hidden><div class="eg-arrow">⬈</div><div class="eg-box"><b>اضغط على ⋯ في الأعلى يمينًا</b><span>واختر <strong>"فتح في المتصفح الخارجي"</strong> أو <strong>Open in external browser</strong></span><small id="egCopied">نسخنا لك الرابط: افتح سفاري والصقه</small><button class="btn ghost" type="button" id="egClose">تمام</button></div></div>
 <div id="preModal" class="modal" hidden>
   <div class="panel pre-panel">
     <h2>قبل أن تبدأ 🎯</h2>
