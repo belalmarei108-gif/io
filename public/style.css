@@ -1305,3 +1305,14 @@ body.ads[data-gun=smg] #xhair,body.ads[data-gun=smg] #adsSight{display:none!impo
 #lobby .lb-note b.lt{color:#fff;background:#b8860b;border-radius:6px;padding:0 6px;white-space:nowrap}
 #lobby .lb-note{font-size:11px;line-height:1.45;padding:3px 8px}
 #lobby #modes button[data-mode=ffa]{grid-column:span 2}
+
+/* أسماء الكبسات تحتها عشان الكل يفهم شو كل وحدة */
+#game #talkTeam[data-lbl],#game #qcBtn,#game #lightBtn,#game #reload,#game #fire,#game #heal{overflow:visible!important}
+#game #talkTeam::after,#game #qcBtn::after,#game #lightBtn::after,#game #reload::after,#game #fire::after,#game #heal::after{content:attr(data-lbl);position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);font:800 11px/1.2 Cairo,system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap;pointer-events:none;letter-spacing:0}
+#game #fire::after,#game #reload::after{top:auto;bottom:calc(100% + 2px)}
+#game #heal::after{top:auto;bottom:calc(100% + 2px)}
+#game #markBtn::after{content:'تصويب'!important;font:800 11px/1 Cairo,system-ui,sans-serif!important;letter-spacing:0!important}
+#game #heal{bottom:calc(var(--B) + clamp(44px,13vh,56px) + 22px)!important}
+#game #talkTeam{flex-wrap:wrap;row-gap:0}
+#game #talkTeam .rLbl{flex-basis:100%;text-align:center;font:800 10px/1.1 Cairo,system-ui,sans-serif;font-style:normal;color:#fff;pointer-events:none}
+#game #talkTeam::after{content:none!important}

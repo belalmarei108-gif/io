@@ -4,7 +4,7 @@ export const MODEL_URL = '/models/pose_landmarker_lite.task';
 export const WASM_URL = '/vendor/mediapipe/wasm';
 export const POSE_OPTS = {
   runningMode: 'VIDEO', numPoses: 4,
-  minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5,
+  minPoseDetectionConfidence: 0.35, minPosePresenceConfidence: 0.35, minTrackingConfidence: 0.35,
   outputSegmentationMasks: true,
 };
 // تحويل نتيجة الكشف (مع إغلاق الأقنعة)

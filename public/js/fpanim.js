@@ -72,7 +72,8 @@ function loop(now) {
   if (!running) return;
   requestAnimationFrame(loop);
   // الأجهزة الضعيفة: 30 لقطة بالثانية بدل 60
-  if (document.body.classList.contains('vweak') && now - last < 30) return;
+  // التلفون: 30 صورة بالثانية بتكفي للسلاح (أقل سخونة وشحن)، والآيباد القديم 20
+  if (now - last < (document.body.classList.contains('vweak') ? 48 : document.body.dataset.dev !== 'pc' ? 30 : 0)) return;
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!el || document.hidden) return;
   // التصويب

@@ -11,7 +11,7 @@
     "regenPerSec": 10,
     "maxHitDamage": 100,
     "headshotKills": true,
-    "meleeMinSize": 0.45,
+    "meleeMinSize": 0.8,
     "respawnSec": 2,
     "infiniteAmmo": true,
     "medkitsPerLife": 2,
@@ -19,7 +19,7 @@
     "boxEverySec": 45,
     "boxLifeSec": 30,
     "enemyPingSec": 8,
-    "talkMaxSec": 30,
+    "talkMaxSec": 20,
     "talkCoolSec": 10
   },
   "grenade": {

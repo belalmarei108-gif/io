@@ -18,6 +18,7 @@ self.onmessage = async e => {
       if (m.numPoses) POSE_OPTS.numPoses = m.numPoses;
       let delegate = 'GPU';
       try {
+        if (m.cpu) throw 0; // الأجهزة القديمة: منروح عالمعالج مباشرة
         lm = await PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetBuffer: model, delegate: 'GPU' }, canvas: new OffscreenCanvas(1, 1), ...POSE_OPTS });
       } catch {
         delegate = 'CPU';

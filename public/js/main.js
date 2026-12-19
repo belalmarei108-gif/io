@@ -2,7 +2,7 @@
 import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx, winSong, stopWinSong, heartbeat, stopHeart, killConfirm } from './audio.js';
 import { SKINS, drawSkin } from './skins.js';
 import { initVoice, setMicGain, setVoiceVolume, startTalk, stopTalk, playVoice, setMicStream, wakeAudio } from './voice.js';
-import { setBoost, setDetW, setPoses, initVision, detect, hitAt, torsoColor, centerColor, colorDist, shirtDist, chroma, rgbHex, state as vis } from './vision.js';
+import { setBoost, setDetW, setPoses, setPreferCpu, initVision, detect, hitAt, torsoColor, centerColor, colorDist, shirtDist, chroma, rgbHex, state as vis } from './vision.js';
 import { GUNS_SVG, SIGHTS } from './guns.js';
 import { FP, ICONS } from './fpguns.js';
 import { initViewmodel, vmSetGun, vmAds, vmFire, vmReload, vmStart } from './fpanim.js';
@@ -653,7 +653,8 @@ function applyQuality(fromDevice) {
   document.body.dataset.q = q;
   document.body.classList.toggle('vweak', vw);
   setLite(q === 'low' || vw);
-  if (vw) { setDetW(256); setPoses(2); if (prefs.res !== '480') { prefs.res = '480'; store.set('res', '480'); } }
+  setPreferCpu(vw);
+  if (vw) { setDetW(224); setPoses(2); if (prefs.res !== '480') { prefs.res = '480'; store.set('res', '480'); } }
   if (q === 'high' && !vw) setDetW(640);
   // التلفونات: الكاميرا 720 بتكفي (1080 بتسخّن التلفون بدون فايدة)
   if (fromDevice) return vw ? '480' : q === 'low' || q === 'med' || devKind === 'phone' ? '720' : '1080';
@@ -689,7 +690,7 @@ function startDetectLoop() {
     const every = vis.ms > 120 ? 4 : vis.ms > 70 ? 3 : vis.ms > 40 ? 2 : 1;
     const ev2 = document.body.classList.contains('vweak') ? Math.max(3, every) : every;
     // حد أعلى لعدد الفحوصات بالثانية: التلفون ما بيحتاج أكثر من ~15 بالثانية، وهيك ما بيسخن وما بيخلص شحنه بسرعة
-    const t = performance.now(), gap = document.body.classList.contains('vweak') ? 110 : devKind === 'pc' ? 33 : 66;
+    const t = performance.now(), gap = document.body.classList.contains('vweak') ? 150 : devKind === 'pc' ? 33 : 80;
     if (skip++ % ev2 === 0 && t - lastDet >= gap) {
       lastDet = t;
       try { detect(video, cropZoom); } catch (e) { console.warn(e); }
@@ -1654,7 +1655,7 @@ function startCompass() {
 }
 const rc = $('radar'), rg = rc.getContext('2d');
 function drawRadar() {
-  setTimeout(() => requestAnimationFrame(drawRadar), document.body.classList.contains('vweak') ? 150 : 66);
+  setTimeout(() => requestAnimationFrame(drawRadar), document.body.classList.contains('vweak') || devKind !== 'pc' ? 150 : 66);
   if (!playing) return;
   const S = rc.width, C = S / 2, R = C - 4, RANGE = 60;
   rg.clearRect(0, 0, S, S);
@@ -1858,13 +1859,13 @@ function renderComms() {
   $('comms').classList.toggle('enemy', leadMode);
 }
 let talkCoolUntil = 0, talkSince = 0, talkLast = 0, talkTick = null;
-const talkMax = () => (cfg?.game?.talkMaxSec || 30) * 1000, talkCool = () => (cfg?.game?.talkCoolSec || 10) * 1000;
+const talkMax = () => (cfg?.game?.talkMaxSec || 20) * 1000, talkCool = () => (cfg?.game?.talkCoolSec || 10) * 1000;
 function talkBadge(t) { let b = $('talkTeam').querySelector('.tk-t'); if (!b) { b = document.createElement('i'); b.className = 'tk-t'; $('talkTeam').append(b); } b.textContent = t; b.hidden = !t; }
 function startCoolUI() {
   clearInterval(talkTick); $('talkTeam').classList.add('cool');
   talkTick = setInterval(() => { const l = Math.ceil((talkCoolUntil - Date.now()) / 1000); if (l <= 0) { clearInterval(talkTick); talkBadge(''); $('talkTeam').classList.remove('cool'); } else talkBadge(l + 's'); }, 250);
 }
-socket.on('talkCool', ({ ms }) => { talkCoolUntil = Date.now() + ms; $('talkTeam').dispatchEvent(new PointerEvent('pointerup', { pointerId: 98, bubbles: true })); startCoolUI(); });
+socket.on('talkCool', ({ ms }) => { talkCoolUntil = Date.now() + ms; $('talkTeam').dispatchEvent(new Event('talkoff')); startCoolUI(); });
 function bindTalk(btn, chFn) {
   let holding = false;
   const down = async e => {
@@ -1885,8 +1886,9 @@ function bindTalk(btn, chFn) {
     if (!holding) { stopTalk(); socket.emit('talkEnd'); } // فلت الزر قبل ما يجهز المايك
   };
   const up = () => { if (!holding) return; holding = false; talkLast = Date.now(); if (Date.now() >= talkCoolUntil) { clearInterval(talkTick); talkBadge(''); } stopTalk(); btn.classList.remove('on'); socket.emit('talkEnd'); };
-  btn.addEventListener('pointerdown', e => { try { btn.setPointerCapture(e.pointerId); } catch {} down(e); });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(ev, up);
+  // كبسة وحدة بتشغّل اللاسلكي، وكبسة ثانية بتطفيه (وبعد 20 ثانية بيطفي لحاله وبيستريح 10 ثواني)
+  btn.addEventListener('pointerdown', e => { if (holding) { e.preventDefault(); up(); } else down(e); });
+  btn.addEventListener('talkoff', up);
   btn.addEventListener('contextmenu', e => e.preventDefault());
 }
 // القائد بيختار: يحكي مع فريقه أو مع قائد العدو (كبسة على "فريقي / العدو")
@@ -1895,8 +1897,8 @@ bindTalk($('talkTeam'), talkCh);
 // باللابتوب/الكمبيوتر: امسك زر T (أو V) عالكيبورد واحكي
 {
   const tb = $('talkTeam'); let kd = false;
-  addEventListener('keydown', e => { if (kd || e.repeat || !playing || !/^(t|v|ف|ر)$/i.test(e.key) || e.target.closest?.('input,textarea')) return; kd = true; tb.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 99, bubbles: true })); });
-  addEventListener('keyup', e => { if (!kd || !/^(t|v|ف|ر)$/i.test(e.key)) return; kd = false; tb.dispatchEvent(new PointerEvent('pointerup', { pointerId: 99, bubbles: true })); });
+  addEventListener('keydown', e => { if (kd || e.repeat || !playing || !/^(t|v|ف|ر)$/i.test(e.key) || e.target.closest?.('input,textarea')) return; kd = true; if (!tb.classList.contains('on')) tb.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 99, bubbles: true })); });
+  addEventListener('keyup', e => { if (!kd || !/^(t|v|ف|ر)$/i.test(e.key)) return; kd = false; tb.dispatchEvent(new Event('talkoff')); });
 }
 $('talkLead').onclick = () => { if (!amLeader()) return; leadMode = !leadMode; $('talkLead').classList.remove('incoming'); renderComms(); sfx.click(); };
 // نجهز تشغيل اللاسلكي المستلم من أول كبسة

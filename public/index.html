@@ -159,12 +159,12 @@
   <!-- يسار تحت الرادار: اللاسلكي، وتحته الفلاش -->
   <div id="leftCol">
     <div id="comms" class="gl">
-      <button id="talkTeam" class="radio" type="button" aria-label="لاسلكي: اضغط ومسّك واحكي"><span class="rIco" data-ico="radio"></span><i class="sig"><b></b><b></b><b></b></i></button>
+      <button id="talkTeam" data-lbl="لاسلكي" class="radio" type="button" aria-label="لاسلكي: اكبس مرة واحكي، واكبس كمان مرة لتوقف"><span class="rIco" data-ico="radio"></span><i class="sig"><b></b><b></b><b></b></i><em class="rLbl">لاسلكي</em></button>
       <button id="talkLead" class="chSw" type="button" aria-label="مع مين بتحكي"><span class="chIco" data-ico="people"></span><span id="talkTeamLbl">فريقي</span></button>
     </div>
-    <button id="qcBtn" class="gl round" type="button" aria-label="رسائل سريعة">💬</button>
+    <button id="qcBtn" data-lbl="رسائل" class="gl round" type="button" aria-label="رسائل سريعة">💬</button>
     <div id="qcMenu" hidden></div>
-    <button id="lightBtn" class="gl round light" type="button" aria-label="فلاش" aria-pressed="false" data-ico="torch"></button>
+    <button id="lightBtn" data-lbl="فلاش" class="gl round light" type="button" aria-label="فلاش" aria-pressed="false" data-ico="torch"></button>
   </div>
 
   <!-- فوق بالنص: اسم الجولة | الوقت -->
@@ -212,17 +212,17 @@
   <div id="controls">
     <button id="ads" class="gl round" type="button" aria-label="تقريب">تقريب</button>
     <button id="markBtn" class="gl round" type="button" aria-label="تحديد العدو" data-ico="target"></button>
-    <button id="reload" class="gl round" type="button" aria-label="تعبئة" data-ico="reload"></button>
-    <button id="fire" class="round" type="button" aria-label="إطلاق" data-ico="bullet"></button>
+    <button id="reload" data-lbl="تعبئة" class="gl round" type="button" aria-label="تعبئة" data-ico="reload"></button>
+    <button id="fire" data-lbl="طخ" class="round" type="button" aria-label="إطلاق" data-ico="bullet"></button>
   </div>
 
   <!-- تحت بالنص: القنبلة والأسلحة -->
   <div id="slots">
-    <button id="nade" class="slot" type="button" aria-label="قنبلة: امسك وصوّب وافلت"><span data-ico="grenade"></span><span>قنبلة</span><small id="nadeN">2</small></button>
+    <button id="nade" data-lbl="قنبلة" class="slot" type="button" aria-label="قنبلة: امسك وصوّب وافلت"><span data-ico="grenade"></span><span>قنبلة</span><small id="nadeN">2</small></button>
     <div id="weapons"></div>
   </div>
   <!-- هيل: زر لحاله فوق زر التعبئة (كان فوق الأسلحة وما بينكبس) -->
-  <button id="heal" type="button" aria-label="هيل: +50 صحة"><span class="healIco">✚</span><small id="healN">2</small></button>
+  <button id="heal" data-lbl="هيل" type="button" aria-label="هيل: +50 صحة"><span class="healIco">✚</span><small id="healN">2</small></button>
 
   <img id="specView" alt="" hidden>
   <div id="dead" hidden>
@@ -298,17 +298,12 @@
 </div>
 <div id="iosModal" class="modal" hidden>
   <div class="panel scroll-y">
-    <h2>خليها لعبة على الآيفون</h2>
-    <p>سفاري على الآيفون ما بيسمح لأي موقع يخفي الكلمات والروابط اللي فوق. الحل إنك تحط اللعبة على شاشة التلفون وبتصير متل التطبيق بالضبط، بدون ولا شي فوق:</p>
+    <h2>حط اللعبة على شاشة التلفون</h2>
+    <p>هيك بتفتح متل التطبيق، بالشاشة كاملة وبدون شريط سفاري فوق:</p>
     <ol class="how">
-      <li><b>ابدأ:</b> واحد بيعمل غرفة، والباقي بيدخلوا برمزها (4 حروف). الأوضاع: كل واحد لحاله، فريقين، أو 1 ضد 1.</li>
-      <li><b>لون التيشيرت:</b> كل لاعب يلبس لون واضح ومختلف ويختاره باللعبة، هيك اللعبة بتعرف مين انصاب.</li>
-      <li><b>الطخ:</b> وجّه الدائرة على خصمك واكبس زر الإطلاق. الراس أقوى ضرر، الجسم عادي، الإيدين والإجرين أقل.</li>
-      <li><b>التكبير:</b> كبسة التصويب على اليمين بتكبّر بدون ما تحدد على حدا.</li>
-      <li><b>القنبلة:</b> كبسة سريعة = رمية لقدّام. مسكة وسحب = تصويب بالقوس. اللي قريب منها بيسمع إنذار "اهرب اهرب".</li>
-      <li><b>اللاسلكي:</b> امسك زر المايك واحكي. إذا حدا عم يحكي بتستنى دورك. القادة بيقدروا يحكوا مع قائد العدو.</li>
-      <li><b>الموت:</b> بترجع تلعب بعد 10 ثواني. الجولة بتخلص على الوقت (وبالـ1 ضد 1 على أول قتلة).</li>
-      <li><b>الإعدادات ⚙:</b> صوت الأسلحة والأصوات والموسيقى لحال، الكتم، قوة المايك، والجودة.</li>
+      <li>بسفاري، اكبس زر المشاركة <b>⎙</b> (المربع اللي طالع منه سهم).</li>
+      <li>انزل واختار <b>«إضافة إلى الشاشة الرئيسية»</b>.</li>
+      <li>اكبس <b>«إضافة»</b>، وبعدها افتح طخطخة من الأيقونة اللي صارت على شاشتك.</li>
     </ol>
     <button data-close type="button" class="btn primary">تمام</button>
   </div>
@@ -318,13 +313,18 @@
   <div class="panel scroll-y">
     <h2>طريقة اللعب</h2>
     <ol class="how">
-      <li>واحد بيعمل غرفة، والباقي بيدخلوا برمزها (أربع حروف) من تلفوناتهم.</li>
-      <li>كل لاعب بيلبس تيشيرت بلون واضح ومختلف عن الباقي ويختاره باللعبة. هيك لما تطخ حدا، اللعبة بتعرف مين هو.</li>
-      <li>وجّه الدائرة بنص الشاشة على خصمك واضغط زر الإطلاق. الكاميرا بتكشف الجسم: الراس ضرره أعلى، الجسم عادي، الإيدين والرجلين أقل.</li>
-      <li>إذا تخبيت ورا حيط أو شجرة والكاميرا ما شافتك، الطلقة ما بتصيبك.</li>
-      <li>القنبلة بتنفجر بعد 3 ثواني، وبتصيب كل خصم ظاهر بالكاميرا لحظتها. كل ما كان أقرب، الضرر أكبر.</li>
-      <li>الرادار بيستعمل GPS التلفون: زملاءك بيظهروا دائماً، والأعداء بيظهروا بس لما يطخوا. أدق شي بالأماكن المفتوحة.</li>
-      <li>الصحة بترجع لحالها إذا ما انصبت لثواني.</li>
+      <li><b>الغرفة:</b> واحد بيعمل غرفة وبيشارك رمزها (4 حروف)، والباقي بيدخلوا فيه. كل اللاعبين بيكبسوا «جاهز»، وصاحب الغرفة بيكبس «ابدأ».</li>
+      <li><b>الأوضاع:</b> 1 ضد 1، 2 ضد 2، 4 ضد 4، فرق كبيرة، أو كل واحد لحاله.</li>
+      <li><b>الأواعي:</b> كل لاعب بيصوّر الأواعي اللي لابسها مرة وحدة. هيك اللعبة بتعرف مين انطخ، والناس اللي مش لاعبين ما بينحسبوا.</li>
+      <li><b>الطخ:</b> وجّه الدائرة اللي بالنص على خصمك واكبس «طخ». الراس أقوى، الجسم عادي، الإيدين والإجرين أقل.</li>
+      <li><b>التصويب:</b> كبسة «تصويب» بتكبّر وبتطلّع عدسة السلاح بالنص.</li>
+      <li><b>السكين:</b> بتشتغل بس من قريب كثير (حوالي متر).</li>
+      <li><b>القنبلة:</b> كبسة سريعة = رمية لقدّام. مسكة وسحب = تصويب. اللي قريب منها بيسمع «اهرب اهرب».</li>
+      <li><b>الهيل:</b> الكبسة الخضرا ✚ فوق «تعبئة» بترجّعلك صحة. معك 2 بكل حياة.</li>
+      <li><b>اللاسلكي:</b> اكبس مرة واحكي، واكبس كمان مرة لتوقف. أكثر إشي 20 ثانية، وبعدها استراحة 10 ثواني.</li>
+      <li><b>الرادار:</b> فريقك بيبين دايماً، والعدو بيبين كل شوي كنقطة حمرا.</li>
+      <li><b>الموت:</b> بترجع تلعب بعد 10 ثواني. الجولة بتخلص على الوقت (وبالـ1 ضد 1 على أول قتلة).</li>
+      <li><b>💡 الضو:</b> العبوا بمكان ضوه قوي، عشان الكاميرا تشوف اللاعبين منيح.</li>
     </ol>
     <p class="warn">العب بأماكن آمنة، ومع ناس عارفين إنكم عم تلعبوا. ما توجّه التلفون على ناس غرباء، وانتبه للسيارات وانت ماشي.</p>
     <button class="btn primary" data-close type="button">تمام</button>
@@ -404,7 +404,7 @@
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="rotate"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="14" width="44" height="76" rx="8" fill="none" stroke="currentColor" stroke-width="5"/><g class="rotPh"><rect x="22" y="38" width="76" height="44" rx="8" fill="none" stroke="#7fd6ff" stroke-width="5"/></g><path d="M96 30 A40 40 0 0 1 104 62" fill="none" stroke="#7fd6ff" stroke-width="4" stroke-linecap="round"/><path d="M98 60 L104 66 L110 58" fill="none" stroke="#7fd6ff" stroke-width="4" stroke-linecap="round"/></svg><b>ممنوع! لازم تلف التلفون بالعرض</b><span>اللعبة من أولها لآخرها بتنلعب والتلفون بالعرض بس، متل لما تحضر فيلم</span><small id="rotHint">إذا الشاشة ما لفّت: شغّل <b>التدوير التلقائي</b> من القائمة اللي بتنزل من فوق الشاشة.</small><div id="inappBtns" hidden><a class="btn" id="openExt" href="#" rel="noopener">افتح بسفاري</a><button class="btn ghost" id="playPortrait" type="button">كمّل هون بالطول</button></div></div>
+<div id="rotate"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="14" width="44" height="76" rx="8" fill="none" stroke="currentColor" stroke-width="5"/><g class="rotPh"><rect x="22" y="38" width="76" height="44" rx="8" fill="none" stroke="#7fd6ff" stroke-width="5"/></g><path d="M96 30 A40 40 0 0 1 104 62" fill="none" stroke="#7fd6ff" stroke-width="4" stroke-linecap="round"/><path d="M98 60 L104 66 L110 58" fill="none" stroke="#7fd6ff" stroke-width="4" stroke-linecap="round"/></svg><b>لف التلفون بالعرض</b><span>طخطخة بتنلعب والتلفون بالعرض</span><small id="rotHint">إذا الشاشة ما لفّت: شغّل <b>التدوير التلقائي</b> من القائمة اللي بتنزل من فوق الشاشة.</small><div id="inappBtns" hidden><a class="btn" id="openExt" href="#" rel="noopener">افتح بسفاري</a><button class="btn ghost" id="playPortrait" type="button">كمّل هون بالطول</button></div></div>
 <div id="inappBar" hidden><span>إنت فاتح اللعبة من جوّا تطبيق</span><a class="btn sm" id="openExt2" href="#">انتقل إلى سفاري</a></div>
 <div id="extGuide" hidden><div class="eg-arrow">⬈</div><div class="eg-box"><b>اكبس على ⋯ فوق باليمين</b><span>واختار <strong>"فتح في المتصفح الخارجي"</strong> أو <strong>Open in external browser</strong></span><small id="egCopied">ونسخنالك الرابط: إذا بدك افتح سفاري والصقه</small><button class="btn ghost" type="button" id="egClose">تمام</button></div></div>
 <div id="preModal" class="modal" hidden>
