@@ -64,7 +64,7 @@
         <div id="gBtn"></div>
         <div class="lg-or"><span>أو</span></div>
       </div>
-      <label class="hm-fld"><span>اسمك باللعبة</span><input id="lgName" maxlength="16" autocomplete="nickname" placeholder="مثلاً: صقر"></label>
+      <label class="hm-fld"><span>اسمك باللعبة</span><input id="lgName" maxlength="16" autocomplete="nickname" placeholder="مثلًا: صقر"></label>
       <button class="btn lg-go" id="lgGo" type="button">دخول ▶</button>
       <p class="lg-note">🔒 ما منطلب إيميل ولا كلمة سر. حسابك بيضل على هالجهاز لحد ما تكبس "تسجيل خروج".</p>
     </div>
@@ -75,26 +75,26 @@
     <button class="hm-chip" id="fullBtn" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> كبّر الشاشة</button>
     <div class="hm-acc" id="acc" hidden><span class="hm-av" id="accAv"></span><b id="accName"></b><button id="logoutBtn" type="button" title="تسجيل خروج">خروج ⎋</button></div>
     <div class="hm-links">
-      <button class="hm-chip" id="howBtn" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.4 2.5c-.6.3-.9.8-.9 1.5v.6M12 17.2v.3"/></svg> طريقة اللعب</button>
-      <button class="hm-chip ico" id="setBtn" type="button" aria-label="الإعدادات"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg></button>
+      <button class="hm-chip" id="howBtn" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.4 2.5c-.6.3-.9.8-.9 1.5v.6M12 17.2v.3"/></svg> كيف تلعب</button>
+      <button class="hm-chip ico" id="setBtn" type="button" aria-label="الإعدادات" data-ico="gear"></button>
     </div>
   </header>
 
   <div class="hm-wrap h2w">
     <h1 class="h2-logo">طخطخة</h1>
-    <button id="rejoin" class="hm-rejoin" type="button" hidden>↩ ارجع للغرفة <b></b></button>
+    <button id="rejoin" class="hm-rejoin" type="button" hidden>↩ العودة إلى الغرفة <b></b></button>
     <div class="h2-tiles">
       <button class="h2-t h2-create" id="create" type="button"><img src="/img/soldier.svg" alt="" aria-hidden="true"><span class="h2-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 7v10M7 12h10"/></svg></span><b>إنشاء غرفة</b><small>CREATE ROOM</small></button>
       <div class="h2-t h2-join">
         <div class="join"><input id="code" maxlength="4" inputmode="latin" autocapitalize="characters" placeholder="ABCD" aria-label="رمز الغرفة"><button class="h2-jbtn" id="join" type="button">دخول</button></div>
         <b>دخول برمز</b><small>JOIN</small>
       </div>
-      <button class="h2-t h2-prac" id="practice" type="button"><span class="h2-ico" aria-hidden="true">🎯</span><b>تدريب لحالي</b><small>TRAINING</small></button>
+      <button class="h2-t h2-prac" id="practice" type="button"><span class="h2-ico" aria-hidden="true">🎯</span><b>تدريب فردي</b><small>TRAINING</small></button>
     </div>
     <div class="h2-bar">
-      <label class="h2-nm"><span>اسمك</span><input id="name" maxlength="16" autocomplete="nickname" placeholder="مثلاً: صقر"></label>
-      <div class="h2-shirt"><span>لون أواعيك</span><div class="swatches" id="swatches"></div></div>
-      <button class="h2-cam" id="pickShirt" type="button" aria-label="صوّر أواعيك">📸 صوّر</button>
+      <label class="h2-nm"><span>اسمك</span><input id="name" maxlength="16" autocomplete="nickname" placeholder="مثلًا: صقر"></label>
+      <div class="h2-shirt"><span>لون ملابسك</span><div class="swatches" id="swatches"></div></div>
+      <button class="h2-cam" id="pickShirt" type="button" aria-label="صوّر ملابسك">📸 صوّر</button>
     </div>
     <div class="skins" id="skins" hidden></div>
     <div id="topBox" hidden><h4>🏆 أبطال اليوم</h4><ol id="topList"></ol></div>
@@ -182,7 +182,8 @@
   <div id="teamBar" hidden></div>
   <div id="trBtns">
     <button id="fullBtn2" class="gl round" type="button" aria-label="تكبير الشاشة"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <button id="menuBtn" class="gl round" type="button" aria-label="إيقاف مؤقت" data-ico="pause"></button>
+    <button id="menuBtn" class="gl round" type="button" aria-label="القائمة" data-ico="dots"></button>
+    <button id="gameSet" class="gl round" type="button" aria-label="الإعدادات" data-ico="gear"></button>
   </div>
   <div id="hpBox"><span id="hpTxt">100</span><div id="hpBar"><i></i></div></div>
   <div id="ammoBox"><b id="ammo">12</b><span id="mag">/ 12</span><em id="wname" hidden>مسدس</em><div id="ammoSegs"></div><small id="magsLeft"></small></div>
@@ -240,10 +241,10 @@
     <div class="panel">
       <h2>القائمة</h2>
       <div id="pauseBoard"></div>
-      <button class="btn" id="resume" type="button">رجوع للعب</button>
-      <button class="btn ghost" id="openSet2" type="button">الإعدادات</button>
-      <button class="btn ghost" id="stopMatch" type="button">إنهاء الجولة (للمضيف)</button>
-      <button class="btn danger" id="quit" type="button">خروج من الغرفة</button>
+      <button class="btn pm-b" id="resume" type="button" data-ico="play">متابعة اللعب</button>
+      <button class="btn ghost pm-b" id="openSet2" type="button" data-ico="gear">الإعدادات</button>
+      <button class="btn ghost pm-b" id="stopMatch" type="button" data-ico="stop">إنهاء الجولة</button>
+      <button class="btn danger pm-b" id="quit" type="button" data-ico="exit">الخروج من الغرفة</button>
     </div>
   </div>
 </section>
@@ -311,22 +312,20 @@
 
 <div id="howModal" class="modal" hidden>
   <div class="panel scroll-y">
-    <h2>طريقة اللعب</h2>
+    <h2>كيف تلعب</h2>
     <ol class="how">
-      <li><b>الغرفة:</b> واحد بيعمل غرفة وبيشارك رمزها (4 حروف)، والباقي بيدخلوا فيه. كل اللاعبين بيكبسوا «جاهز»، وصاحب الغرفة بيكبس «ابدأ».</li>
-      <li><b>الأوضاع:</b> 1 ضد 1، 2 ضد 2، 4 ضد 4، فرق كبيرة، أو كل واحد لحاله.</li>
-      <li><b>الأواعي:</b> كل لاعب بيصوّر الأواعي اللي لابسها مرة وحدة. هيك اللعبة بتعرف مين انطخ، والناس اللي مش لاعبين ما بينحسبوا.</li>
-      <li><b>الطخ:</b> وجّه الدائرة اللي بالنص على خصمك واكبس «طخ». الراس أقوى، الجسم عادي، الإيدين والإجرين أقل.</li>
-      <li><b>التصويب:</b> كبسة «تصويب» بتكبّر وبتطلّع عدسة السلاح بالنص.</li>
-      <li><b>السكين:</b> بتشتغل بس من قريب كثير (حوالي متر).</li>
-      <li><b>القنبلة:</b> كبسة سريعة = رمية لقدّام. مسكة وسحب = تصويب. اللي قريب منها بيسمع «اهرب اهرب».</li>
-      <li><b>الهيل:</b> الكبسة الخضرا ✚ فوق «تعبئة» بترجّعلك صحة. معك 2 بكل حياة.</li>
-      <li><b>اللاسلكي:</b> اكبس مرة واحكي، واكبس كمان مرة لتوقف. أكثر إشي 20 ثانية، وبعدها استراحة 10 ثواني.</li>
-      <li><b>الرادار:</b> فريقك بيبين دايماً، والعدو بيبين كل شوي كنقطة حمرا.</li>
-      <li><b>الموت:</b> بترجع تلعب بعد 10 ثواني. الجولة بتخلص على الوقت (وبالـ1 ضد 1 على أول قتلة).</li>
-      <li><b>💡 الضو:</b> العبوا بمكان ضوه قوي، عشان الكاميرا تشوف اللاعبين منيح.</li>
+      <li><b>الغرفة:</b> أنشئ غرفة وشارك رمزها مع أصحابك. يضغط الجميع «جاهز»، ثم يضغط صاحب الغرفة «ابدأ».</li>
+      <li><b>الملابس:</b> لكل لاعب لون واضح ومختلف (أبيض، أحمر، أزرق…). الألوان المتقاربة تُربك اللعبة.</li>
+      <li><b>الإطلاق:</b> ضع الدائرة على خصمك واضغط «طخ». الرأس أقوى إصابة.</li>
+      <li><b>التصويب:</b> زر «تصويب» يقرّب الصورة ويُظهر عدسة السلاح.</li>
+      <li><b>السكين:</b> تعمل من مسافة قريبة جدًا فقط.</li>
+      <li><b>القنبلة:</b> ضغطة سريعة لرميها، أو اسحب لتختار المكان.</li>
+      <li><b>العلاج ✚:</b> يعيد لك الصحة. معك علاجان في كل حياة.</li>
+      <li><b>اللاسلكي:</b> اضغط لتتكلم، واضغط مرة ثانية لتتوقف.</li>
+      <li><b>الرادار:</b> يُظهر فريقك دائمًا، والعدو كنقطة حمراء أحيانًا.</li>
+      <li><b>الموت:</b> تعود للعب بعد 10 ثوانٍ.</li>
     </ol>
-    <p class="warn">العب بأماكن آمنة، ومع ناس عارفين إنكم عم تلعبوا. ما توجّه التلفون على ناس غرباء، وانتبه للسيارات وانت ماشي.</p>
+    <p class="warn">⚠️ <b>تنبيه:</b> العب في مكان واسع وآمن، بعيدًا عن الشوارع والدرج والماء. انتبه لخطواتك وأنت تنظر إلى الشاشة، ولا تصوّب على أشخاص لا يلعبون معك. خذ استراحة إذا تعبت أو سخن الجهاز.</p>
     <button class="btn primary" data-close type="button">تمام</button>
   </div>
 </div>
@@ -410,15 +409,15 @@
 <div id="extGuide" hidden><div class="eg-arrow">⬈</div><div class="eg-box"><b>اكبس على ⋯ فوق باليمين</b><span>واختار <strong>"فتح في المتصفح الخارجي"</strong> أو <strong>Open in external browser</strong></span><small id="egCopied">ونسخنالك الرابط: إذا بدك افتح سفاري والصقه</small><button class="btn ghost" type="button" id="egClose">تمام</button></div></div>
 <div id="preModal" class="modal" hidden>
   <div class="panel pre-panel">
-    <h2>قبل ما تبلش 🎯</h2>
+    <h2>قبل أن تبدأ 🎯</h2>
     <ul class="pre-list">
-      <li><b>📷</b><span><strong>نظّف الكاميرا</strong>امسح عدسة الكاميرا الخلفية، كل ما كانت أنظف اللعبة بتشوف الناس أحسن.</span></li>
-      <li><b>✋</b><span><strong>لا تغطّي الكاميرا</strong>بعّد إصبعك وأي شي (جراب، شعر، إيدك) عن الكاميرا.</span></li>
-      <li><b>📶</b><span><strong>لازم يكون في نت</strong>اللعبة أونلاين: خليك قريب من الواي فاي أو بمكان فيه نت قوي.</span></li>
-      <li><b>⚖️</b><span><strong>اتبع القوانين</strong>العب بمكان آمن ومع ناس عارفين إنكم عم تلعبوا. ما توجّه التلفون على الغرباء، وانتبه للسيارات.</span></li>
+      <li><b>📷</b><span><strong>نظّف الكاميرا</strong>امسح العدسة الخلفية، ولا تغطّها بإصبعك.</span></li>
+      <li><b>💡</b><span><strong>العب في مكان مضيء</strong>كلما كان الضوء أقوى، كان التصويب أدق.</span></li>
+      <li><b>👕</b><span><strong>ألوان واضحة ومختلفة</strong>مثل: أبيض، أحمر، أزرق. لا تلبسوا ألوانًا متقاربة كالأسود والكحلي.</span></li>
     </ul>
-    <p class="pre-net" id="preNet" hidden>⚠ ما في نت هلق! اتصل بالنت وبعدين كمّل.</p>
-    <button class="btn primary" id="preOk" type="button">أوكي، يلا</button>
+    <div class="pre-warn" role="note"><span class="pw-tri" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2 1 21h22z" fill="#ffc83d"/><path d="M12 9v5" stroke="#1a1200" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.4" fill="#1a1200"/></svg></span><div><b>تنبيه</b><span>العب في مكان واسع وآمن، بعيدًا عن الشارع والدرج والماء. ولا تصوّب على أشخاص لا يلعبون معك.</span></div></div>
+    <p class="pre-net" id="preNet" hidden>⚠ لا يوجد إنترنت. اتصل بالشبكة ثم تابع.</p>
+    <button class="btn primary" id="preOk" type="button">فهمت، لنبدأ</button>
   </div>
 </div>
 <div id="coach" hidden><div class="co-ring"></div><div class="co-tip"><small class="co-n"></small><b class="co-t"></b><p class="co-d"></p><button class="btn co-ok" type="button">تم ✓</button></div></div>

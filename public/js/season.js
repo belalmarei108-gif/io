@@ -1,0 +1,60 @@
+// زينة الموسم: تتغير تلقائيًا حسب التاريخ (الرئيسية فقط، خفيفة على الجهاز)
+const SEASONS = {
+  xmas:   { fx: ['❄', '❅', '❆'], n: 26, cls: 'ss-xmas',   badge: '🎄 عيد ميلاد مجيد' },
+  winter: { fx: ['❄', '❅', '❆'], n: 22, cls: 'ss-winter' },
+  spring: { fx: ['🌸', '🌼'],     n: 12, cls: 'ss-spring' },
+  summer: { fx: [],               n: 0,  cls: 'ss-summer' },
+  autumn: { fx: ['🍂', '🍁'],     n: 12, cls: 'ss-autumn' },
+};
+export function seasonOf(d = new Date()) {
+  const m = d.getMonth() + 1, day = d.getDate();
+  if ((m === 12 && day >= 10) || (m === 1 && day <= 7)) return 'xmas';
+  if (m === 12 || m <= 2) return 'winter';
+  if (m <= 5) return 'spring';
+  if (m <= 8) return 'summer';
+  return 'autumn';
+}
+export function applySeason() {
+  const q = new URLSearchParams(location.search).get('season');
+  const key = SEASONS[q] ? q : seasonOf();
+  const s = SEASONS[key], home = document.getElementById('home');
+  if (!home) return key;
+  document.body.classList.add(s.cls);
+  const weak = document.body.classList.contains('vweak') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const box = document.createElement('div');
+  box.className = 'ss-fx'; box.setAttribute('aria-hidden', 'true');
+  const n = weak ? Math.round(s.n / 3) : s.n;
+  for (let i = 0; i < n; i++) {
+    const e = document.createElement('i');
+    e.textContent = s.fx[i % s.fx.length];
+    e.style.cssText = `left:${Math.random() * 100}%;font-size:${10 + Math.random() * 14}px;animation-duration:${7 + Math.random() * 8}s,${2.5 + Math.random() * 2}s;animation-delay:-${Math.random() * 14}s,-${Math.random() * 3}s;opacity:${.45 + Math.random() * .5}`;
+    box.appendChild(e);
+  }
+  home.appendChild(box);
+  const logo = home.querySelector('.h2-logo');
+  const add = (html, el = home) => el && el.insertAdjacentHTML('beforeend', html);
+  if (key === 'xmas') {
+    add(HAT, logo);
+    add(`<div class="ss-garland" aria-hidden="true">${BALLS}</div>`);
+    add(`<div class="ss-corner ss-l" aria-hidden="true">${TREE}</div><div class="ss-corner ss-r" aria-hidden="true">${SANTA}</div>`);
+    add(`<div class="ss-badge">${s.badge}</div>`);
+  } else if (key === 'summer') {
+    add(GLASSES, logo);
+    add(`<div class="ss-sun" aria-hidden="true">${SUN}</div>`);
+  } else if (key === 'autumn') {
+    add('<span class="ss-leaf" aria-hidden="true">🍁</span>', logo);
+  } else if (key === 'spring') {
+    add('<span class="ss-leaf" aria-hidden="true">🌸</span>', logo);
+  } else if (key === 'winter') {
+    add('<span class="ss-cap" aria-hidden="true"></span>', logo);
+  }
+  return key;
+}
+
+const HAT = '<svg class="ss-hat" viewBox="0 0 64 56" aria-hidden="true"><path d="M6 44 C14 20 30 6 50 8 C44 16 46 28 52 40 Z" fill="#d81e2c"/><path d="M50 8 C56 10 58 14 57 18" fill="none" stroke="#d81e2c" stroke-width="6" stroke-linecap="round"/><circle cx="57" cy="21" r="6" fill="#fff"/><rect x="2" y="40" width="54" height="12" rx="6" fill="#fff"/></svg>';
+const GLASSES = '<svg class="ss-glasses" viewBox="0 0 80 28" aria-hidden="true"><path d="M2 6h76" stroke="#fff" stroke-width="3"/><path d="M6 6h28l-3 14a6 6 0 0 1-6 5H15a6 6 0 0 1-6-5z" fill="#111"/><path d="M46 6h28l-3 14a6 6 0 0 1-6 5H55a6 6 0 0 1-6-5z" fill="#111"/><path d="M12 9l6 0M52 9l6 0" stroke="#7fd4ff" stroke-width="3" stroke-linecap="round"/></svg>';
+const SUN = '<svg viewBox="0 0 100 100"><g stroke="#ffc83d" stroke-width="6" stroke-linecap="round">' + Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<line x1="${50 + Math.cos(a) * 30}" y1="${50 + Math.sin(a) * 30}" x2="${50 + Math.cos(a) * 44}" y2="${50 + Math.sin(a) * 44}"/>`; }).join('') + '</g><circle cx="50" cy="50" r="22" fill="#ffd34d"/></svg>';
+const BCOL = ['#e8333f', '#ffc83d', '#3fa9f5', '#5be38a', '#c86bff'];
+const BALLS = Array.from({ length: 11 }, (_, i) => `<i style="--c:${BCOL[i % 5]};--d:${(i % 3) * 8 + 6}px;animation-delay:-${i * .4}s"></i>`).join('');
+const TREE = '<svg viewBox="0 0 100 130"><rect x="43" y="106" width="14" height="18" rx="2" fill="#6b3d1f"/><path d="M50 18 L82 64 H66 L90 98 H10 L34 64 H18 Z" fill="#1f8a4c"/><path d="M50 18 L82 64 H66 L90 98 H50 Z" fill="#17733e"/><path d="M28 80 Q50 90 74 76" fill="none" stroke="#ffc83d" stroke-width="3"/><path d="M34 56 Q50 64 64 52" fill="none" stroke="#ffc83d" stroke-width="3"/><circle cx="36" cy="88" r="4" fill="#e8333f"/><circle cx="62" cy="84" r="4" fill="#3fa9f5"/><circle cx="46" cy="66" r="3.5" fill="#ffc83d"/><circle cx="58" cy="62" r="3.5" fill="#e8333f"/><circle cx="72" cy="92" r="3.5" fill="#c86bff"/><path d="M50 4 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z" fill="#ffd34d"/></svg>';
+const SANTA = '<svg viewBox="0 0 100 130"><ellipse cx="50" cy="100" rx="34" ry="28" fill="#d81e2c"/><rect x="16" y="96" width="68" height="9" fill="#2a1a12"/><rect x="44" y="95" width="12" height="11" rx="2" fill="#ffc83d"/><path d="M50 74 V126" stroke="#fff" stroke-width="7"/><circle cx="50" cy="56" r="20" fill="#f4c7a1"/><path d="M28 58 Q50 104 72 58 Q62 68 50 66 Q38 68 28 58Z" fill="#fff"/><path d="M40 64 Q50 60 60 64" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="43" cy="52" r="2.4" fill="#2a1a12"/><circle cx="57" cy="52" r="2.4" fill="#2a1a12"/><circle cx="50" cy="58" r="3.4" fill="#e88a7a"/><path d="M28 44 Q40 8 72 18 Q66 30 72 44Z" fill="#d81e2c"/><rect x="26" y="40" width="48" height="9" rx="4.5" fill="#fff"/><circle cx="74" cy="18" r="6" fill="#fff"/></svg>';

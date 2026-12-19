@@ -5,8 +5,10 @@ import { initVoice, setMicGain, setVoiceVolume, startTalk, stopTalk, playVoice, 
 import { setBoost, setDetW, setPoses, setPreferCpu, initVision, detect, hitAt, torsoColor, centerColor, colorDist, shirtDist, chroma, rgbHex, state as vis } from './vision.js';
 import { GUNS_SVG, SIGHTS } from './guns.js';
 import { FP, ICONS } from './fpguns.js';
+import { applySeason } from './season.js';
 import { initViewmodel, vmSetGun, vmAds, vmFire, vmReload, vmStart } from './fpanim.js';
 for (const el of document.querySelectorAll('[data-ico]')) el.insertAdjacentHTML('afterbegin', ICONS[el.dataset.ico] || '');
+try { applySeason(); } catch {}
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,7 +17,7 @@ const SWATCHES = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c0
 // ---------- التفضيلات ----------
 // كل إشي بنسأله مرة وحدة (الحساب، الجهاز، الأذونات، الشرح، التنبيه) بينحفظ للأبد.
 // سفاري بيمسح localStorage إذا ما فتحت الموقع 7 أيام، فمنعمل نسخة احتياطية بكوكي من السيرفر (بتعيش سنتين) ومنرجّع منها.
-const KEEP = ['account', 'device', 'colorSet', 'xp', 'permsAsked', 'coachDone', 'preOk', 'token', 'name', 'color', 'camOK', 'qual', 'res', 'permTip'];
+const KEEP = ['account', 'device', 'colorSet', 'xp', 'permsAsked', 'coachDone', 'preOk', 'preOk2', 'token', 'name', 'color', 'camOK', 'qual', 'res', 'permTip'];
 try {
   const m = document.cookie.match(/(?:^|; )ttb=([^;]*)/);
   if (m) { const b = JSON.parse(decodeURIComponent(m[1])); for (const k of KEEP) if (b[k] != null && localStorage.getItem('tt.' + k) == null) localStorage.setItem('tt.' + k, JSON.stringify(b[k])); }
@@ -233,13 +235,13 @@ function needName() {
 // تنبيه قبل اللعب (مرة كل ما تفتح اللعبة): نظافة الكاميرا، لا تغطيها، النت، القوانين — وبيكبس أوكي
 function preNotice() {
   // التنبيه بيطلع مرة وحدة بس بالعمر؛ بعدها إذا ما في نت منقله بس برسالة صغيرة
-  if (store.get('preOk', false)) { if (!navigator.onLine) toast('ما في نت! قرّب على الواي فاي'); return Promise.resolve(true); }
+  if (store.get('preOk2', false)) { /* نسخة جديدة من التعليمات */ if (!navigator.onLine) toast('لا يوجد إنترنت! اقترب من الواي فاي'); return Promise.resolve(true); }
   return new Promise(res => {
     const upd = () => { $('preNet').hidden = navigator.onLine; $('preOk').disabled = !navigator.onLine; };
     upd(); addEventListener('online', upd); addEventListener('offline', upd);
     openModal('preModal');
-    $('preOk').onclick = () => { store.set('preOk', true); $('preModal').hidden = true; removeEventListener('online', upd); removeEventListener('offline', upd); res(true); };
-    const w = setInterval(() => { if ($('preModal').hidden) { clearInterval(w); res(!!store.get('preOk', false)); } }, 300);
+    $('preOk').onclick = () => { store.set('preOk2', true); store.set('preOk', true); $('preModal').hidden = true; removeEventListener('online', upd); removeEventListener('offline', upd); res(true); };
+    const w = setInterval(() => { if ($('preModal').hidden) { clearInterval(w); res(!!store.get('preOk2', false)); } }, 300);
   });
 }
 $('create').onclick = async () => {
@@ -723,8 +725,8 @@ function renderLobby() {
   $('modes').classList.toggle('locked', !host);
   const note = document.querySelector('.lb-note');
   if (note) {
-    const modeRule = room.mode === 'duel' ? 'أول قتلة بتنهي الجولة' : 'الجولة بتخلص على الوقت، واللي بيموت بيرجع بعد 10 ثواني';
-    note.innerHTML = `<b>📜 القوانين</b> ${modeRule} · كل لاعب يصوّر أواعيه، وألوانهم لازم تكون مختلفة · ما بينحسب إلا اللاعبين · <b class="lt">💡 العبوا بمكان ضوه قوي</b>`;
+    const modeRule = room.mode === 'duel' ? 'أول إصابة قاتلة تنهي الجولة' : 'تنتهي الجولة بانتهاء الوقت، ومن يُقتل يعود بعد 10 ثوانٍ';
+    note.innerHTML = `<b>📜 القوانين</b> ${modeRule} · ألوان ملابس واضحة ومختلفة (لا أسود مع كحلي) · <b class="lt">💡 مكان مضيء</b> · <b class="lt">⚠️ مكان واسع وآمن</b>`;
   }
   const mkey = room.mode === 'teams' ? ({ 2: 'teams2', 4: 'teams4' }[room.teamSize] || 'teams') : room.mode;
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === mkey);
@@ -1474,6 +1476,7 @@ function floatDmg(n, zone) {
 $('menuBtn').onclick = () => { renderScore(); $('stopMatch').hidden = practice || room?.host !== meId; $('pause').hidden = false; endHold(); };
 $('resume').onclick = () => { $('pause').hidden = true; };
 $('openSet2').onclick = () => { loadSettings(); openModal('setModal'); };
+$('gameSet').onclick = () => { loadSettings(); openModal('setModal'); endHold(); };
 $('stopMatch').onclick = () => { send('stop'); $('pause').hidden = true; };
 $('quit').onclick = () => { $('pause').hidden = true; send('leave'); goHome(); };
 
@@ -1934,7 +1937,7 @@ const COACH = [
   ['talkTeam', 'اللاسلكي', 'امسك الزر واحكي، وافلته لما تخلص (باللابتوب: امسك زر T). إذا حدا عم يحكي، استنى دورك.'],
   ['radarBox', 'الرادار', 'بيبين فريقك بس، والأعداء ما بيبينوا. كبسة عليه بتفتح الخريطة.'],
   ['lightBtn', 'الضو', 'بيشغّل فلاش التلفون إذا المكان عتمة.'],
-  ['menuBtn', 'القائمة', 'من هون بتوقف اللعبة أو بتطلع منها.'],
+  ['menuBtn', 'القائمة', 'من هنا تتابع اللعب أو تخرج من الغرفة.'],
 ];
 function startCoach() {
   if (!playing || !$('coach').hidden) return;
