@@ -273,7 +273,7 @@ $('practice').onclick = async () => {
 };
 function onJoined(r) {
   if (!r || r.error) return toast(r?.error || 'صار خطأ');
-  if (Date.now() - store.get('shirtAt', 0) > 6 * 3600e3) setTimeout(() => { if (roomCode && $('shirtModal').hidden) { toast('صوّر تيشيرتك اللي لابسه اليوم عشان اللعبة تعرفك'); $('pickShirt').click(); } }, 900);
+  if (Date.now() - store.get('shirtAt', 0) > 6 * 3600e3) setTimeout(() => { if (roomCode && $('shirtModal').hidden) { toast('صوّر أواعيك اللي لابسها اليوم عشان اللعبة تعرفك'); $('pickShirt').click(); } }, 900);
   roomCode = r.code; meId = r.me; practice = false; store.set('lastRoom', { code: r.code, t: Date.now() });
   $('roomCode').textContent = r.code;
   history.replaceState(null, '', '?room=' + r.code);
@@ -394,10 +394,10 @@ function setupSteps(done) {
 }
 function openColorStep(then) {
   const list = $('dvList'), m = $('devModal');
-  m.querySelector('h2').textContent = 'اختار لون تيشيرتك'; $('dvBack').hidden = true;
+  m.querySelector('h2').textContent = 'اختار لون أواعيك'; $('dvBack').hidden = true;
   $('dvSub').textContent = 'اختار لون الأواعي اللي لابسها هلأ، عشان فريقك يعرفك';
-  $('dvSub').textContent = 'الأحسن: صوّر تيشيرتك بالكاميرا، أو اختار أقرب لون إله';
-  const cam = document.createElement('button'); cam.type = 'button'; cam.className = 'btn primary dv-cam'; cam.textContent = '📸 صوّر تيشيرتك (الأدق)';
+  $('dvSub').textContent = 'الأحسن: صوّر أواعيك بالكاميرا، أو اختار أقرب لون إله';
+  const cam = document.createElement('button'); cam.type = 'button'; cam.className = 'btn primary dv-cam'; cam.textContent = '📸 صوّر أواعيك (الأدق)';
   cam.onclick = () => { m.hidden = true; shirtDone = () => { if (store.get('colorSet', false)) { cam.remove(); list.onclick = null; m.querySelector('h2').textContent = 'شو جهازك؟'; then?.(); } else m.hidden = false; }; $('pickShirt').click(); };
   document.querySelector('.dv-cam')?.remove(); list.before(cam);
   list.innerHTML = SWATCHES.map(c => `<button type="button" class="dv-opt dv-sw" style="--c:${c}" data-c="${c}" aria-label="لون"></button>`).join('');
@@ -723,7 +723,7 @@ function renderLobby() {
   const note = document.querySelector('.lb-note');
   if (note) {
     const modeRule = room.mode === 'duel' ? 'أول قتلة بتنهي الجولة' : 'الجولة بتخلص على الوقت، واللي بيموت بيرجع بعد 10 ثواني';
-    note.innerHTML = `<b>📜 القوانين</b> ${modeRule} · كل لاعب يصوّر تيشيرته ولونه غير عن الباقي · ما بينحسب إلا اللاعبين · <b class="lt">💡 العبوا بمكان ضوه قوي</b>`;
+    note.innerHTML = `<b>📜 القوانين</b> ${modeRule} · كل لاعب يصوّر أواعيه، وألوانهم لازم تكون مختلفة · ما بينحسب إلا اللاعبين · <b class="lt">💡 العبوا بمكان ضوه قوي</b>`;
   }
   const mkey = room.mode === 'teams' ? ({ 2: 'teams2', 4: 'teams4' }[room.teamSize] || 'teams') : room.mode;
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === mkey);
@@ -773,7 +773,7 @@ function renderLobby() {
     const rgb = [1, 3, 5].map(k => parseInt(a.color.slice(k, k + 2), 16));
     if (colorDist(rgb, b.color) < 25) close.push(`${a.name} و ${b.name}`);
   }
-  if (close.length) $('lobbyHint').textContent = `ألوان متقاربة: ${close.join('، ')} — غيّروا لون التيشيرت عشان اللعبة تميّزكم.`;
+  if (close.length) $('lobbyHint').textContent = `ألوان متقاربة: ${close.join('، ')} — غيّروا لون الأواعي عشان اللعبة تميّزكم.`;
 }
 $('modes').addEventListener('click', e => { const m = e.target.closest('[data-mode]')?.dataset.mode; if (m && room?.host === meId) send('mode', m); });
 $('voteList').addEventListener('click', e => { const v = e.target.closest('[data-vote]'); if (v) send('vote', v.dataset.vote); });
@@ -988,7 +988,7 @@ function fireOnce() {
       predicted = performance.now();
       const hm = $('hitmark'); hm.className = ''; void hm.offsetWidth; hm.className = 'go' + (zone === 'head' ? ' hs' : '');
       zone === 'head' ? sfx.head() : sfx.hit();
-    } else toast('ما عرفنا مين — تأكد إن لون تيشيرته واضح');
+    } else toast('ما عرفنا مين — تأكد إن لون أواعيه واضح');
   }
   send('shoot', msg);
   renderHud();
@@ -1193,7 +1193,7 @@ function boom(land) {
 }
 
 // ---------- مين هذا؟ (حسب لون التيشيرت) ----------
-let npT = 0; function notPlayerToast() { if (Date.now() - npT > 3000) { npT = Date.now(); toast('هاد مش لاعب معك (لون تيشيرته مش من اللاعبين)'); } }
+let npT = 0; function notPlayerToast() { if (Date.now() - npT > 3000) { npT = Date.now(); toast('هاد مش لاعب معك (لون أواعيه مش من اللاعبين)'); } }
 const idCache = new Map();
 function identify(poseIdx) {
   if (!room) return null;
@@ -1798,7 +1798,7 @@ $('pickShirt').onclick = async () => {
 function closeShirt() { const d = shirtDone; shirtDone = null; setTimeout(() => d?.(), 0); clearInterval(shirtT); shirtStream = null; try { $('shirtCam').srcObject = null; } catch {} $('shirtModal').hidden = true; }
 $('shirtClose').onclick = closeShirt;
 $('shirtTake').onclick = () => {
-  if (shirtRgb) { prefs.color = rgbHex(shirtRgb); store.set('color', prefs.color); store.set('colorSet', true); store.set('shirtAt', Date.now()); renderSwatches(); if (roomCode) send('profile', { color: prefs.color }); toast(chroma(prefs.color) < 18 ? '⚠ لونك عادي (أسود/أبيض/رمادي) ومنتشر كثير. البس لون واضح متل أحمر، أصفر، أخضر أو أزرق عشان الطخ يزبط' : 'اعتمدنا لون تيشيرتك ✓', 4500); }
+  if (shirtRgb) { prefs.color = rgbHex(shirtRgb); store.set('color', prefs.color); store.set('colorSet', true); store.set('shirtAt', Date.now()); renderSwatches(); if (roomCode) send('profile', { color: prefs.color }); toast(chroma(prefs.color) < 18 ? '⚠ لونك عادي (أسود/أبيض/رمادي) ومنتشر كثير. البس لون واضح متل أحمر، أصفر، أخضر أو أزرق عشان الطخ يزبط' : 'اعتمدنا لون أواعيك ✓', 4500); }
   closeShirt();
 };
 
