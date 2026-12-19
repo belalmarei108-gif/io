@@ -75,3 +75,10 @@ const LEAVES = Array.from({ length: 13 }, (_, i) => `<i style="--d:${(i % 3) * 7
 const ATREE = '<svg viewBox="0 0 100 130"><path d="M46 126 L48 80 L36 64 M48 84 L62 66 M47 100 L52 70" stroke="#5a3418" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="34" cy="52" r="24" fill="#c8501e"/><circle cx="64" cy="48" r="26" fill="#e0782a"/><circle cx="50" cy="30" r="24" fill="#f2a33a"/><circle cx="28" cy="34" r="14" fill="#d9622a"/><circle cx="74" cy="66" r="14" fill="#b8401a"/><circle cx="42" cy="44" r="5" fill="#ffd27a" opacity=".7"/><circle cx="62" cy="30" r="4" fill="#ffd27a" opacity=".7"/></svg>';
 const PALM = '<svg viewBox="0 0 100 130"><path d="M52 128 Q46 90 56 46" stroke="#8a5a2b" stroke-width="8" fill="none" stroke-linecap="round"/><g fill="#2fae5a"><path d="M56 44 Q30 26 6 40 Q30 34 56 50Z"/><path d="M56 44 Q82 24 98 42 Q78 34 56 50Z"/><path d="M56 44 Q44 12 22 10 Q44 22 54 48Z"/><path d="M56 44 Q72 10 90 14 Q70 22 58 48Z"/><path d="M56 46 Q60 70 78 82 Q64 64 58 46Z"/></g><circle cx="52" cy="50" r="5" fill="#6b3d1f"/><circle cx="60" cy="52" r="5" fill="#6b3d1f"/></svg>';
 const BEACH = '<svg viewBox="0 0 100 130" overflow="visible"><g class="ss-umb"><path d="M50 40 V126" stroke="#eee" stroke-width="4"/><path d="M6 46 Q50 -6 94 46 Z" fill="#ff5a4a"/><path d="M28 46 Q50 -6 72 46 Z" fill="#fff"/><path d="M42 46 Q50 -6 58 46 Z" fill="#ffc83d"/></g><g class="ss-ball"><circle cx="76" cy="112" r="14" fill="#fff"/><path d="M62 112 A14 14 0 0 1 76 98 V112Z" fill="#3fa9f5"/><path d="M76 126 A14 14 0 0 0 90 112 H76Z" fill="#ff5a4a"/></g></svg>';
+
+// أغنية الموسم للرئيسية: بس بالكريسماس، وباقي المواسم الموسيقى العادية
+export function seasonSong() {
+  const q = new URLSearchParams(location.search).get('season');
+  const key = SEASONS[q] ? q : seasonOf();
+  return key === 'xmas' ? '/audio/season/xmas.mp3' : '';
+}

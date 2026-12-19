@@ -5,7 +5,7 @@ import { initVoice, setMicGain, setVoiceVolume, startTalk, stopTalk, playVoice, 
 import { setBoost, setDetW, setPoses, setPreferCpu, initVision, detect, hitAt, torsoColor, centerColor, colorDist, shirtDist, chroma, rgbHex, state as vis } from './vision.js';
 import { GUNS_SVG, SIGHTS } from './guns.js';
 import { FP, ICONS } from './fpguns.js';
-import { applySeason } from './season.js';
+import { applySeason, seasonSong } from './season.js';
 import { initViewmodel, vmSetGun, vmAds, vmFire, vmReload, vmStart } from './fpanim.js';
 for (const el of document.querySelectorAll('[data-ico]')) el.insertAdjacentHTML('afterbegin', ICONS[el.dataset.ico] || '');
 
@@ -167,7 +167,7 @@ let menuMusic = null, musicGain = null, musicWanted = true;
 function musicSetup() {
   if (menuMusic) return true;
   const ctx = getCtx(); if (!ctx) return false;
-  menuMusic = new Audio('/audio/menu.mp3'); menuMusic.loop = true; menuMusic.preload = 'auto'; menuMusic.setAttribute('playsinline', '');
+  menuMusic = new Audio(seasonSong() || '/audio/menu.mp3'); menuMusic.loop = true; menuMusic.preload = 'auto'; menuMusic.setAttribute('playsinline', '');
   try { // عن طريق WebAudio عشان الآيفون بيتجاهل volume
     const src = ctx.createMediaElementSource(menuMusic); musicGain = ctx.createGain(); musicGain.gain.value = 0;
     src.connect(musicGain).connect(musicBus());
@@ -582,7 +582,7 @@ async function startCamera(force) {
   const phone = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
   const fm = phone ? { exact: 'environment' } : { ideal: 'environment' };
   const tries = [
-    { facingMode: fm, height: { ideal: capH }, width: { ideal: Math.round(capH * 16 / 9) }, frameRate: { ideal: 30, max: 30 } },
+    { facingMode: fm, height: { ideal: capH }, width: { ideal: Math.round(capH * 16 / 9) }, frameRate: { ideal: devKind === 'pc' ? 30 : 24, max: 30 } },
     { facingMode: fm, height: { ideal: Math.min(capH, 1080) }, frameRate: { ideal: 30, max: 30 } },
     { facingMode: fm },
     ...(phone ? [] : [true]),
@@ -637,7 +637,7 @@ const weakDevice = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platfor
   || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
 function setLite(on) {
   document.body.classList.toggle('lite', on);
-  setDetW(on ? 384 : 512);
+  setDetW(on || devKind !== 'pc' ? 384 : 512);
 }
 // الجودة: تلقائي حسب الجهاز (تلفون/آيباد/كمبيوتر) أو منخفضة/متوسطة/عالية
 const devKind = /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || (/Android/.test(navigator.userAgent) && !/Mobile/.test(navigator.userAgent)) ? 'tablet'
@@ -657,7 +657,7 @@ function applyQuality(fromDevice) {
   setLite(q === 'low' || vw);
   setPreferCpu(vw);
   if (vw) { setDetW(224); setPoses(2); if (prefs.res !== '480') { prefs.res = '480'; store.set('res', '480'); } }
-  if (q === 'high' && !vw) setDetW(640);
+  if (q === 'high' && !vw) setDetW(devKind === 'pc' ? 640 : 384);
   // التلفونات: الكاميرا 720 بتكفي (1080 بتسخّن التلفون بدون فايدة)
   if (fromDevice) return vw ? '480' : q === 'low' || q === 'med' || devKind === 'phone' ? '720' : '1080';
   return prefs.qual === 'auto' ? null : vw ? '480' : q === 'low' ? '720' : q === 'med' ? '1080' : '1440';
@@ -692,7 +692,8 @@ function startDetectLoop() {
     const every = vis.ms > 120 ? 4 : vis.ms > 70 ? 3 : vis.ms > 40 ? 2 : 1;
     const ev2 = document.body.classList.contains('vweak') ? Math.max(3, every) : every;
     // حد أعلى لعدد الفحوصات بالثانية: التلفون ما بيحتاج أكثر من ~15 بالثانية، وهيك ما بيسخن وما بيخلص شحنه بسرعة
-    const t = performance.now(), gap = document.body.classList.contains('vweak') ? 150 : devKind === 'pc' ? 33 : 80;
+    const t = performance.now(), busyAim = held || adsOn || t - lastFire < 1500;
+    const gap = document.body.classList.contains('vweak') ? (busyAim ? 120 : 200) : devKind === 'pc' ? 33 : (busyAim ? 70 : 130);
     if (skip++ % ev2 === 0 && t - lastDet >= gap) {
       lastDet = t;
       try { detect(video, cropZoom); } catch (e) { console.warn(e); }
@@ -908,7 +909,7 @@ function enterGame(title) {
   if (title !== null) { if (practice) { sfx.start(); announce('تدريب'); } else announce(title); }
   document.body.classList.toggle('dead', !me.alive && !practice);
   if (!me.alive && !practice) { $('dead').hidden = false; $('deadBy').textContent = 'دخلت والجولة شغالة'; renderSpec(); }
-  requestWake(); startGeo();
+  requestWake(); if (!practice) startGeo();
   resizeFx();
 }
 
@@ -1481,8 +1482,8 @@ $('quit').onclick = () => { $('pause').hidden = true; send('leave'); goHome(); }
 
 // ---------- الرسم فوق الكاميرا (تحديد الأهداف) ----------
 const fx = $('fx'), g = fx.getContext('2d');
-let dpr = 1;
-function resizeFx() { dpr = Math.min(2, devicePixelRatio || 1); fx.width = innerWidth * dpr; fx.height = innerHeight * dpr; }
+let dpr = 1, fxLast = 0, fxClear = false;
+function resizeFx() { dpr = Math.min(devKind === 'pc' ? 2 : 1.5, devicePixelRatio || 1); fx.width = innerWidth * dpr; fx.height = innerHeight * dpr; }
 addEventListener('resize', resizeFx);
 // بعد اللف أو التكبير المتصفح أحياناً بيعطي مقاسات قديمة: منعيد الحساب كم مرة لحد ما تثبت
 function relayout() { resizeFx(); for (const d of [60, 250, 600]) setTimeout(resizeFx, d); }
@@ -1519,7 +1520,15 @@ function addShotFx(dx, dy, hit, head, melee) {
 }
 function drawFx() {
   requestAnimationFrame(drawFx);
-  if (!playing) return;
+  if (!playing || document.hidden) return;
+  // توفير بطارية وحرارة: التلفون بيرسم 30 مرة بالثانية بس (شاشات الآيفون 120Hz كانت ترسم 120 مرة)
+  const tf = performance.now();
+  if (tf - fxLast < (devKind === 'pc' ? 0 : document.body.classList.contains('vweak') ? 50 : 33)) return;
+  fxLast = tf;
+  // ما في ناس ولا طلقات ولا قنبلة وكانت الشاشة فاضية: ما في داعي نرسم
+  const idle = !vis.poses.length && !shotFx.length && !nadeFly && !nadeAim && !nadeBoomFx && bloom < 0.002 && !(adsOn && autoAds);
+  if (idle && fxClear) return;
+  fxClear = idle;
   bloom *= 0.9;
   const xh = $('xhair');
   const w = W();
@@ -1637,7 +1646,7 @@ function startGeo() {
     if (p.coords.heading != null && !isNaN(p.coords.heading) && p.coords.speed > 1 && !compassOk) heading = p.coords.heading;
     const t = Date.now();
     if (!practice && t - lastPosSent > 1000) { lastPosSent = t; socket.emit('pos', myPos); }
-  }, () => { $('gpsNote').textContent = 'GPS مطفي'; }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 });
+  }, () => { $('gpsNote').textContent = 'GPS مطفي'; }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 });
 }
 // إذا اللاعب واقف بمكانه التلفون ما بيبعث موقع جديد، فمنعيد إرسال آخر موقع كل 3 ثواني
 setInterval(() => { if (playing && !practice && myPos && geoId != null && Date.now() - lastPosSent > 2500) { lastPosSent = Date.now(); socket.emit('pos', myPos); } }, 1000);

@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420">
 <defs>
-<linearGradient id="body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1fb5a8"/><stop offset=".55" stop-color="#128a80"/><stop offset="1" stop-color="#075049"/></linearGradient>
-<linearGradient id="vest" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#c8501e"/></linearGradient>
-<radialGradient id="lens" cx=".4" cy=".4" r=".7"><stop offset="0" stop-color="#4a4a4a"/><stop offset=".35" stop-color="#151515"/><stop offset="1" stop-color="#000"/></radialGradient>
+<linearGradient id="body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffcf3d"/><stop offset="1" stop-color="#e09a10"/></linearGradient>
+<linearGradient id="vest" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffcf3d"/><stop offset="1" stop-color="#e09a10"/></linearGradient>
+<radialGradient id="lens" cx=".4" cy=".4" r=".7"><stop offset="0" stop-color="#6a6a6a"/><stop offset=".35" stop-color="#151515"/><stop offset="1" stop-color="#000"/></radialGradient>
 <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 <filter id="rim"><feGaussianBlur stdDeviation="1.6"/></filter>
 </defs>
@@ -13,39 +13,39 @@
 <path d="M168 150 L232 150 L240 205 L160 205 Z" fill="#111316"/>
 <!-- plate carrier -->
 <path d="M128 228 L272 228 L282 420 L118 420 Z" fill="url(#vest)"/>
-<path d="M128 228 L272 228 L270 246 L130 246 Z" fill="#3a4130"/>
-<rect x="132" y="318" width="40" height="56" rx="5" fill="#1b2014" stroke="#3d4532"/>
-<rect x="180" y="318" width="40" height="56" rx="5" fill="#1b2014" stroke="#3d4532"/>
-<rect x="228" y="318" width="40" height="56" rx="5" fill="#1b2014" stroke="#3d4532"/>
-<path d="M150 262 h100 M150 276 h100 M150 290 h100" stroke="#3d4532" stroke-width="3"/>
-<rect x="216" y="252" width="38" height="20" rx="3" fill="#0d1008" stroke="#ffc83d" stroke-width="1.5"/>
+
+
+
+
+
+
 <!-- shoulder straps -->
-<path d="M140 212 L128 228 L150 228 L166 198 Z M260 212 L272 228 L250 228 L234 198 Z" fill="#2b3026"/>
+<path d="M140 212 L128 228 L150 228 L166 198 Z M260 212 L272 228 L250 228 L234 198 Z" fill="#e09a10"/>
 <!-- balaclava head -->
 <path d="M146 112 Q146 60 200 58 Q254 60 254 112 L250 150 Q240 182 200 186 Q160 182 150 150 Z" fill="#121418"/>
 <!-- helmet -->
-<path d="M138 104 Q136 36 200 30 Q264 36 262 104 L270 112 L130 112 Z" fill="#262b22"/>
-<path d="M138 104 Q136 36 200 30 Q264 36 262 104" fill="none" stroke="#3a4130" stroke-width="3"/>
-<rect x="186" y="34" width="28" height="18" rx="3" fill="#1a1d17"/>
-<rect x="246" y="70" width="18" height="30" rx="4" fill="#1a1d17"/>
-<path d="M150 70 Q200 56 250 70" stroke="#14170f" stroke-width="5" fill="none"/>
+
+
+
+
+
 <!-- goggles -->
-<path d="M150 112 L250 112 Q256 134 240 140 L212 140 Q200 130 188 140 L160 140 Q144 134 150 112 Z" fill="#08090b" stroke="#ff3b8a" stroke-width="5"/>
-<ellipse cx="174" cy="125" rx="17" ry="10" fill="url(#lens)" />
-<ellipse cx="226" cy="125" rx="17" ry="10" fill="url(#lens)" filter="url(#glow)"/>
+<path d="M150 112 L250 112 Q256 134 240 140 L212 140 Q200 130 188 140 L160 140 Q144 134 150 112 Z" fill="#08090b" stroke="#ffffff" stroke-width="5"/>
+<ellipse cx="174" cy="125" rx="17" ry="10" fill="url(#lens)"/>
+<ellipse cx="226" cy="125" rx="17" ry="10" fill="url(#lens)"/>
 <!-- rifle across chest -->
 <g transform="rotate(-24 200 330)">
-<rect x="40" y="318" width="330" height="22" rx="4" fill="#ff8a1e"/>
-<rect x="250" y="310" width="120" height="10" rx="3" fill="#2f8fe8"/>
-<rect x="160" y="296" width="70" height="20" rx="4" fill="#2f8fe8"/>
-<rect x="172" y="292" width="10" height="8" fill="#2f8fe8"/><rect x="208" y="292" width="10" height="8" fill="#2f8fe8"/>
-<path d="M150 340 L178 340 L170 392 L146 388 Z" fill="#2f8fe8"/>
-<path d="M40 318 L-6 312 L-10 350 L40 340 Z" fill="#2f8fe8"/>
-<rect x="370" y="323" width="34" height="10" rx="2" fill="#ff8a1e"/>
-<circle cx="292" cy="315" r="3" fill="#7fd4ff" filter="url(#glow)"/>
-<circle cx="196" cy="300" r="20" fill="#3fa9f5" stroke="#fff" stroke-width="3"/><g fill="#7fd4ff"><circle cx="420" cy="322" r="5"/><circle cx="440" cy="318" r="4"/><circle cx="458" cy="324" r="3"/></g></g>
-<g font-size="24"><text x="134" y="280">🌺</text><text x="232" y="320">🌺</text><text x="150" y="400">🌴</text><text x="236" y="410">🌺</text></g><!-- gloved hands -->
+<rect x="40" y="318" width="330" height="22" rx="4" fill="#5be38a"/>
+<rect x="250" y="310" width="120" height="10" rx="3" fill="#ff5a4a"/>
+<rect x="160" y="296" width="70" height="20" rx="4" fill="#ff5a4a"/>
+<rect x="172" y="292" width="10" height="8" fill="#ff5a4a"/><rect x="208" y="292" width="10" height="8" fill="#ff5a4a"/>
+<path d="M150 340 L178 340 L170 392 L146 388 Z" fill="#ff5a4a"/>
+<path d="M40 318 L-6 312 L-10 350 L40 340 Z" fill="#ff5a4a"/>
+<rect x="370" y="323" width="34" height="10" rx="2" fill="#5be38a"/>
+<circle cx="292" cy="315" r="3" fill="#7fd4ff"/>
+<circle cx="196" cy="300" r="20" fill="#ff5a4a" stroke="#fff" stroke-width="3"/><g fill="#7fd4ff"><circle cx="420" cy="322" r="5"/><circle cx="440" cy="318" r="4"/><circle cx="458" cy="324" r="3"/></g></g>
+<circle cx="200" cy="300" r="34" fill="#ff8a1e"/><g stroke="#ff8a1e" stroke-width="6" stroke-linecap="round"><path d="M200 252v-12M200 348v12M152 300h-12M248 300h12M166 266l-9-9M234 334l9 9M166 334l-9 9M234 266l9-9"/></g><!-- gloved hands -->
 <ellipse cx="130" cy="372" rx="26" ry="18" fill="#16191c"/>
 <ellipse cx="262" cy="300" rx="24" ry="17" fill="#16191c"/>
-<ellipse cx="200" cy="104" rx="104" ry="18" fill="#e8c46a"/><path d="M146 104 Q148 40 200 38 Q252 40 254 104Z" fill="#f2d27c"/><rect x="146" y="82" width="108" height="14" fill="#ff5a4a"/><path d="M110 104 Q200 120 290 104" stroke="#c9a24a" stroke-width="3" fill="none"/></g>
+<path d="M250 70 Q300 52 338 74 Q300 84 262 92Z" fill="#1a5aa0"/><path d="M136 108 Q132 34 200 30 Q268 34 264 108Z" fill="#2f8fe8"/><path d="M150 44 Q200 34 250 44 M200 30 V108" stroke="#1a5aa0" stroke-width="3" fill="none" opacity=".6"/><path d="M176 108 Q178 82 200 80 Q222 82 224 108Z" fill="#141414"/><rect x="178" y="96" width="44" height="7" rx="3" fill="#1a5aa0"/><circle cx="200" cy="32" r="6" fill="#1a5aa0"/></g>
 </svg>
