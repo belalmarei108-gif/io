@@ -1398,3 +1398,14 @@ body.ss-xmas .ss-r svg{animation:ssHop 1.3s ease-in-out infinite;transform-origi
 body.ss-xmas .ss-l svg{animation:ssGlow 1.6s ease-in-out infinite alternate}
 @keyframes ssGlow{from{filter:drop-shadow(0 0 2px #ffd34d66)}to{filter:drop-shadow(0 0 12px #ffd34d)}}
 .ss-fx i{z-index:0}
+/* خريف: أوراق كبيرة جنب الاسم بدل الشجر */
+#home > .ss-lv{position:absolute!important;top:calc(6px + var(--safe-t,0px));display:flex;gap:2px;pointer-events:none;z-index:0;font-size:min(7vh,30px)}
+#home > .ss-lv.ss-l{right:calc(50% + 72px)}#home > .ss-lv.ss-r{left:calc(50% + 72px)}
+.ss-lv i{font-style:normal;display:inline-block;animation:ssLeaf 2.8s ease-in-out infinite alternate}
+.ss-lv i:nth-child(2){animation-delay:-.9s;transform:translateY(8px)}.ss-lv i:nth-child(3){animation-delay:-1.8s}
+@keyframes ssLeaf{from{transform:rotate(-18deg) translateY(0)}to{transform:rotate(18deg) translateY(5px)}}
+.ss-umb{transform-box:fill-box;transform-origin:50% 100%;animation:ssUmb 3s ease-in-out infinite alternate}
+@keyframes ssUmb{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.ss-ball{transform-box:fill-box;transform-origin:50% 100%;animation:ssBall 1s cubic-bezier(.3,0,.7,1) infinite}
+@keyframes ssBall{0%,100%{transform:translateY(0) scale(1.1,.88)}12%{transform:translateY(-8%) scale(1)}50%{transform:translateY(-55%) rotate(180deg)}88%{transform:translateY(-8%) rotate(330deg)}}
+body.ss-summer .ss-l svg{transform-origin:50% 100%;animation:ssUmb 3.4s ease-in-out infinite alternate}
