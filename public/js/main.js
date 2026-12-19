@@ -232,16 +232,15 @@ function needName() {
   if (!prefs.name) { toast('اكتب اسمك أول'); $('name').focus(); return true; }
   return false;
 }
-// تنبيه قبل اللعب (مرة كل ما تفتح اللعبة): نظافة الكاميرا، لا تغطيها، النت، القوانين — وبيكبس أوكي
+// تنبيه قبل اللعب: بيطلع كل مرة قبل ما تبلّش (إنشاء غرفة، دخول برمز، تدريب)
 function preNotice() {
-  // التنبيه بيطلع مرة وحدة بس بالعمر؛ بعدها إذا ما في نت منقله بس برسالة صغيرة
-  if (store.get('preOk2', false)) { /* نسخة جديدة من التعليمات */ if (!navigator.onLine) toast('لا يوجد إنترنت! اقترب من الواي فاي'); return Promise.resolve(true); }
   return new Promise(res => {
+    let ok = false;
     const upd = () => { $('preNet').hidden = navigator.onLine; $('preOk').disabled = !navigator.onLine; };
     upd(); addEventListener('online', upd); addEventListener('offline', upd);
     openModal('preModal');
-    $('preOk').onclick = () => { store.set('preOk2', true); store.set('preOk', true); $('preModal').hidden = true; removeEventListener('online', upd); removeEventListener('offline', upd); res(true); };
-    const w = setInterval(() => { if ($('preModal').hidden) { clearInterval(w); res(!!store.get('preOk2', false)); } }, 300);
+    $('preOk').onclick = () => { ok = true; store.set('preOk', true); $('preModal').hidden = true; };
+    const w = setInterval(() => { if ($('preModal').hidden) { clearInterval(w); removeEventListener('online', upd); removeEventListener('offline', upd); res(ok); } }, 150);
   });
 }
 $('create').onclick = async () => {

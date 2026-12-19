@@ -1374,3 +1374,18 @@ body.ss-xmas .h2-logo{background:linear-gradient(180deg,#fff 0 18%,#ff4a4a 18% 6
 .ss-fx i{color:#e9f6ff}
 body.ss-autumn .h2-logo{background:linear-gradient(180deg,#ffd27a,#e0782a 60%,#9a3b12);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 body.ss-summer .h2-logo{background:linear-gradient(180deg,#fff2a8,#ffb020);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+/* خريف أكثر */
+.ss-leaves{border-top-color:#7a3d14!important}
+.ss-leaves i{width:auto;height:auto;background:none!important;box-shadow:none!important;font-style:normal;font-size:16px;line-height:1}
+.ss-leaves i::before{display:none}
+#home > .ss-pile{position:absolute!important;left:0;right:0;bottom:-6px;height:26px;overflow:hidden;white-space:nowrap;font-size:20px;letter-spacing:-7px;line-height:26px;pointer-events:none;z-index:0;opacity:.85;text-align:center}
+body.ss-autumn #home .hm-bg{background:radial-gradient(circle at 15% 90%,#c8641e40,transparent 50%),radial-gradient(circle at 85% 10%,#e0782a30,transparent 45%)}
+.ss-aut{background:#5a2a0ccc!important;border-color:#e0782a88!important}
+/* صيف أوضح */
+.ss-sun{width:96px!important;height:96px!important;top:calc(-30px + var(--safe-t,0px))!important;right:calc(50% + 150px)!important;filter:drop-shadow(0 0 18px #ffc83d)}
+#home > .ss-heat{position:absolute!important;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 50% -10%,#ffb34740,transparent 60%),linear-gradient(0deg,#ff8a3d14,transparent 40%);animation:ssHeat 4s ease-in-out infinite alternate}
+@keyframes ssHeat{to{opacity:.6}}
+body.ss-summer .ss-fx i{animation-duration:12s,3s!important;color:#ffe9a0}
+.ss-sum{background:#7a4a00cc!important;border-color:#ffc83d88!important}
+.ss-glasses{animation:ssBob 2.4s ease-in-out infinite}
+@keyframes ssBob{0%,100%{transform:translateX(-50%) translateY(0) rotate(-4deg)}50%{transform:translateX(-50%) translateY(.12em) rotate(-2deg)}}
