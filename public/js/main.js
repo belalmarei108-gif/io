@@ -8,7 +8,6 @@ import { FP, ICONS } from './fpguns.js';
 import { applySeason } from './season.js';
 import { initViewmodel, vmSetGun, vmAds, vmFire, vmReload, vmStart } from './fpanim.js';
 for (const el of document.querySelectorAll('[data-ico]')) el.insertAdjacentHTML('afterbegin', ICONS[el.dataset.ico] || '');
-try { applySeason(); } catch {}
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -648,6 +647,7 @@ document.body.dataset.dev = devKind;
 const veryWeak = (devKind === 'tablet' && Math.max(screen.width, screen.height) <= 1024 && /iPad|Macintosh/.test(navigator.userAgent))
   || (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 2;
 if (veryWeak && !store.get('res', null)) prefs.res = '480';
+try { applySeason(veryWeak); } catch {} // زينة الموسم (على الأجهزة الضعيفة: بدون حركة)
 function applyQuality(fromDevice) {
   const dt = typeof device !== 'undefined' && device?.tier;
   const vw = veryWeak || dt === 'vlow'; // آيباد 6 وأمثاله: دايماً خفيف حتى لو اختار جهاز أقوى

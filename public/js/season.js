@@ -14,16 +14,17 @@ export function seasonOf(d = new Date()) {
   if (m <= 8) return 'summer';
   return 'autumn';
 }
-export function applySeason() {
+export function applySeason(weakDev = false) {
   const q = new URLSearchParams(location.search).get('season');
   const key = SEASONS[q] ? q : seasonOf();
   const s = SEASONS[key], home = document.getElementById('home');
   if (!home) return key;
   document.body.classList.add(s.cls);
-  const weak = document.body.classList.contains('vweak') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const weak = weakDev || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (weak) document.body.classList.add('ss-still');
   const box = document.createElement('div');
   box.className = 'ss-fx'; box.setAttribute('aria-hidden', 'true');
-  const n = weak ? Math.round(s.n / 3) : s.n;
+  const n = weak ? 0 : s.n; // الأجهزة الضعيفة: زينة ثابتة بس، بدون ثلج نازل
   for (let i = 0; i < n; i++) {
     const e = document.createElement('i');
     e.textContent = s.fx[i % s.fx.length];
@@ -31,6 +32,11 @@ export function applySeason() {
     box.appendChild(e);
   }
   home.appendChild(box);
+  // الجندي بلبس الموسم (شاشة البداية + كبسة إنشاء غرفة)
+  const sol = { xmas: 'xmas', winter: 'winter', autumn: 'autumn', summer: 'summer' }[key];
+  if (sol) for (const img of document.querySelectorAll('.gt2-sol, #home .h2-create img')) img.src = `/img/soldier-${sol}.svg`;
+  const gate = document.getElementById('gate');
+  if (gate && n) gate.appendChild(box.cloneNode(true));
   const logo = home.querySelector('.h2-logo');
   const add = (html, el = home) => el && el.insertAdjacentHTML('beforeend', html);
   if (key === 'xmas') {

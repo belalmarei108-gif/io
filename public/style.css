@@ -1409,3 +1409,7 @@ body.ss-xmas .ss-l svg{animation:ssGlow 1.6s ease-in-out infinite alternate}
 .ss-ball{transform-box:fill-box;transform-origin:50% 100%;animation:ssBall 1s cubic-bezier(.3,0,.7,1) infinite}
 @keyframes ssBall{0%,100%{transform:translateY(0) scale(1.1,.88)}12%{transform:translateY(-8%) scale(1)}50%{transform:translateY(-55%) rotate(180deg)}88%{transform:translateY(-8%) rotate(330deg)}}
 body.ss-summer .ss-l svg{transform-origin:50% 100%;animation:ssUmb 3.4s ease-in-out infinite alternate}
+#gate > .ss-fx{position:absolute;inset:0;z-index:1;pointer-events:none}
+/* الأجهزة الضعيفة: الزينة ثابتة بدون حركة (توفير بطارية وحرارة) */
+body.ss-still .ss-fx,body.ss-still .ss-heat{display:none!important}
+body.ss-still [class^="ss-"],body.ss-still [class^="ss-"] *{animation:none!important}
