@@ -38,7 +38,7 @@ const prefs = {
   name: store.get('name', ''), color: store.get('color', SWATCHES[0]), skin: 'none',
   vol: store.get('vol2', 1), tap: store.get('tap', false), left: store.get('left', false),
   vib: store.get('vib', true), mute: store.get('mute', false), qual: store.get('qual', 'auto'),
-  vw: store.get('vw', 1), vv: store.get('vv', 1), vf: store.get('vf', 1), vm: store.get('vm', 1), mic: store.get('mic', 1), walkie: store.get('walkie', 1), auto: store.get('auto', true), skel: store.get('skel', false), res: store.get('res', /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? '720' : '1080'),
+  vw: store.get('vw', 1), vv: store.get('vv', 1), vf: store.get('vf', 1), vm: store.get('vm', 1), mic: store.get('mic', 1), walkie: store.get('walkie', 1), auto: store.get('auto', true), skel: false, res: store.get('res', /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? '720' : '1080'),
 };
 let token = store.get('token', '');
 if (!token) { token = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); store.set('token', token); }
@@ -413,6 +413,7 @@ function afterGate() {
   setTimeout(() => { if (!vis.ready) initVision().catch(() => {}); }, 1500);
   if (isIOS && account && !store.get('permTip', false)) setTimeout(() => { if (!playing) openModal('permTip'); }, 1200);
 }
+$('optPerm').onclick = () => { $('setModal').hidden = true; openModal('permTip'); };
 $('permTipOk').onclick = () => { store.set('permTip', true); $('permTip').hidden = true; };
 function showLogin() { $('login').hidden = false; $('lgName').value = prefs.name || ''; setupGoogle(); }
 $('lgGo').onclick = () => {
@@ -919,7 +920,7 @@ function buildWeapons() {
 }
 $('weapons').addEventListener('click', e => { const id = e.target.closest('[data-w]')?.dataset.w; if (id && id !== me.weapon) setGun(id); });
 // مكان فوهة كل سلاح بالصورة (نسبة من العرض والطول) عشان ضو الطلقة يطلع منها
-const GUN_IMG = { pistol: { mx: .5, my: .3, src: '/img/fp/pistol-rear.svg' }, rifle: { mx: .129, my: .118 }, smg: { mx: .5, my: .3, src: '/img/fp/smg-rear.svg' }, shotgun: { mx: .106, my: .073 }, sniper: { mx: .01, my: .176 }, knife: { mx: .3, my: .1 } };
+const GUN_IMG = { pistol: { mx: .5, my: .3, src: '/img/fp/pistol-rear.svg' }, rifle: { mx: .5, my: .3, src: '/img/fp/rifle-rear.svg' }, smg: { mx: .5, my: .3, src: '/img/fp/smg-rear.svg' }, shotgun: { mx: .5, my: .3, src: '/img/fp/shotgun-rear.svg' }, sniper: { mx: .01, my: .176 }, knife: { mx: .3, my: .1 } };
 // نحمّل الصور من البداية عشان ما يصير تأخير لما يبدّل
 for (const k of Object.keys(GUN_IMG)) { const im = new Image(); im.src = GUN_IMG[k].src || `/img/fp/${k}.webp`; }
 initViewmodel($('viewmodel')); vmStart();

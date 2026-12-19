@@ -1316,3 +1316,13 @@ body.ads[data-gun=smg] #xhair,body.ads[data-gun=smg] #adsSight{display:none!impo
 #game #talkTeam{flex-wrap:wrap;row-gap:0}
 #game #talkTeam .rLbl{flex-basis:100%;text-align:center;font:800 10px/1.1 Cairo,system-ui,sans-serif;font-style:normal;color:#fff;pointer-events:none}
 #game #talkTeam::after{content:none!important}
+
+/* البندقية (عدسة هولوغرافيك) والخرطوش (نيشان حديد): نفس طريقة المسدس */
+body.fpimg[data-gun=rifle] #game #viewmodel{width:var(--pw)!important;height:var(--pw)!important;right:auto!important;bottom:auto!important;left:calc(57% - var(--pw) * .5)!important;top:calc(100% - var(--pw) * .5)!important;transform-origin:50% 21.5%!important;transition:left .16s ease-out,top .16s ease-out}
+body.fpimg.ads[data-gun=rifle] #game #viewmodel{left:calc(50% - var(--pw) * .47)!important;top:calc(50% - var(--pw) * .175)!important;right:auto!important;bottom:auto!important}
+body.fpimg[data-gun=rifle] #rds,body.fpimg.ads[data-gun=rifle] #rdsCenter{display:none!important}
+body.ads[data-gun=rifle] #xhair,body.ads[data-gun=rifle] #adsSight{display:none!important}
+body.fpimg[data-gun=shotgun] #game #viewmodel{width:var(--pw)!important;height:var(--pw)!important;right:auto!important;bottom:auto!important;left:calc(57% - var(--pw) * .5)!important;top:calc(100% - var(--pw) * .5)!important;transform-origin:50% 21.5%!important;transition:left .16s ease-out,top .16s ease-out}
+body.fpimg.ads[data-gun=shotgun] #game #viewmodel{left:calc(50% - var(--pw) * .47)!important;top:calc(50% - var(--pw) * .175)!important;right:auto!important;bottom:auto!important}
+body.fpimg[data-gun=shotgun] #rds,body.fpimg.ads[data-gun=shotgun] #rdsCenter{display:none!important}
+body.ads[data-gun=shotgun] #xhair,body.ads[data-gun=shotgun] #adsSight{display:none!important}

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<defs>
+<linearGradient id="metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a2d31"/><stop offset=".45" stop-color="#4a4f55"/><stop offset=".55" stop-color="#3a3e43"/><stop offset="1" stop-color="#1c1e21"/></linearGradient>
+<linearGradient id="metalT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55595f"/><stop offset="1" stop-color="#26292c"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fd6ff" stop-opacity=".18"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".02"/><stop offset="1" stop-color="#ffb070" stop-opacity=".12"/></linearGradient>
+<linearGradient id="glove" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3f34"/><stop offset="1" stop-color="#171912"/></linearGradient>
+<linearGradient id="gloveL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#14160f"/><stop offset=".7" stop-color="#3b3f34"/><stop offset="1" stop-color="#2a2d24"/></linearGradient>
+<linearGradient id="gloveR" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#14160f"/><stop offset=".7" stop-color="#3b3f34"/><stop offset="1" stop-color="#2a2d24"/></linearGradient>
+<linearGradient id="sleeve" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b6450"/><stop offset="1" stop-color="#3a3528"/></linearGradient>
+<radialGradient id="dot"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ff3b2a"/><stop offset="1" stop-color="#ff3b2a" stop-opacity="0"/></radialGradient>
+</defs>
+<!-- forearms -->
+<path d="M-20 400 L40 300 Q70 270 110 285 L150 330 L120 400 Z" fill="url(#sleeve)"/>
+<path d="M420 400 L360 300 Q330 270 290 285 L250 330 L280 400 Z" fill="url(#sleeve)"/>
+<path d="M10 360 L60 300 M30 385 L80 320" stroke="#2e2a20" stroke-width="5" opacity=".5"/>
+<path d="M390 360 L340 300 M370 385 L320 320" stroke="#2e2a20" stroke-width="5" opacity=".5"/>
+<!-- magazine (long, straight) -->
+<path d="M176 226 L224 226 L230 380 L170 380 Z" fill="#15171a"/>
+<path d="M178 250 h44 M178 280 h46 M176 310 h48 M175 340 h50" stroke="#24272b" stroke-width="3"/>
+<!-- lower receiver -->
+<path d="M126 196 L274 196 L266 236 L134 236 Z" fill="#22252a"/>
+<!-- upper receiver (wide, boxy) -->
+<rect x="112" y="120" width="176" height="82" rx="10" fill="url(#metal)"/>
+<rect x="112" y="120" width="176" height="12" rx="6" fill="url(#metalT)"/>
+<!-- top rail -->
+<rect x="128" y="126" width="144" height="10" fill="#1a1c1f"/>
+<path d="M134 126v10M146 126v10M158 126v10M170 126v10M230 126v10M242 126v10M254 126v10M266 126v10" stroke="#30343a" stroke-width="3"/>
+<!-- cocking handle + side vents -->
+<rect x="282" y="150" width="26" height="12" rx="4" fill="#2c3035"/>
+<path d="M122 150 h22 M122 162 h22 M122 174 h22 M256 170 h22 M256 182 h22" stroke="#15171a" stroke-width="4"/>
+<rect x="180" y="148" width="40" height="42" rx="5" fill="#2e3236" stroke="#101214" stroke-width="2"/>
+<circle cx="200" cy="169" r="9" fill="#111316"/>
+<!-- holographic sight -->
+<path fill-rule="evenodd" d="M136 128 L140 40 Q141 30 152 30 L248 30 Q259 30 260 40 L264 128 Z M154 48 L246 48 L246 120 L154 120 Z" fill="#141618"/>
+<rect x="152" y="46" width="96" height="76" rx="4" fill="none" stroke="#0b0c0e" stroke-width="4"/>
+<rect x="154" y="48" width="92" height="72" rx="4" fill="url(#glass)"/>
+<path d="M160 54 L190 54 L164 104 Z" fill="#ffffff" opacity=".08"/>
+<rect x="146" y="20" width="108" height="14" rx="5" fill="#1b1d20"/>
+<rect x="262" y="66" width="10" height="30" rx="3" fill="#202327"/>
+<rect x="140" y="122" width="120" height="10" rx="3" fill="#1b1d20"/>
+<circle cx="200" cy="86" r="20" fill="none" stroke="#ff3b2a" stroke-width="2.6" opacity=".9"/>
+<path d="M200 62v8M200 102v8M176 86h8M216 86h8" stroke="#ff3b2a" stroke-width="2.4"/>
+<circle cx="200" cy="86" r="8" fill="url(#dot)"/>
+<circle cx="200" cy="86" r="2.6" fill="#ff5a48"/>
+<!-- left hand (support) -->
+<path d="M110 285 Q100 245 128 222 L160 210 Q176 208 182 222 L186 300 Q180 330 150 335 Q120 330 110 285 Z" fill="url(#gloveL)"/>
+<path d="M150 214 Q160 196 178 198 L184 206 Q170 210 160 222 Z" fill="#30342a"/>
+<path d="M128 240 Q150 236 178 240 M124 262 Q150 258 180 262 M124 284 Q150 280 182 284" stroke="#111309" stroke-width="3" fill="none" opacity=".7"/>
+<!-- right hand (trigger) -->
+<path d="M290 285 Q300 245 272 222 L240 210 Q224 208 218 222 L214 300 Q220 330 250 335 Q280 330 290 285 Z" fill="url(#gloveR)"/>
+<path d="M250 214 Q240 196 222 198 L216 206 Q230 210 240 222 Z" fill="#30342a"/>
+<path d="M272 240 Q250 236 222 240 M276 262 Q250 258 220 262 M276 284 Q250 280 218 284" stroke="#111309" stroke-width="3" fill="none" opacity=".7"/>
+<!-- interlocked thumbs on top -->
+<path d="M176 214 Q200 204 224 214 L222 232 Q200 226 178 232 Z" fill="#2c3026"/>
+<path d="M182 220 Q200 214 218 220" stroke="#4b5040" stroke-width="2" fill="none"/>
+</svg>
