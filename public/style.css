@@ -1437,3 +1437,30 @@ body.ss-still #endCd.go { animation: none; }
 #game #topbar{left:calc(var(--S) + 92px)!important}
 #durTotal{justify-content:center;font-size:13px;opacity:.85;font-weight:700}
 #boxOpen .bx{pointer-events:none}#boxOpen #boxBtn{position:relative;z-index:2;min-height:48px;padding:0 22px;font-size:17px}
+/* عدسة التصويب لكل الأسلحة (متل القناصة): كل سلاح إله شكل علامة خاص */
+#scope .scope-ret::before,#scope .scope-ret::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%}
+#scope[data-gun=rifle]{background:radial-gradient(circle at center,transparent 0,transparent 30vmin,rgba(0,0,0,.92) 30.4vmin)}
+#scope[data-gun=rifle] .scope-ret{width:60vmin;height:60vmin;background:linear-gradient(#000,#000) center/100% 2px no-repeat,linear-gradient(#000,#000) center/2px 100% no-repeat}
+#scope[data-gun=rifle] .scope-ret::before{width:7vmin;height:7vmin;border:2px solid #ff3b30;background:transparent}
+#scope[data-gun=rifle] .scope-ret::after{width:7px;height:7px;background:#ff3b30;box-shadow:0 0 6px #ff3b30}
+#scope[data-gun=pistol]{background:radial-gradient(circle at center,transparent 0,transparent 24vmin,rgba(0,0,0,.88) 24.4vmin)}
+#scope[data-gun=pistol] .scope-ret{width:48vmin;height:48vmin;background:none}
+#scope[data-gun=pistol] .scope-ret::after{width:10px;height:10px;background:#ff2d2d;box-shadow:0 0 10px 2px #ff2d2d}
+#scope[data-gun=smg]{background:radial-gradient(circle at center,transparent 0,transparent 27vmin,rgba(0,0,0,.9) 27.4vmin)}
+#scope[data-gun=smg] .scope-ret{width:54vmin;height:54vmin;background:linear-gradient(#000,#000) center/30% 2px no-repeat,linear-gradient(#000,#000) center/2px 30% no-repeat}
+#scope[data-gun=smg] .scope-ret::before{width:16vmin;height:16vmin;border:2px solid #39ff88;background:transparent}
+#scope[data-gun=smg] .scope-ret::after{width:6px;height:6px;background:#39ff88}
+#scope[data-gun=shotgun]{background:radial-gradient(circle at center,transparent 0,transparent 32vmin,rgba(0,0,0,.85) 32.4vmin)}
+#scope[data-gun=shotgun] .scope-ret{width:64vmin;height:64vmin;background:none}
+#scope[data-gun=shotgun] .scope-ret::before{width:26vmin;height:26vmin;border:3px dashed #ffc83d;background:transparent}
+#scope[data-gun=shotgun] .scope-ret::after{width:8px;height:8px;background:#ffc83d}
+#scope[data-gun=sniper] .scope-ret::after{width:6px;height:6px;background:#ff3b30}
+.shirt-box{width:21%}
+#lobby .lb1-chips{flex-wrap:wrap;overflow:visible;row-gap:6px}#lobby .lb1-chips button{flex:none}
+#qcMenu .qt{grid-column:1/-1;margin:0}#qcMenu{position:relative;z-index:60;max-height:calc(100vh - 150px);overflow:auto}
+/* قائمة الرسائل بتفتح جنب الزر (مش تحته) وما بتدفّ الأزرار */
+#game #leftCol #qcMenu{position:absolute;left:calc(100% + 10px);top:0;width:min(300px,52vw);max-height:calc(100vh - var(--T) - 60px)}
+/* الأسلحة بتصغر شوي على الشاشات الصغيرة عشان كلها تبين (حتى السكين) */
+#game #slots .slot,#game #weapons button{width:clamp(40px,calc((100vw - 330px) / 7 - 6px),86px)!important;min-width:0!important;flex:none}
+#game #weapons button svg{max-width:90%}
+#game #leftCol #qcMenu{grid-template-columns:repeat(3,1fr);width:min(390px,58vw);max-height:calc(100vh - 165px)}#game #leftCol #qcMenu button{padding:6px 4px;font-size:12px}

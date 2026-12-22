@@ -185,16 +185,20 @@ export function torsoColor(video, poseIdx) {
   return [med(R), med(G), med(B)];
 }
 
-// متوسط لون مربع بنص الفيديو (لالتقاط لون التيشيرت)
-export function centerColor(video, frac = 0.3) {
+// لون مربع صغير بنص الفيديو (لالتقاط لون التيشيرت): منشيل الظلال واللمعة ومناخذ الوسيط
+// عشان يطلع اللون الحقيقي للقماش مش خليط مع الخلفية
+export function centerColor(video, frac = 0.16) {
   if (!sctx) { smp = document.createElement('canvas'); smp.width = smp.height = 12; sctx = smp.getContext('2d', { willReadFrequently: true }); }
   const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return null;
   const s = Math.min(vw, vh) * frac;
   sctx.drawImage(video, (vw - s) / 2, (vh - s) / 2, s, s, 0, 0, 12, 12);
   const d = sctx.getImageData(0, 0, 12, 12).data;
-  let r = 0, g = 0, b = 0, n = 0;
-  for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
-  return [r / n, g / n, b / n].map(Math.round);
+  const px = [];
+  for (let i = 0; i < d.length; i += 4) px.push([d[i], d[i + 1], d[i + 2], d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114]);
+  px.sort((a, b) => a[3] - b[3]);
+  const mid = px.slice(Math.floor(px.length * 0.2), Math.ceil(px.length * 0.8)); // بدون أغمق وأفتح 20%
+  const med = k => { const a = mid.map(p => p[k]).sort((x, y) => x - y); return a[a.length >> 1]; };
+  return [med(0), med(1), med(2)];
 }
 
 // مقارنة الألوان بفضاء Lab (أقرب لعين الإنسان) مع تخفيف أثر الإضاءة.

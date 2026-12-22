@@ -16,7 +16,7 @@ const SWATCHES = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c0
 // ---------- التفضيلات ----------
 // كل إشي بنسأله مرة وحدة (الحساب، الجهاز، الأذونات، الشرح، التنبيه) بينحفظ للأبد.
 // سفاري بيمسح localStorage إذا ما فتحت الموقع 7 أيام، فمنعمل نسخة احتياطية بكوكي من السيرفر (بتعيش سنتين) ومنرجّع منها.
-const KEEP = ['account', 'device', 'colorSet', 'xp', 'permsAsked', 'coachDone', 'preOk', 'preOk2', 'token', 'name', 'color', 'camOK', 'qual', 'res', 'permTip'];
+const KEEP = ['account', 'device', 'colorSet', 'xp', 'permsAsked', 'coachDone', 'preOk', 'preOk2', 'token', 'name', 'color', 'rawColor', 'camOK', 'qual', 'res', 'permTip'];
 try {
   const m = document.cookie.match(/(?:^|; )ttb=([^;]*)/);
   if (m) { const b = JSON.parse(decodeURIComponent(m[1])); for (const k of KEEP) if (b[k] != null && localStorage.getItem('tt.' + k) == null) localStorage.setItem('tt.' + k, JSON.stringify(b[k])); }
@@ -67,7 +67,7 @@ const socket = io({ transports: ['websocket'], reconnectionDelay: 500, reconnect
 socket.on('connect', () => {
   $('status').textContent = 'متصل بالسيرفر ✓';
   fetch('/api/version').then(r => r.json()).then(j => { $('status').textContent = `متصل بالسيرفر ✓ · نسخة ${j.v}`; $('ver').textContent = 'نسخة ' + j.v; }).catch(() => {});
-  if (roomCode && !practice) socket.emit('join', { code: roomCode, name: prefs.name, color: prefs.color, skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, r => {
+  if (roomCode && !practice) socket.emit('join', { code: roomCode, name: prefs.name, color: prefs.color, raw: store.get('rawColor', null), skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, r => {
     if (r?.error) { toast(r.error); goHome(); } else { meId = r.me; if (r.resumed) toast('عاد الاتصال ✓'); }
   });
 });
@@ -216,7 +216,7 @@ renderSwatches();
 function renderSkins() { $('skins').innerHTML = SKINS.map(k => `<button type="button" data-s="${k.id}" aria-pressed="${k.id === prefs.skin}">${k.name}</button>`).join(''); }
 renderSkins();
 $('skins').addEventListener('click', e => { const k = e.target.dataset?.s; if (!k) return; prefs.skin = k; store.set('skin', k); renderSkins(); if (roomCode) send('profile', { skin: k }); });
-$('swatches').addEventListener('click', e => { const c = e.target.dataset?.c; if (!c) return; prefs.color = c; store.set('color', c); renderSwatches(); if (roomCode) send('profile', { color: c }); });
+$('swatches').addEventListener('click', e => { const c = e.target.dataset?.c; if (!c) return; prefs.color = c; store.set('color', c); store.set('rawColor', null); renderSwatches(); if (roomCode) send('profile', { color: c }); });
 $('name').addEventListener('input', () => { prefs.name = $('name').value.trim(); store.set('name', prefs.name); if (account && prefs.name) { account.name = prefs.name; store.set('account', account); renderAcc(); } });
 // الاسم ما بيتكرر: منسأل السيرفر إذا حدا ثاني أخده
 const myId = () => account?.id || token;
@@ -270,7 +270,7 @@ $('create').onclick = async () => {
   if (!(await preNotice())) return;
   if (!(await requirePerms())) return;
   if (!(await prepare())) return;
-  socket.emit('create', { name: prefs.name, color: prefs.color, skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, onJoined);
+  socket.emit('create', { name: prefs.name, color: prefs.color, raw: store.get('rawColor', null), skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, onJoined);
 };
 $('join').onclick = async () => {
   if (needName()) return;
@@ -279,7 +279,7 @@ $('join').onclick = async () => {
   if (!(await preNotice())) return;
   if (!(await requirePerms())) return;
   if (!(await prepare())) return;
-  socket.emit('join', { code, name: prefs.name, color: prefs.color, skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, onJoined);
+  socket.emit('join', { code, name: prefs.name, color: prefs.color, raw: store.get('rawColor', null), skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, onJoined);
 };
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
 $('practice').onclick = async () => {
@@ -842,6 +842,8 @@ $('qtForm').onsubmit = e => {
   socket.emit('qt', t); toast(teamish() ? 'أُرسلت لفريقك' : 'أُرسلت');
 };
 socket.on('qt', ({ from, t }) => { sfx.click?.(); vibrate(40); qcBubble(`${nameOf(from)}: ${t}`); });
+// كبسة برا قائمة الرسائل بتسكّرها
+document.addEventListener('pointerdown', e => { const m = $('qcMenu'); if (!m.hidden && !m.contains(e.target) && !$('qcBtn').contains(e.target)) m.hidden = true; }, true);
 $('qcBtn').onclick = () => { $('qcMenu').hidden = !$('qcMenu').hidden; sfx.click?.(); };
 $('qcMenu').onclick = e => { if (e.target.closest('#qtForm')) return; const i = +e.target.closest('[data-i]')?.dataset.i; if (Number.isNaN(i)) return; $('qcMenu').hidden = true; if (practice) return toast(QC[i]); socket.emit('qc', i); toast('أُرسلت: ' + QC[i]); };
 socket.on('qc', ({ from, i }) => { if (!QC[i]) return; sfx.click?.(); vibrate(40); qcBubble(`${nameOf(from)}: ${QC[i]}`); });
@@ -962,7 +964,8 @@ function buildWeapons() {
 }
 $('weapons').addEventListener('click', e => { const id = e.target.closest('[data-w]')?.dataset.w; if (id && id !== me.weapon) setGun(id); });
 // مكان فوهة كل سلاح بالصورة (نسبة من العرض والطول) عشان ضو الطلقة يطلع منها
-const GUN_IMG = { pistol: { mx: .5, my: .3, src: '/img/fp/pistol-rear.svg' }, rifle: { mx: .5, my: .3, src: '/img/fp/rifle-rear.svg' }, smg: { mx: .5, my: .3, src: '/img/fp/smg-rear.svg' }, shotgun: { mx: .5, my: .3, src: '/img/fp/shotgun-rear.svg' }, sniper: { mx: .01, my: .176 }, knife: { mx: .3, my: .1 } };
+// كل الأسلحة متل القناصة: السلاح ظاهر بالجنب، ولما تقرّب بتطلع العدسة
+const GUN_IMG = { pistol: { mx: .3, my: .12 }, rifle: { mx: .13, my: .17 }, smg: { mx: .14, my: .2 }, shotgun: { mx: .11, my: .12 }, sniper: { mx: .01, my: .176 }, knife: { mx: .3, my: .1 } };
 // نحمّل الصور من البداية عشان ما يصير تأخير لما يبدّل
 for (const k of Object.keys(GUN_IMG)) { const im = new Image(); im.src = GUN_IMG[k].src || `/img/fp/${k}.webp`; }
 initViewmodel($('viewmodel')); vmStart();
@@ -977,7 +980,8 @@ function setGun(id, silent) {
   gi.onerror = () => document.body.classList.remove('fpimg');
   gi.src = m.src || `/img/fp/${GUN_IMG[id] ? id : 'pistol'}.webp`;
   $('viewmodel').style.setProperty('--mx', m.mx * 100 + '%'); $('viewmodel').style.setProperty('--my', m.my * 100 + '%');
-  document.body.dataset.gun = id; vmSetGun(id);
+  // الشكل نفسه للكل (متل القناصة): السلاح بالجنب، والتقريب بيطلع العدسة
+  document.body.dataset.gun = id === 'knife' ? 'knife' : 'sniper'; document.body.dataset.weapon = id; vmSetGun(id);
   for (const b of $('weapons').children) b.setAttribute('aria-pressed', b.dataset.w === id);
   renderHud();
 }
@@ -1092,8 +1096,8 @@ function zoomOn() {
   adsOn = true; vmAds(true); $('ads').classList.add('on'); $('markBtn').classList.add('on'); document.body.classList.add('ads');
   if (hwZoom) { try { camTrack.applyConstraints({ advanced: [{ zoom: Math.min(hwZoom.max, Math.max(hwZoom.min, z)) }] }); } catch {} cropZoom = 1; video.style.transform = ''; }
   else { cropZoom = z; video.style.transform = `scale(${z})`; }
-  $('scope').hidden = me.weapon !== 'sniper';
-  document.body.classList.toggle('scoped', me.weapon === 'sniper');
+  { const sc = adsOn && !W()?.melee; // كل الأسلحة: لما تقرّب بتطلع العدسة متل القناصة
+    $('scope').hidden = !sc; $('scope').dataset.gun = me.weapon; document.body.classList.toggle('scoped', sc); }
 }
 function zoomOff() {
   if (!adsOn) return;
@@ -1247,10 +1251,10 @@ function identify(poseIdx) {
   const rgb = torsoColor(video, poseIdx);
   if (!rgb) return null; // ما شفنا التيشيرت منيح: ما منحسبها على حدا
   const scored = [...enemies.map(p => ({ p, ally: false })), ...allies.map(p => ({ p, ally: true }))]
-    .map(o => ({ ...o, d: shirtDist(rgb, o.p.color) })).sort((a, b) => a.d - b.d);
+    .map(o => ({ ...o, d: shirtDist(rgb, o.p.raw || o.p.color) })).sort((a, b) => a.d - b.d);
   const best = scored[0];
   if (!best) return null;
-  const thr = o => chroma(o.p.color) < 18 ? 20 : (enemies.length === 1 ? 36 : 32);
+  const thr = o => chroma(o.p.raw || o.p.color) < 18 ? 20 : (enemies.length === 1 ? 36 : 32);
   if (best.d >= thr(best)) return { none: true }; // ما بيشبه حدا من اللاعبين
   // إذا في لاعب ثاني لونه قريب كثير من نفس القراءة: ما منخاطر نصيب الشخص الغلط (كان يموت زميلك بدالك)
   const second = scored[1];
@@ -1867,7 +1871,15 @@ function releaseWake() { try { wake?.release(); } catch {} wake = null; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && playing) requestWake(); });
 
 // ---------- التقاط لون التيشيرت ----------
-let shirtStream = null, shirtRgb = null, shirtT = null, shirtDone = null;
+let shirtRaw = null, shirtStream = null, shirtRgb = null, shirtT = null, shirtDone = null;
+// الكاميرا بتطلّع الألوان أغمق من الحقيقة: الملوّن منفتّحه شوي (بنفس اللون) عشان يطلع متل ما بتشوفه.
+// الأسود والأبيض والرمادي منخليهم متل ما هم.
+function trueShirt(c) {
+  const mx = Math.max(...c), mn = Math.min(...c);
+  if (mx < 40 || mx - mn < 28) return c;
+  const k = Math.min(1.45, 225 / mx);
+  return k > 1 ? c.map(v => Math.round(Math.min(255, v * k))) : c;
+}
 $('pickShirt').onclick = async () => {
   openModal('shirtModal');
   try {
@@ -1875,13 +1887,20 @@ $('pickShirt').onclick = async () => {
     shirtStream = live ? new MediaStream(camStream.getVideoTracks()) : await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, height: { ideal: 720 } }, audio: false });
     if (!live) { camStream = shirtStream; camTrack = shirtStream.getVideoTracks()[0]; }
     $('shirtCam').srcObject = shirtStream; await $('shirtCam').play();
-    shirtT = setInterval(() => { shirtRgb = centerColor($('shirtCam'), 0.3); if (shirtRgb) $('shirtSw').style.background = rgbHex(shirtRgb); }, 200);
+    // منعمل معدّل لآخر 6 قراءات عشان اللون يثبت وما يرجف
+    const hist = [];
+    shirtT = setInterval(() => {
+      const c = centerColor($('shirtCam')); if (!c) return;
+      hist.push(c); if (hist.length > 6) hist.shift();
+      shirtRaw = [0, 1, 2].map(k => Math.round(hist.reduce((a, h) => a + h[k], 0) / hist.length)); shirtRgb = trueShirt(shirtRaw);
+      $('shirtSw').style.background = rgbHex(shirtRgb);
+    }, 150);
   } catch { toast('تعذّر فتح الكاميرا'); closeShirt(); }
 };
 function closeShirt() { const d = shirtDone; shirtDone = null; setTimeout(() => d?.(), 0); clearInterval(shirtT); shirtStream = null; try { $('shirtCam').srcObject = null; } catch {} $('shirtModal').hidden = true; }
 $('shirtClose').onclick = closeShirt;
 $('shirtTake').onclick = () => {
-  if (shirtRgb) { prefs.color = rgbHex(shirtRgb); store.set('color', prefs.color); store.set('colorSet', true); store.set('shirtAt', Date.now()); renderSwatches(); if (roomCode) send('profile', { color: prefs.color }); toast(chroma(prefs.color) < 18 ? '⚠ لونك محايد (أسود/رمادي/أبيض). تأكد أن لون كل لاعب مختلف وواضح' : 'اعتمدنا لون أواعيك ✓', 4500); }
+  if (shirtRgb) { prefs.color = rgbHex(shirtRgb); store.set('color', prefs.color); store.set('rawColor', shirtRaw ? rgbHex(shirtRaw) : null); store.set('colorSet', true); store.set('shirtAt', Date.now()); renderSwatches(); if (roomCode) send('profile', { color: prefs.color, raw: store.get('rawColor', null) }); toast(chroma(prefs.color) < 18 ? '⚠ لونك محايد (أسود/رمادي/أبيض). تأكد أن لون كل لاعب مختلف وواضح' : 'اعتمدنا لون أواعيك ✓', 4500); }
   closeShirt();
 };
 
