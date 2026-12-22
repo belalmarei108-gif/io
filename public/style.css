@@ -1560,3 +1560,8 @@ body.ss-still #endCd.go { animation: none; }
   #game #hpBox{bottom:calc(var(--B) + var(--FIRE) + 70px)!important}
   #game #ammoBox{bottom:calc(var(--B) + var(--FIRE) + 70px)!important}
 }
+.face-oval{transition:border-color .2s,box-shadow .2s}
+.face-oval[data-st=ok]{border:4px solid #3ee07a!important;box-shadow:0 0 0 4px rgba(62,224,122,.3),0 0 22px rgba(62,224,122,.6)}
+.face-oval[data-st=bad]{border-color:rgba(255,255,255,.9)}
+.face-oval[data-st=wait]{border-color:rgba(255,255,255,.5)}
+#faceTake:disabled{opacity:.55}

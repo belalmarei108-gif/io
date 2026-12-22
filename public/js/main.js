@@ -2,7 +2,7 @@
 import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx, winSong, stopWinSong, heartbeat, stopHeart, killConfirm } from './audio.js';
 import { SKINS, drawSkin } from './skins.js';
 import { initVoice, setMicGain, setVoiceVolume, startTalk, stopTalk, playVoice, setMicStream, wakeAudio } from './voice.js';
-import { loadFace, faceDescriptor, faceDist, faceReady } from './face.js';
+import { loadFace, faceDescriptor, faceDist, faceReady, faceBox } from './face.js';
 import { setBoost, setDetW, setPoses, setPreferCpu, initVision, detect, hitAt, predShift, headBox, torsoColor, centerColor, colorDist, shirtDist, chroma, rgbHex, state as vis } from './vision.js';
 import { GUNS_SVG, SIGHTS } from './guns.js';
 import { FP, ICONS } from './fpguns.js';
@@ -614,8 +614,21 @@ async function prepare() {
 }
 // الآيفون: بالواجهة 'playback' (الأغنية بتطلع عالية حتى لو التلفون على الصامت)، وباللعب 'auto' عشان المايك يشتغل
 function setSession(t) { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch {} }
+// حارس الكاميرا: إذا وقفت الصورة (خضرا/سودا/معلقة) وإحنا عم نلعب، منرجّع نفتحها لحالها
+let camWatch = { t: 0, ct: -1, since: 0, busy: false };
+setInterval(async () => {
+  if (!playing || document.hidden || camWatch.busy || !$('game').classList.contains('on')) { camWatch.since = 0; return; }
+  const tr = camStream?.getVideoTracks()[0], now = performance.now();
+  const dead = !tr || tr.readyState === 'ended' || tr.muted || !video.srcObject;
+  const frozen = video.currentTime === camWatch.ct; camWatch.ct = video.currentTime;
+  if (dead || frozen) { if (!camWatch.since) camWatch.since = now; } else camWatch.since = 0;
+  if (camWatch.since && now - camWatch.since > 2500) {
+    camWatch.busy = true; camWatch.since = 0;
+    try { if (!dead) releaseRearCam(); await startCamera(); } catch {} finally { camWatch.busy = false; }
+  }
+}, 1000);
 async function startCamera(force) {
-  const live = camStream && camStream.getVideoTracks().some(t => t.readyState === 'live');
+  const live = camStream && camStream.getVideoTracks().some(t => t.readyState === 'live' && !t.muted);
   if (live && !force) return true;
   if (live && force) {
     const h = Math.min(+prefs.res, 1080);
@@ -742,7 +755,7 @@ function startDetectLoop() {
     const every = vis.ms > 120 ? 4 : vis.ms > 70 ? 3 : vis.ms > 40 ? 2 : 1;
     const ev2 = document.body.classList.contains('vweak') ? Math.max(3, every) : every;
     // حد أعلى لعدد الفحوصات بالثانية: التلفون ما بيحتاج أكثر من ~15 بالثانية، وهيك ما بيسخن وما بيخلص شحنه بسرعة
-    const t = performance.now(), busyAim = held || adsOn || t - lastFire < 1500 || (vis.poses.length > 0 && !document.body.classList.contains('vweak')); // في شخص قدامك: فحص أسرع عشان الإطار يلحقه
+    const t = performance.now(), busyAim = held || adsOn || t - lastFire < 1500;
     const gap = document.body.classList.contains('vweak') ? (busyAim ? 120 : 200) : devKind === 'pc' ? 33 : (busyAim ? 70 : 130);
     if (skip++ % ev2 === 0 && t - lastDet >= gap) {
       lastDet = t;
@@ -1289,8 +1302,12 @@ async function faceTick() {
   const cands = facePlayers(); if (!cands.length || !vis.poses.length) return;
   if (!faceReady()) { loadFace().catch(() => {}); return; }
   // الشخص المقفول عليه، وإلا الأقرب لنص الشاشة
-  let idx = lockInfo.pose;
-  if (!(idx >= 0) || !vis.poses[idx]) { let bd = 9; vis.poses.forEach((p, i) => { const d = Math.hypot((p.box.x0 + p.box.x1) / 2 - 0.5, (p.box.y0 + p.box.y1) / 2 - 0.45); if (d < bd) { bd = d; idx = i; } }); }
+  // بس لما تكون مصوّب على شخص (عشان ما نتعب التلفون ونعلّقه)
+  const idx = lockInfo.pose;
+  if (!(idx >= 0) || !vis.poses[idx] || performance.now() - lockInfo.t > 1500) return;
+  const fh = faceHit.get(idx); if (fh && performance.now() - fh.t < 1800) return; // عرفناه من شوي
+  if (vis.ms > 200 && performance.now() - (faceTick.last || 0) < 3000) return; // التلفون مضغوط: مرة كل 3 ثواني بس
+  faceTick.last = performance.now();
   const box = headBox(idx); if (!box) return;
   const p0 = vis.poses[idx], hx = p0.head.x / vis.w, hy = p0.head.y / vis.h;
   faceBusy = true;
@@ -1302,7 +1319,7 @@ async function faceTick() {
     if (b.d < 0.55 && (!s2 || s2.d - b.d > 0.06)) { faceHit.set(idx, { id: b.p.id, t: performance.now(), x: hx, y: hy }); idCache.delete(idx); }
   } catch (e) { console.warn('face', e); } finally { faceBusy = false; }
 }
-setInterval(faceTick, document.body.classList.contains('vweak') ? 1400 : 550);
+setInterval(faceTick, document.body.classList.contains('vweak') ? 2000 : 900);
 // التعرّف الثابت: منتذكّر آخر قراءات لنفس الشخص. إذا مرة طلع «معك» ومرة «ضدك» خلال ثانية ونص
 // منعتبره مش أكيد (ما منطخ زميلك بالغلط، وما بيقلب الاسم كل شوي)
 const idHist = new Map();
@@ -1824,16 +1841,41 @@ function stopGeo() { if (geoId != null) navigator.geolocation.clearWatch(geoId);
 let compassOk = false;
 function startCompass() {
   if (startCompass.on) return; startCompass.on = true;
-  const h = e => {
-    let hd = null;
-    if (e.webkitCompassHeading != null) hd = e.webkitCompassHeading;
-    else if (e.absolute && e.alpha != null) hd = 360 - e.alpha;
-    if (hd == null) return;
-    const so = (screen.orientation?.angle || 0);
-    heading = (hd + so + 360) % 360; compassOk = true;
+  // اتجاه الكاميرا الخلفية (وين التلفون مصوّب) من حساسات التلفون، مش اتجاه راس التلفون.
+  // كان قبل يزيد زاوية الشاشة (90°) على البوصلة، فلما تمسك التلفون واقف بالعرض الرادار كان يلف ربع دورة
+  // وتطلع مكان زميلك بجهة غلط.
+  let iosOff = null, absSeen = false;
+  const D = Math.PI / 180;
+  const camHeading = (al, be, ga) => {
+    const x = be * D, y = ga * D, z = al * D, cX = Math.cos(x), cY = Math.cos(y), cZ = Math.cos(z), sX = Math.sin(x), sY = Math.sin(y), sZ = Math.sin(z);
+    const Vx = -cZ * sY - sZ * sX * cY, Vy = -sZ * sY + cZ * sX * cY; // اتجاه ظهر التلفون على الأرض
+    if (Math.hypot(Vx, Vy) < 0.35) return null; // التلفون نايم: ما في اتجاه للكاميرا
+    return (Math.atan2(Vx, Vy) / D + 360) % 360;
   };
-  addEventListener('deviceorientationabsolute', h);
-  addEventListener('deviceorientation', h);
+  const h = (e, isAbs) => {
+    if (e.alpha == null || e.beta == null) {
+      if (e.webkitCompassHeading != null) { heading = e.webkitCompassHeading; compassOk = true; }
+      return;
+    }
+    let alphaN = null;
+    if (e.webkitCompassHeading != null) {
+      // آيفون: alpha نسبي. منعايره بالبوصلة لما يكون التلفون شبه نايم (هناك البوصلة دقيقة)
+      if (Math.abs(e.beta) < 50 && Math.abs(e.gamma) < 50) iosOff = (360 - e.webkitCompassHeading - e.alpha + 720) % 360;
+      if (iosOff != null) alphaN = (e.alpha + iosOff) % 360;
+    } else if (isAbs || e.absolute) { alphaN = e.alpha; absSeen = true; }
+    else if (absSeen) return; // في قراءة مطلقة: ما منخلطها بالنسبية
+    let hd = alphaN != null ? camHeading(alphaN, e.beta, e.gamma) : null;
+    if (hd == null) {
+      if (e.webkitCompassHeading != null && iosOff == null) hd = e.webkitCompassHeading; // آيفون بدون معايرة لسا
+      else if (alphaN != null) hd = (360 - alphaN + (screen.orientation?.angle || 0) + 360) % 360; // التلفون نايم: راس التلفون
+    }
+    if (hd == null) return;
+    // تنعيم بسيط عشان الرادار ما يرجف
+    if (!compassOk) heading = hd; else { let d = ((hd - heading + 540) % 360) - 180; heading = (heading + d * 0.35 + 360) % 360; }
+    compassOk = true;
+  };
+  addEventListener('deviceorientationabsolute', e => h(e, true));
+  addEventListener('deviceorientation', e => h(e, false));
 }
 const rc = $('radar'), rg = rc.getContext('2d');
 function drawRadar() {
@@ -1994,6 +2036,7 @@ $('pickShirt').onclick = async () => {
 };
 // ---------- صورة الوجه (مرة وحدة، وبتنحفظ) ----------
 let faceStream = null;
+function releaseRearCam() { if (!camStream) return; camStream.getVideoTracks().forEach(t => t.stop()); try { if (video.srcObject === camStream) video.srcObject = null; } catch {} camStream = null; camTrack = null; torchOn = false; }
 function renderFaceBtn() { const b = $('faceBtn'); if (!b) return; const ok = !!store.get('face', null); b.classList.toggle('done', ok); b.textContent = ok ? '✅ وجهك محفوظ — إعادة' : '🙂 صوّر وجهك'; }
 renderFaceBtn();
 async function openFace() {
@@ -2001,26 +2044,49 @@ async function openFace() {
   $('faceTake').disabled = false;
   loadFace().catch(() => {});
   try {
+    // الآيفون ما بيقدر يشغّل كاميرتين مع بعض: منسكّر الخلفية أول (بترجع لحالها لما تلعب) — كانت تعلق وتطلع خضرا
+    releaseRearCam();
     faceStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', height: { ideal: 480 } }, audio: false });
     $('faceCam').srcObject = faceStream; await $('faceCam').play();
+    faceGuide();
   } catch { toast('تعذّر فتح الكاميرا الأمامية'); closeFace(); }
+}
+// الدائرة: بيضا لحد ما يكون وجهك جوّاها وقريب، بعدين بتصير خضرا وزر «اضغط» بيشتغل
+let faceGuideOn = false;
+async function faceGuide() {
+  if (faceGuideOn) return; faceGuideOn = true;
+  const ov = document.querySelector('.face-oval'), b = $('faceTake'), cam = $('faceCam');
+  const set = (st, txt) => { ov.dataset.st = st; if (!b.dataset.busy) { b.disabled = st !== 'ok'; b.textContent = txt; } };
+  set('wait', '⏳ لحظة… جارٍ التجهيز');
+  try { await loadFace(); } catch { set('bad', 'تعذّر التحميل — تأكد من الإنترنت'); faceGuideOn = false; return; }
+  while (!$('faceModal').hidden && faceStream) {
+    try {
+      const f = cam.videoWidth ? await faceBox(cam) : null;
+      if (!f) set('bad', 'ضع وجهك داخل الدائرة');
+      else if (Math.abs(f.cx - 0.5) > 0.18 || Math.abs(f.cy - 0.5) > 0.22) set('bad', 'حرّك وجهك لنص الدائرة');
+      else if (f.w < 0.2) set('bad', 'قرّب وجهك أكثر');
+      else set('ok', '✅ اضغط الآن');
+    } catch { set('bad', 'ضع وجهك داخل الدائرة'); }
+    await new Promise(r => setTimeout(r, 350));
+  }
+  faceGuideOn = false;
 }
 function closeFace() { faceStream?.getTracks().forEach(t => t.stop()); faceStream = null; try { $('faceCam').srcObject = null; } catch {} $('faceModal').hidden = true; }
 $('faceBtn').onclick = () => { sfx.click?.(); openFace(); };
 $('faceClose').onclick = closeFace;
 $('faceTake').onclick = async () => {
-  const b = $('faceTake'); b.disabled = true; $('faceP').textContent = 'لحظة… جارٍ قراءة وجهك';
+  const b = $('faceTake'); b.disabled = true; b.dataset.busy = '1'; b.textContent = '⏳ جارٍ الحفظ…'; $('faceP').textContent = 'لحظة… لا تتحرك';
   try {
     await loadFace();
     // 3 لقطات ومنعمل معدّلهم (أثبت)
     const got = [];
     for (let k = 0; k < 5 && got.length < 3; k++) { const d = await faceDescriptor($('faceCam')); if (d) got.push(d); await new Promise(r => setTimeout(r, 250)); }
-    if (!got.length) { $('faceP').textContent = 'لم يظهر وجهك بوضوح. قرّب الكاميرا وخلّي الضوء على وجهك، ثم جرّب مرة ثانية.'; b.disabled = false; return; }
+    if (!got.length) { $('faceP').textContent = 'لم يظهر وجهك بوضوح. قرّب الكاميرا وخلّي الضوء على وجهك، ثم جرّب مرة ثانية.'; delete b.dataset.busy; b.disabled = false; return; }
     const avg = got[0].map((_, i) => Math.round(got.reduce((a, d) => a + d[i], 0) / got.length * 1000) / 1000);
     store.set('face', avg); renderFaceBtn();
     if (roomCode) send('profile', { face: avg });
-    toast('تم حفظ وجهك ✅'); vibrate?.(30); closeFace();
-  } catch (e) { console.warn(e); $('faceP').textContent = 'تعذّر تحميل التعرّف على الوجه. تأكد من الإنترنت وجرّب مرة ثانية.'; b.disabled = false; }
+    delete b.dataset.busy; toast('تم حفظ وجهك ✅'); vibrate?.(30); closeFace();
+  } catch (e) { console.warn(e); delete b.dataset.busy; $('faceP').textContent = 'تعذّر تحميل التعرّف على الوجه. تأكد من الإنترنت وجرّب مرة ثانية.'; b.disabled = false; }
 };
 function closeShirt() { const d = shirtDone; shirtDone = null; setTimeout(() => d?.(), 0); clearInterval(shirtT); shirtStream = null; try { $('shirtCam').srcObject = null; } catch {} $('shirtModal').hidden = true; }
 $('shirtClose').onclick = closeShirt;

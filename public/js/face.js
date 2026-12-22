@@ -44,3 +44,11 @@ export function faceDist(a, b) {
   let s = 0; for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; s += d * d; }
   return Math.sqrt(s);
 }
+// كشف سريع للوجه بس (بدون بصمة) — للدائرة الخضرا وقت التصوير
+export async function faceBox(video) {
+  const m = await loadFace();
+  const r = await m.detectSingleFace(video, new m.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.4 }));
+  if (!r) return null;
+  const vw = video.videoWidth || 1, vh = video.videoHeight || 1, b = r.box;
+  return { cx: (b.x + b.width / 2) / vw, cy: (b.y + b.height / 2) / vh, w: b.width / vw, h: b.height / vh, score: r.score };
+}
