@@ -43,18 +43,15 @@ export function applySeason(weakDev = false) {
     add(HAT, logo);
     add(`<div class="ss-garland" aria-hidden="true">${BALLS}</div>`);
     add(`<div class="ss-corner ss-l" aria-hidden="true">${TREE}</div><div class="ss-corner ss-r" aria-hidden="true">${SANTA}</div>`);
-    add(`<div class="ss-badge">${s.badge}</div>`);
   } else if (key === 'summer') {
     add(GLASSES, logo);
     add(`<div class="ss-sun" aria-hidden="true">${SUN}</div><div class="ss-heat" aria-hidden="true"></div>`);
     add(`<div class="ss-corner ss-l" aria-hidden="true">${PALM}</div><div class="ss-corner ss-r" aria-hidden="true">${BEACH}</div>`);
-    add('<div class="ss-badge ss-sum">☀️ صيف حار!</div>');
   } else if (key === 'autumn') {
     add('<span class="ss-leaf" aria-hidden="true">🍁</span>', logo);
     add(`<div class="ss-garland ss-leaves" aria-hidden="true">${LEAVES}</div>`);
     add('<div class="ss-lv ss-l" aria-hidden="true"><i>🍁</i><i>🍂</i><i>🍁</i></div><div class="ss-lv ss-r" aria-hidden="true"><i>🍂</i><i>🍁</i><i>🍂</i></div>');
     add('<div class="ss-pile" aria-hidden="true">' + '🍂🍁🍂🍃🍁🍂🍁🍂🍃🍂🍁🍂🍁🍂🍃🍂🍁🍂🍂🍁'.repeat(2) + '</div>');
-    add('<div class="ss-badge ss-aut">🍁 خريف</div>');
   } else if (key === 'spring') {
     add('<span class="ss-leaf" aria-hidden="true">🌸</span>', logo);
   } else if (key === 'winter') {

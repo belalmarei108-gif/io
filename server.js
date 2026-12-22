@@ -72,6 +72,23 @@ app.post('/api/remember', (req, res) => {
   res.cookie('ttb', v, { maxAge: 2 * 365 * 864e5, sameSite: 'lax', secure: req.secure || req.get('x-forwarded-proto') === 'https', path: '/', encode: x => x });
   res.status(204).end();
 });
+// الأسماء ما بتتكرر: كل اسم إله صاحب واحد (رقم الحساب)
+const NAMES_PATH = path.join(__dirname, 'names.json');
+let names = {}; try { names = JSON.parse(fs.readFileSync(NAMES_PATH, 'utf8')) || {}; } catch {}
+const normName = n => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase().slice(0, 16);
+let namesT = null;
+function saveNames() { clearTimeout(namesT); namesT = setTimeout(() => { try { fs.writeFileSync(NAMES_PATH, JSON.stringify(names)); } catch {} }, 500); }
+// الاسم بيتحرر إذا صاحبه ما استعمله 30 يوم (مثلاً مسح المتصفح وضاع حسابه)
+const NAME_TTL = 30 * 864e5;
+const owner = k => { const v = names[k]; if (!v) return null; const o = typeof v === 'string' ? { id: v, t: Date.now() } : v; if (Date.now() - o.t > NAME_TTL) { delete names[k]; return null; } return o; };
+app.post('/api/name', (req, res) => {
+  const n = normName(req.body?.name), id = String(req.body?.id || '').slice(0, 64);
+  if (!n || !id) return res.status(400).json({ ok: false });
+  const o = owner(n);
+  if (o && o.id !== id) return res.json({ ok: false, taken: true });
+  for (const [k, v] of Object.entries(names)) if ((v.id || v) === id && k !== n) delete names[k]; // الاسم القديم بيتحرر
+  names[n] = { id, t: Date.now() }; saveNames(); res.json({ ok: true });
+});
 app.post('/api/google', async (req, res) => {
   try {
     const cred = String(req.body?.credential || '');
@@ -214,9 +231,12 @@ function selfView(p) {
   return { hp: p.hp, alive: p.alive, ammo: p.ammo, reloadUntil: p.reloadUntil, grenades: p.grenades, medkits: p.medkits || 0, weapon: p.weapon, respawnAt: p.respawnAt, spawnProtectUntil: p.spawnProtectUntil };
 }
 // تجميع التحديثات: بث واحد كل 50ms بدل بث لكل حدث => أقل ضغط على الشبكة.
-// كل اللاعبين (حتى صاحب الغرفة) لازم يكبسوا جاهز خلال دقيقة، واللي ما بيكبس بيطلع من الغرفة
+// (كان في مهلة دقيقة للجاهزية — انشالت)
 const READY_MS = 60000;
 function readyCheck(r) {
+  // بطلب بلال: ما في وقت محدد بالغرفة — كل واحد بيستنى صاحبه قد ما بده، وبدون صوت إنذار
+  if (r.readyAt) { clearTimeout(r.readyT); r.readyAt = 0; }
+  if (true) return;
   const ps = [...r.players.values()].filter(p => !p.offline);
   // صاحب الغرفة ما بيحتاج يكبس جاهز: كبسة «ابدأ» هي جاهز تبعه
   const need = r.phase === 'lobby' && ps.length >= 2 && ps.some(p => !p.ready && p.id !== r.host);
@@ -240,7 +260,7 @@ function dirty(r) {
   r.flush = setTimeout(() => { r.flush = null; io.to(r.code).volatile.emit('room', roomView(r)); }, 50 + Math.min(150, r.players.size * 8));
 }
 function sendSelf(p) { io.to(p.id).emit('self', selfView(p)); }
-function clearTimers(r) { clearTimeout(r.readyT); clearInterval(r.radar); clearTimeout(r.flush); clearTimeout(r.timer); for (const t of r.respawnTimers.values()) clearTimeout(t); r.respawnTimers.clear(); }
+function clearTimers(r) { clearTimeout(r.readyT); clearTimeout(r.aloneT); clearInterval(r.radar); clearTimeout(r.flush); clearTimeout(r.timer); for (const t of r.respawnTimers.values()) clearTimeout(t); r.respawnTimers.clear(); }
 
 // الرادار: كل لاعب بيشوف زملاءه دائماً، والأعداء بس لما يطخوا (أو إذا المدير فعّل إظهار الكل).
 function radarTick(r) {
@@ -307,6 +327,7 @@ function startRound(r) {
   for (const t of r.respawnTimers.values()) clearTimeout(t); r.respawnTimers.clear();
   r.round++;
   r.phase = 'playing';
+  // المضيف بيختار مدة كل جولة (والجولات كلها بتنلعب لآخرها)
   const mins = r.minutes || config.game.matchMinutes;
   r.goAt = Date.now() + 3600;           // عد تنازلي 3-2-1 قبل الجولة (ممنوع الطخ)
   r.endsAt = r.goAt + mins * 60000;
@@ -350,7 +371,8 @@ function endRound(r, reason) {
   }
   const need = Math.floor(r.rounds / 2) + 1;
   const best = teamish(r) ? Math.max(...r.teamWins) : Math.max(0, ...[...r.players.values()].map(p => p.roundWins));
-  const over = r.round >= r.rounds || (r.rounds > 1 && best >= need);
+  const over = r.round >= r.rounds; // منلعب كل الجولات اللي اختارها المضيف (ما بتخلص بكير)
+  void need; void best;
   // انتظار أقصر بين الجولات: النتيجة 3 ثواني (1 ضد 1) أو 4، وبعدين عد 3-2-1 وبتبلش لحالها
   const wait = r.mode === 'duel' ? 3000 : 4000;
   io.to(r.code).emit('roundEnd', { round: r.round, rounds: r.rounds, reason, winner, teamWins: r.teamWins, over, nextIn: over ? 0 : wait, mode: r.mode });
@@ -375,7 +397,9 @@ function removePlayer(r, id) {
   const t = r.respawnTimers.get(id); if (t) { clearTimeout(t); r.respawnTimers.delete(id); }
   if (r.players.size === 0) { clearTimers(r); rooms.delete(r.code); return; }
   if (r.host === id) r.host = r.players.keys().next().value;
-  if ((r.phase === 'playing' || r.phase === 'between') && [...r.players.values()].filter(p => !p.offline).length < 2) endMatch(r, 'alone');
+  // إذا ضل لاعب واحد: منستنى دقيقة ونص يمكن حدا يرجع، وبعدين بتخلص
+  const alone = () => (r.phase === 'playing' || r.phase === 'between') && [...r.players.values()].filter(p => !p.offline).length < 2;
+  if (alone()) { clearTimeout(r.aloneT); r.aloneT = setTimeout(() => { if (rooms.has(r.code) && alone()) endMatch(r, 'alone'); }, 90000); }
   else checkRoundEnd(r);
   dirty(r);
 }
@@ -619,6 +643,12 @@ io.on('connection', socket => {
     sendSelf(p); dirty(r);
   });
   // فتح الصندوق: جايزة عشوائية (صحة كاملة / هيل / قنبلة)
+  // ضمادة على الأرض: بتطلع بس لما يخلص الإسعاف (وفي فاصل بين كل وحدة والثانية)
+  socket.on('pickMed', (_m, ack) => {
+    const { r, p } = ctx(); const cb = typeof ack === 'function' ? ack : () => {};
+    if (!p || r.phase !== 'playing' || !p.alive || (p.medkits || 0) > 0 || Date.now() - (p.lastPickMed || 0) < 8000) return cb({ ok: false });
+    p.lastPickMed = Date.now(); p.medkits = 1; sendSelf(p); dirty(r); cb({ ok: true });
+  });
   socket.on('boxOpen', (_m, ack) => {
     const { r, p } = ctx(); const cb = typeof ack === 'function' ? ack : () => {};
     if (!p || r.phase !== 'playing' || !p.alive || !p.box || Date.now() > p.box) return cb({ ok: false });
@@ -706,11 +736,25 @@ io.on('connection', socket => {
     const { r, p } = ctx(); if (!p || !rateOk(socket, 3) || !Number.isInteger(i) || i < 0 || i > 7) return;
     for (const q of r.players.values()) if (q !== p && (!teamish(r) || q.team === p.team)) io.to(q.id).emit('qc', { from: p.id, i });
   });
+  // رسالة مكتوبة: لفريقك بس (أو للكل إذا مش فرق)
+  socket.on('qt', t => {
+    const { r, p } = ctx(); if (!p || !rateOk(socket, 3) || typeof t !== 'string') return;
+    t = t.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 60); if (!t) return;
+    for (const q of r.players.values()) if (q !== p && (!teamish(r) || q.team === p.team)) io.to(q.id).emit('qt', { from: p.id, t });
+  });
   socket.on('voice', (msg) => {
     const { r, p } = ctx(); if (!p || !rateOk(socket, 60)) return;
     const data = msg?.d;
     if (!(data instanceof Buffer) || data.length > 8000) return;
     const ch = msg.ch;
+    // الدور: واحد بس بيحكي بكل قناة. إذا زميلك عم يحكي، انت بتستنى لحد ما يخلص
+    const fkey = ch === 'team' && teamish(r) && r.players.size > 2 ? 'T' + p.team : ch === 'leaders' ? 'L' : 'A';
+    r.floor ||= new Map();
+    { const f0 = r.floor.get(fkey);
+      if (f0 && f0.id !== p.id && Date.now() - f0.t < 1200 && r.players.has(f0.id)) {
+        if (Date.now() - (p.busyTold || 0) > 1500) { p.busyTold = Date.now(); io.to(p.id).emit('talkBusy', { by: f0.id }); }
+        return;
+      } }
     // تايمر اللاسلكي: كل واحد بيحكي لحد talkMaxSec ثانية، وبعدها بيستنى talkCoolSec ثواني
     { const g = config.game, now = Date.now();
       if (now < (p.talkBlockUntil || 0)) return;
@@ -722,11 +766,7 @@ io.on('connection', socket => {
       } }
     // الدور بالحكي: كل قناة إلها "دور" واحد. اللي عم يحكي بيمسك الدور لحد ما يسكت ~0.9 ثانية،
     // وبعدها اللي بعده بيآخذ الدور لحاله. اللي بيحكي بنص كلام غيره بيوصله "استنى".
-    const key = ch === 'team' && teamish(r) && r.players.size > 2 ? 'T' + p.team : ch === 'leaders' ? 'L' : 'A';
-    r.floor ||= new Map();
-    const f = r.floor.get(key), now = Date.now();
-    void f; // اللاسلكي: الاثنين بيقدروا يحكوا مع بعض بنفس الوقت
-    r.floor.set(key, { id: p.id, t: now });
+    r.floor.set(fkey, { id: p.id, t: Date.now() });
     const out = { from: p.id, ch, d: data, s: msg.s | 0 };
     for (const q of r.players.values()) {
       if (q === p || q.offline) continue;

@@ -120,7 +120,8 @@
       <button data-mode="ffa" type="button"><b>كل لاعب لوحده</b><span class="dots"><i class="r"></i><i style="background:#ffc83d"></i><i style="background:#5be38a"></i><i style="background:#b06bff"></i><i></i><i style="background:#ff8a3d"></i></span><small>حتى 20 لاعبًا</small></button>
     </div>
     <div class="lb1-row"><span class="lb1-h">عدد الجولات</span><div class="lb1-chips" id="rounds"></div></div>
-    <div class="lb1-row"><span class="lb1-h">مدة الجولة</span><div class="lb1-chips" id="duration"></div></div>
+    <div class="lb1-row"><span class="lb1-h">مدة كل جولة</span><div class="lb1-chips" id="duration"></div></div>
+    <div class="lb1-row lb1-tot" id="durTotal"></div>
     <p class="fine lb-note"></p>
   </div>
   <div class="lb1-side">
@@ -192,7 +193,8 @@
   <!-- المؤشر -->
   <div id="xhair"><s></s><i></i><i></i><i></i><i></i><b></b></div>
   <div id="adsSight" hidden></div>
-  <div id="hitmark"></div>
+  <div id="endCd" hidden aria-live="polite"></div>
+<div id="hitmark"></div>
   <div id="lockTag"></div>
   <div id="announce"></div>
 
@@ -202,8 +204,8 @@
     <div id="viewmodel"><img id="gunImg" alt="" draggable="false" decoding="async"><svg id="gunSvg" viewBox="0 0 400 400"></svg><div id="muzzle"></div><div id="rds" aria-hidden="true"><i></i></div></div>
 
   <div id="reloadHint" hidden>RELOAD</div>
-  <div id="boxMsg" hidden><b>📦 صندوق على الأرض!</b><small>وجّه الكاميرا للأسفل لتجده</small><i id="boxBar"></i></div>
-  <div id="boxOpen" hidden><div class="bx">📦</div><button id="boxBtn" type="button">افتح الصندوق</button></div>
+  <div id="boxMsg" hidden><b>🔫 طلق على الأرض!</b><small>وجّه الكاميرا للأسفل لتجده</small><i id="boxBar"></i></div>
+  <div id="boxOpen" hidden><div class="bx">📦</div><button id="boxBtn" type="button">خذ الطلق</button></div>
   <div id="scanMsg" hidden>SCAN THE FLOOR FOR AMMO<small>وجّه الكاميرا إلى الأرض لتجد مخزنًا</small></div>
   <div id="dmgLayer"></div>
   <div id="rdsCenter" aria-hidden="true"><i></i></div>
@@ -317,11 +319,13 @@
       <li><b>الغرفة:</b> أنشئ غرفة وشارك رمزها مع أصحابك. يضغط الجميع «جاهز»، ثم يضغط صاحب الغرفة «ابدأ».</li>
       <li><b>الملابس:</b> لكل لاعب لون واضح ومختلف (أبيض، أحمر، أزرق…). الألوان المتقاربة تُربك اللعبة.</li>
       <li><b>الإطلاق:</b> ضع الدائرة على خصمك واضغط «طخ». الرأس أقوى إصابة.</li>
-      <li><b>التصويب:</b> زر «تصويب» يقرّب الصورة ويُظهر عدسة السلاح.</li>
+      <li><b>التصويب:</b> كل الأسلحة تبدأ بشكل عادي، واضغط «تصويب» لتقريب الصورة مثل القناصة.</li>
       <li><b>السكين:</b> تعمل من مسافة قريبة جدًا فقط.</li>
-      <li><b>القنبلة:</b> ضغطة سريعة لرميها، أو اسحب لتختار المكان.</li>
-      <li><b>العلاج ✚:</b> يعيد لك الصحة. معك علاجان في كل حياة.</li>
-      <li><b>اللاسلكي:</b> اضغط لتتكلم، واضغط مرة ثانية لتتوقف.</li>
+      <li><b>القنبلة:</b> معك قنبلتان. ضغطة سريعة لرميها، أو اسحب لتختار المكان.</li>
+      <li><b>الطلق:</b> محدود. إذا نفد، انتظر قليلًا ووجّه الكاميرا للأسفل لتأخذ طلقًا من الأرض.</li>
+      <li><b>العلاج ✚:</b> يعيد لك الصحة. معك علاجان؛ وإذا نفدا تظهر ضمادة على الأرض.</li>
+      <li><b>اللاسلكي:</b> اضغط لتتكلم (20 ثانية)، واضغط مرة ثانية لتتوقف. يتكلم واحد فقط من الفريق في كل مرة.</li>
+      <li><b>الرسائل 💬:</b> اكتب رسالة أو اختر واحدة جاهزة، فتصل لفريقك فقط.</li>
       <li><b>الرادار:</b> يُظهر فريقك دائمًا، والعدو كنقطة حمراء أحيانًا.</li>
       <li><b>الموت:</b> تعود للعب بعد 10 ثوانٍ.</li>
     </ol>
@@ -413,7 +417,7 @@
     <ul class="pre-list">
       <li><b>📷</b><span><strong>نظّف الكاميرا</strong>امسح العدسة الخلفية، ولا تغطّها بإصبعك.</span></li>
       <li><b>💡</b><span><strong>العب في مكان مضيء</strong>كلما كان الضوء أقوى، كان التصويب أدق.</span></li>
-      <li><b>👕</b><span><strong>ألوان واضحة ومختلفة</strong>مثل: أبيض، أحمر، أزرق. لا تلبسوا ألوانًا متقاربة كالأسود والكحلي.</span></li>
+      <li><b>👕</b><span><strong>كل لاعب بلون مختلف</strong>الأفضل أن يلبس كل لاعب لونًا مختلفًا عن الجميع، حتى زملاء فريقك (أبيض، أحمر، أزرق، أصفر…). لا تلبسوا ألوانًا متقاربة كالأسود والكحلي.</span></li>
     </ul>
     <div class="pre-warn" role="note"><span class="pw-tri" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2 1 21h22z" fill="#ffc83d"/><path d="M12 9v5" stroke="#1a1200" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.4" fill="#1a1200"/></svg></span><div><b>تنبيه</b><span>العب في مكان واسع وآمن، بعيدًا عن الشارع والدرج والماء. ولا تصوّب على أشخاص لا يلعبون معك.</span></div></div>
     <p class="pre-net" id="preNet" hidden>⚠ لا يوجد إنترنت. اتصل بالشبكة ثم تابع.</p>

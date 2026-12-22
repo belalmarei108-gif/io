@@ -33,7 +33,7 @@ export async function startTalk(channel, send) {
   if (micStream && !micStream.getAudioTracks().some(t => t.readyState === 'live')) { micStream = null; src = null; }
   if (!micStream) {
     try {
-      micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1), noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, /* بيمنع الصفير والتشويش لما التلفونات قريبة من بعض */ noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
     } catch { return false; }
   }
   if (!src) {
@@ -81,6 +81,7 @@ export const isTalking = () => !!sending;
 
 export function playVoice(from, buf) {
   if (!ctx) return;
+  if (sending) return; // وانت بتحكي ما منشغّل صوت غيرك (بيرجع للمايك وبيعمل تشويش)
   if (ctx.state !== 'running') wakeAudio();
   const pcm = new Int16Array(buf instanceof ArrayBuffer ? buf : buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
   if (!pcm.length) return;

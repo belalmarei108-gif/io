@@ -1416,3 +1416,24 @@ body.ss-still [class^="ss-"],body.ss-still [class^="ss-"] *{animation:none!impor
 /* توفير بطارية وحرارة: الضباب (blur) فوق الكاميرا بيتعاد حسابه كل لقطة — على التلفون والآيباد منلغيه جوّا اللعبة */
 body:not([data-dev="pc"]) #game *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 body:not([data-dev="pc"]) #game .gl{background:rgba(10,16,22,.5)}
+
+/* آخر 10 ثواني من الجولة */
+#endCd { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 30; pointer-events: none;
+  font: 900 64px/1 system-ui, sans-serif; color: #ff5a4e; text-shadow: 0 3px 10px rgba(0,0,0,.6); }
+#endCd.go { animation: endCdP .5s ease-out; }
+@keyframes endCdP { from { transform: translateX(-50%) scale(1.6); opacity: .3 } to { transform: translateX(-50%) scale(1); opacity: 1 } }
+body.ss-still #endCd.go { animation: none; }
+
+#qcMenu .qt { display: flex; gap: 6px; margin-bottom: 6px; }
+#qcMenu .qt input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.45); color: #fff; }
+#qcMenu .qt button { width: 40px; border-radius: 10px; }
+/* القائمة: الأزرار دائماً ظاهرة، واللوحة (النتائج) هي اللي بتنزل وبتطلع لما تطول بعد كم جولة */
+#pause{place-items:center;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#pause .panel{display:flex;flex-direction:column;max-height:calc(100dvh - 20px);max-height:calc(100vh - 20px);overflow:hidden;gap:6px}
+#pause .panel h2{margin:0 0 4px;flex:none}
+#pause #pauseBoard{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+#pause .pm-b{flex:none;min-height:42px;margin:0}
+@media (max-height:430px){#pause .panel{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto auto;width:min(560px,96vw)}#pause .panel h2,#pause #pauseBoard{grid-column:1/-1}}
+#game #topbar{left:calc(var(--S) + 92px)!important}
+#durTotal{justify-content:center;font-size:13px;opacity:.85;font-weight:700}
+#boxOpen .bx{pointer-events:none}#boxOpen #boxBtn{position:relative;z-index:2;min-height:48px;padding:0 22px;font-size:17px}

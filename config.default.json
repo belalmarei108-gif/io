@@ -13,17 +13,17 @@
     "headshotKills": true,
     "meleeMinSize": 0.8,
     "respawnSec": 2,
-    "infiniteAmmo": true,
+    "infiniteAmmo": false,
     "medkitsPerLife": 2,
     "medkitHeal": 50,
-    "boxEverySec": 45,
+    "boxEverySec": 0,
     "boxLifeSec": 30,
     "enemyPingSec": 8,
     "talkMaxSec": 20,
     "talkCoolSec": 10
   },
   "grenade": {
-    "perLife": 3,
+    "perLife": 2,
     "fuseMs": 3000,
     "maxDamage": 100
   },
@@ -41,7 +41,7 @@
       "pellets": 1,
       "rangeM": 14,
       "minFalloff": 0.5,
-      "zoom": 1,
+      "zoom": 1.8,
       "spread": 0.006,
       "melee": false,
       "maxM": 28
@@ -59,7 +59,7 @@
       "pellets": 1,
       "rangeM": 60,
       "minFalloff": 0.85,
-      "zoom": 1.4,
+      "zoom": 2.2,
       "spread": 0.008,
       "melee": false
     },
@@ -76,7 +76,7 @@
       "pellets": 1,
       "rangeM": 45,
       "minFalloff": 0.8,
-      "zoom": 1.5,
+      "zoom": 1.8,
       "spread": 0.011,
       "melee": false
     },
@@ -93,7 +93,7 @@
       "pellets": 8,
       "rangeM": 8,
       "minFalloff": 0.0,
-      "zoom": 1,
+      "zoom": 1.5,
       "spread": 0.045,
       "melee": false,
       "maxM": 16
