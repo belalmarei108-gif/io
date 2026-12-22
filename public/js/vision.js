@@ -179,9 +179,11 @@ export function hitAt(nx, ny) {
     const nearLimb = limbD <= thick;
     // القناع لازم يأكد إنه في جسم (إذا مخبّى ورا شي بيكون فاضي)، بس منكون أرحم جوّا الجذع وعالأطراف
     let zone = null;
-    if (inHead && (noMask || mv > 30 || hd <= p.head.r * 0.9)) zone = 'head';
-    else if (inTorso && (noMask || mv > 30 || inPoly(pt, p.torso))) zone = 'body';
-    else if (nearLimb && (noMask || mv > 40)) zone = 'limb';
+    // الإصابة لازم تكون على جسمه الظاهر بالكاميرا (القناع): إذا مخبّى ورا حيط أو طاولة ما بتنحسب،
+    // بس إذا بيبيّن من فتحة (تحت الطاولة مثلاً) القناع بيكون موجود هناك فبتنحسب.
+    if (inHead && (noMask || mv > 35)) zone = 'head';
+    else if (inTorso && (noMask || mv > 35)) zone = 'body';
+    else if (nearLimb && (noMask || mv > 45)) zone = 'limb';
     else if (mv >= 128) zone = inTorso ? 'body' : 'limb';
     if (!zone) return;
     const score = mv + p.size * 100 + (zone === 'head' ? 40 : zone === 'body' ? 30 : 0);

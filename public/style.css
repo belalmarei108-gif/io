@@ -1627,3 +1627,7 @@ body.ss-still #endCd.go { animation: none; }
 #lobby .dots{max-width:100%;flex-wrap:nowrap;gap:2px;overflow:hidden}
 #lobby .dots i{width:7px;height:7px;flex:0 1 7px;min-width:4px}
 #lobby .dots em{margin:0 2px;font-size:9px;flex:none}
+/* كل أيقونات الأسلحة بنفس الاتجاه: البوز على الشمال متل المسدس (بلال) */
+#weapons button[data-w=rifle] svg,#weapons button[data-w=smg] svg,#weapons button[data-w=shotgun] svg,#weapons button[data-w=sniper] svg{transform:scaleX(-1)}
+/* سكان الوجه لحاله متل Face ID: بدون زر */
+#faceModal #faceTake{display:none!important}

@@ -1775,10 +1775,11 @@ function drawFx() {
   } else if (lt.dataset.mode === 'lock') { lt.classList.remove('on'); lt.dataset.mode = ''; }
 
   vis.poses.forEach((p0, i) => {
-    if (recording()) return; // وقت تسجيل اللقطة: بدون الزوايا البرتقالية ودائرة الراس (بلال)
     const p = shiftPose(p0);
+    const showFrame = false; // بلال: بدون مربعات حمرا ودائرة الراس — اللعبة طبيعية
     const locked = h && h.pose === i;
     const col = locked ? (lockInfo.who?.ally ? '#39d0ff' : '#ff4d2e') : 'rgba(255,255,255,.55)';
+    if (showFrame) {
     const [x0, y0] = toScreen(p.box.x0, p.box.y0), [x1, y1] = toScreen(p.box.x1, p.box.y1);
     const pad = 10, L = Math.min(22, (x1 - x0) / 4);
     g.strokeStyle = col; g.lineWidth = locked ? 3 : 2;
@@ -1791,6 +1792,7 @@ function drawFx() {
       const [hx, hy] = toScreen(p.head.x / vis.w, p.head.y / vis.h);
       const r = p.head.r / vis.w * vis.vw * coverScale();
       g.setLineDash([4, 4]); g.beginPath(); g.arc(hx, hy, r, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    }
     }
     // اللبس والعلامة: منعرف مين الشخص كل 400ms
     let ic = idCache.get(i);
@@ -2084,7 +2086,7 @@ async function openFace(then, required) {
   // أول مرة: لازم يصوّر (زر «لاحقًا» بيطلع بس إذا صار خطأ)
   $('faceClose').hidden = !!required;
   $('faceModal').querySelector('h2').textContent = required ? 'الخطوة 2: صوّر وجهك' : 'صوّر وجهك';
-  openModal('faceModal'); $('faceP').textContent = 'حتى تعرفك اللعبة إذا كان الجميع يلبسون نفس اللبس. انظر إلى الكاميرا بدون نظارة شمسية أو كمامة.';
+  openModal('faceModal'); $('faceP').textContent = 'انظر إلى الكاميرا — رح يتصوّر وجهك لحاله.';
   $('faceTake').disabled = false; delete $('faceTake').dataset.tries; delete $('faceTake').dataset.busy;
   loadFace().catch(() => {});
   try {
@@ -2102,12 +2104,13 @@ function snapFrame(v, c) { const w = v.videoWidth, h = v.videoHeight; if (!w) re
 async function faceGuide() {
   if (faceGuideOn) return; faceGuideOn = true;
   const ov = document.querySelector('.face-oval'), b = $('faceTake'), cam = $('faceCam');
-  const set = (st, txt) => { ov.dataset.st = st; const hn = $('faceHint'); hn.textContent = st === 'ok' ? '✅ ممتاز! اضغط الزر' : st === 'try' ? 'وجهك بنص الدائرة؟ اضغط الزر' : txt; hn.dataset.st = st; if (!b.dataset.busy) { if (st === 'ok' || st === 'try') b.dataset.ready = '1'; b.disabled = !b.dataset.ready; b.textContent = b.dataset.ready ? '📸 اضغط الآن' : txt; } };
+  const set = (st, txt) => { ov.dataset.st = st; const hn = $('faceHint'); hn.textContent = st === 'ok' ? '✅ تم' : st === 'try' ? 'حط وجهك بنص الدائرة' : txt; hn.dataset.st = st; if (!b.dataset.busy) { if (st === 'ok' || st === 'try') b.dataset.ready = '1'; b.disabled = !b.dataset.ready; b.textContent = b.dataset.ready ? '📸 اضغط الآن' : txt; } };
   b.dataset.ready = '1'; faceSnap = null; set('wait', 'ضع وجهك داخل الدائرة'); // الزر شغّال من أول لحظة
   try { await loadFace(); } catch { set('bad', 'تعذّر التحميل — تأكد من الإنترنت'); $('faceClose').hidden = false; faceGuideOn = false; return; }
   const t0 = performance.now(); let seen = 0;
   while (!$('faceModal').hidden && faceStream) {
-    const late = performance.now() - t0 > 2500; // الزر بيشتغل بعد ثانيتين ونص حتى لو الدائرة ما خضرت
+    const late = performance.now() - t0 > 2500;
+    if (performance.now() - t0 > 6000) { $('faceTake').click(); break; } // ما شافه بـ6 ثواني: منصوّر ومنكمّل لحاله (ما في تعليق)
     try {
       if (b.dataset.busy) { await new Promise(r => setTimeout(r, 300)); continue; }
       const f = cam.videoWidth ? await faceBox(cam) : null;
@@ -2119,6 +2122,7 @@ async function faceGuide() {
         set('ok', '✅ اضغط الآن');
         // متل Face ID: أول ما الدائرة تخضر منقرأ الوجه ومنحفظه لحاله (والزر كمان بيشتغل)
         faceSnap = snapFrame(cam, faceSnap);
+        $('faceTake').click(); break; // متل Face ID: شاف وجهك = خلص، بدون كبسة
       }
     } catch (e) { console.warn(e); set(late ? 'try' : 'bad', late ? '📸 اضغط الآن' : 'ضع وجهك داخل الدائرة'); }
     await new Promise(r => setTimeout(r, 400));
