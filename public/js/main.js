@@ -1303,7 +1303,26 @@ async function faceTick() {
   } catch (e) { console.warn('face', e); } finally { faceBusy = false; }
 }
 setInterval(faceTick, document.body.classList.contains('vweak') ? 1400 : 550);
+// التعرّف الثابت: منتذكّر آخر قراءات لنفس الشخص. إذا مرة طلع «معك» ومرة «ضدك» خلال ثانية ونص
+// منعتبره مش أكيد (ما منطخ زميلك بالغلط، وما بيقلب الاسم كل شوي)
+const idHist = new Map();
 function identify(poseIdx) {
+  const raw = identifyRaw(poseIdx);
+  if (!raw || practice || raw.viaFace || raw.none || raw.unsure || !raw.id) return raw;
+  const pp = vis.poses[poseIdx], now = performance.now();
+  const cx = pp ? (pp.box.x0 + pp.box.x1) / 2 : 0.5, cy = pp ? (pp.box.y0 + pp.box.y1) / 2 : 0.5;
+  let h = (idHist.get(poseIdx) || []).filter(e => now - e.t < 1500 && Math.hypot(e.x - cx, e.y - cy) < 0.15);
+  h.push({ id: raw.id, ally: !!raw.ally, t: now, x: cx, y: cy }); if (h.length > 6) h.shift();
+  idHist.set(poseIdx, h);
+  if (h.some(e => e.ally) && h.some(e => !e.ally)) return { unsure: true, ally: true };
+  // نفس الجهة: منختار الاسم اللي تكرر أكثر
+  const cnt = {}; for (const e of h) cnt[e.id] = (cnt[e.id] || 0) + 1;
+  const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+  if (top === raw.id) return raw;
+  const tp = room?.players.find(p => p.id === top);
+  return tp ? (raw.ally ? { ally: true, ...tp } : tp) : raw;
+}
+function identifyRaw(poseIdx) {
   if (!room) return null;
   const enemies = room.players.filter(p => p.id !== meId && p.alive !== false && !p.offline && (room.mode !== 'teams' || p.team !== myTeam()));
   const allies = room.players.filter(p => p.id !== meId && teamish() && p.team === myTeam());
@@ -1312,7 +1331,7 @@ function identify(poseIdx) {
   const fc = faceHit.get(poseIdx), pp = vis.poses[poseIdx];
   if (fc && performance.now() - fc.t < 2500 && pp?.head && Math.hypot(pp.head.x / vis.w - fc.x, pp.head.y / vis.h - fc.y) < 0.15) {
     const fp = room.players.find(p => p.id === fc.id && p.id !== meId);
-    if (fp) { if (enemies.includes(fp)) return fp; if (allies.includes(fp)) return { ally: true, ...fp }; }
+    if (fp) { if (enemies.includes(fp)) return { ...fp, viaFace: true }; if (allies.includes(fp)) return { ally: true, ...fp, viaFace: true }; }
   }
   const rgb = torsoColor(video, poseIdx);
   if (!rgb) return null; // ما شفنا التيشيرت منيح: ما منحسبها على حدا
@@ -1324,7 +1343,7 @@ function identify(poseIdx) {
   if (best.d >= thr(best)) return { none: true }; // ما بيشبه حدا من اللاعبين
   // إذا في لاعب ثاني لونه قريب كثير من نفس القراءة: ما منخاطر نصيب الشخص الغلط (كان يموت زميلك بدالك)
   const second = scored[1];
-  if (second && second.d - best.d < 7 && second.ally !== best.ally) return { unsure: true, ally: best.ally || second.ally, face: !!(best.p.face && second.p.face) };
+  if (second && second.d - best.d < 10 && second.ally !== best.ally) return { unsure: true, ally: best.ally || second.ally, face: !!(best.p.face && second.p.face) };
   // نفس اللبس بين عدوين وعندهم وجوه محفوظة: ما منخمّن، منستنى الوجه
   if (second && second.d - best.d < 7 && best.p.face && second.p.face) return { unsure: true, face: true };
   if (best.ally) return { ally: true, ...best.p };
