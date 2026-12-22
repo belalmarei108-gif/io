@@ -216,8 +216,12 @@ document.addEventListener('pointerdown', e => {
 $('name').value = prefs.name;
 function renderSwatches() {
   const list = SWATCHES.includes(prefs.color) ? SWATCHES : [prefs.color, ...SWATCHES];
-  $('swatches').innerHTML = list.map(c => `<button type="button" style="background:${c}" data-c="${c}" aria-label="لون ${c}" aria-pressed="${c === prefs.color}"></button>`).join('');
+  const html = list.map(c => `<button type="button" style="background:${c}" data-c="${c}" aria-label="لون ${c}" aria-pressed="${c === prefs.color}"></button>`).join('');
+  $('swatches').innerHTML = html; if ($('lbSw')) $('lbSw').innerHTML = html; // نفس الألوان بالغرفة
 }
+// بالغرفة: يغيّر لون أواعيه (يختار لون أو يصوّر بلوزته)
+$('lbSw').addEventListener('click', e => { const c = e.target.dataset?.c; if (!c) return; sfx.click?.(); prefs.color = c; store.set('color', c); store.set('rawColor', null); store.set('colorSet', true); renderSwatches(); if (roomCode) send('profile', { color: c }); toast('تغيّر لون أواعيك ✅'); });
+$('lbShirtCam').onclick = () => { sfx.click?.(); $('pickShirt').click(); };
 renderSwatches();
 function renderSkins() { $('skins').innerHTML = SKINS.map(k => `<button type="button" data-s="${k.id}" aria-pressed="${k.id === prefs.skin}">${k.name}</button>`).join(''); }
 renderSkins();

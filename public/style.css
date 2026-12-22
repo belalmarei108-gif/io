@@ -1618,3 +1618,10 @@ body.fpimg.ads[data-gun] #game #viewmodel{left:calc(50% - var(--pw) * .53)!impor
 }
 /* القائمة (إيقاف مؤقت) فوق كل شي: كان السلاح والأزرار يطلعوا فوقها ويغطّوا «اخرج من الغرفة» */
 #game #pause{z-index:90!important}
+/* بالغرفة: لون الأواعي تحت زر الوجه */
+.lb-shirt{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px}
+.lb-shirt>span{font:800 13px/1.2 Cairo,system-ui,sans-serif;color:#dfe8f0}
+#lbSw{display:flex;flex-wrap:wrap;gap:6px}
+#lbSw button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.35);padding:0}
+#lbSw button[aria-pressed=true]{border:3px solid #fff;box-shadow:0 0 0 2px #2f9bff}
+#lbShirtCam{padding:5px 10px!important;font-size:13px!important;min-height:0!important}
