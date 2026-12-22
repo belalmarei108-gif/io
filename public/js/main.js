@@ -2,7 +2,8 @@
 import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx, winSong, stopWinSong, heartbeat, stopHeart, killConfirm } from './audio.js';
 import { SKINS, drawSkin } from './skins.js';
 import { initVoice, setMicGain, setVoiceVolume, startTalk, stopTalk, playVoice, setMicStream, wakeAudio } from './voice.js';
-import { setBoost, setDetW, setPoses, setPreferCpu, initVision, detect, hitAt, torsoColor, centerColor, colorDist, shirtDist, chroma, rgbHex, state as vis } from './vision.js';
+import { loadFace, faceDescriptor, faceDist, faceReady } from './face.js';
+import { setBoost, setDetW, setPoses, setPreferCpu, initVision, detect, hitAt, predShift, headBox, torsoColor, centerColor, colorDist, shirtDist, chroma, rgbHex, state as vis } from './vision.js';
 import { GUNS_SVG, SIGHTS } from './guns.js';
 import { FP, ICONS } from './fpguns.js';
 import { applySeason, seasonSong } from './season.js';
@@ -16,7 +17,7 @@ const SWATCHES = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c0
 // ---------- التفضيلات ----------
 // كل إشي بنسأله مرة وحدة (الحساب، الجهاز، الأذونات، الشرح، التنبيه) بينحفظ للأبد.
 // سفاري بيمسح localStorage إذا ما فتحت الموقع 7 أيام، فمنعمل نسخة احتياطية بكوكي من السيرفر (بتعيش سنتين) ومنرجّع منها.
-const KEEP = ['account', 'device', 'colorSet', 'xp', 'permsAsked', 'coachDone', 'preOk', 'preOk2', 'token', 'name', 'color', 'rawColor', 'camOK', 'qual', 'res', 'permTip'];
+const KEEP = ['account', 'device', 'colorSet', 'xp', 'permsAsked', 'coachDone', 'preOk', 'preOk2', 'token', 'name', 'color', 'rawColor', 'face', 'faceAsked', 'camOK', 'qual', 'res', 'permTip'];
 try {
   const m = document.cookie.match(/(?:^|; )ttb=([^;]*)/);
   if (m) { const b = JSON.parse(decodeURIComponent(m[1])); for (const k of KEEP) if (b[k] != null && localStorage.getItem('tt.' + k) == null) localStorage.setItem('tt.' + k, JSON.stringify(b[k])); }
@@ -67,7 +68,7 @@ const socket = io({ transports: ['websocket'], reconnectionDelay: 500, reconnect
 socket.on('connect', () => {
   $('status').textContent = 'متصل بالسيرفر ✓';
   fetch('/api/version').then(r => r.json()).then(j => { $('status').textContent = `متصل بالسيرفر ✓ · نسخة ${j.v}`; $('ver').textContent = 'نسخة ' + j.v; }).catch(() => {});
-  if (roomCode && !practice) socket.emit('join', { code: roomCode, name: prefs.name, color: prefs.color, raw: store.get('rawColor', null), skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, r => {
+  if (roomCode && !practice) socket.emit('join', { code: roomCode, name: prefs.name, color: prefs.color, raw: store.get('rawColor', null), face: store.get('face', null), skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, r => {
     if (r?.error) { toast(r.error); goHome(); } else { meId = r.me; if (r.resumed) toast('عاد الاتصال ✓'); }
   });
 });
@@ -270,7 +271,7 @@ $('create').onclick = async () => {
   if (!(await preNotice())) return;
   if (!(await requirePerms())) return;
   if (!(await prepare())) return;
-  socket.emit('create', { name: prefs.name, color: prefs.color, raw: store.get('rawColor', null), skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, onJoined);
+  socket.emit('create', { name: prefs.name, color: prefs.color, raw: store.get('rawColor', null), face: store.get('face', null), skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, onJoined);
 };
 $('join').onclick = async () => {
   if (needName()) return;
@@ -279,7 +280,7 @@ $('join').onclick = async () => {
   if (!(await preNotice())) return;
   if (!(await requirePerms())) return;
   if (!(await prepare())) return;
-  socket.emit('join', { code, name: prefs.name, color: prefs.color, raw: store.get('rawColor', null), skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, onJoined);
+  socket.emit('join', { code, name: prefs.name, color: prefs.color, raw: store.get('rawColor', null), face: store.get('face', null), skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, onJoined);
 };
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
 $('practice').onclick = async () => {
@@ -301,7 +302,11 @@ function onJoined(r) {
   $('roomCode').textContent = r.code;
   history.replaceState(null, '', '?room=' + r.code);
   show('lobby'); renderLobby();
+  // صورة الوجه: منسأل مرة وحدة بالعمر
+  if (!store.get('face', null) && !store.get('faceAsked', false)) setTimeout(() => { if (roomCode && !playing && document.querySelectorAll('.modal:not([hidden])').length === 0) { store.set('faceAsked', true); openFace(); } }, 1800);
 }
+// إذا في لاعبين صوّروا وجوههم: منحمّل التعرّف بالخلفية من اللوبي
+setInterval(() => { if (roomCode && !practice && !faceReady() && facePlayers().length) loadFace().catch(() => {}); }, 4000);
 $('howBtn').onclick = () => openModal('howModal');
 // كبسة "خليها لعبة": أندرويد بيفتح شاشة كاملة، الآيفون ما بيسمح فبنشرحله يضيفها عالشاشة الرئيسية
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -387,7 +392,28 @@ const DEVICES = {
   tablet: { label: '📲 آيباد / تابلت', models: [['آيباد 6 / 7 / 8 أو أقدم', 'vlow'], ['آيباد 9 / 10', 'med'], ['آيباد ميني 5 أو أقدم', 'low'], ['آيباد ميني 6 أو أحدث', 'high'], ['آيباد إير 3 / 4', 'med'], ['آيباد إير 5 أو أحدث (M1)', 'high'], ['آيباد برو', 'high'], ['تابلت أندرويد', 'low']] },
   pc: { label: '💻 لابتوب / كمبيوتر', models: [['لابتوب قديم أو ضعيف', 'low'], ['لابتوب عادي', 'med'], ['لابتوب قوي / ماك M', 'high']] },
 };
-let device = store.get('device', null); // {name, tier}
+// الجهاز بيتعرف لحاله (بدون ما نسأل): نوعه + حجم شاشته + رامه + فحص سرعة صغير → جودة اللعبة المناسبة
+function autoTier() {
+  const ua = navigator.userAgent, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 0;
+  const sw = Math.min(screen.width, screen.height), sh = Math.max(screen.width, screen.height), dpr = devicePixelRatio || 1;
+  // فحص سرعة صغير (~25ms): كم عملية بنقدر نعمل
+  let n = 0; const t0 = performance.now(); let x = 0;
+  while (performance.now() - t0 < 25) { for (let i = 0; i < 2000; i++) x += Math.sqrt(i * n); n++; }
+  const speed = n; void x;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const iosV = +(ua.match(/OS (\d+)_/) || [])[1] || 0;
+  let tier;
+  if (ios) {
+    if (devKind === 'tablet') tier = sh <= 1024 ? "vlow" : sh <= 1080 ? "low" : speed > 2500 ? "high" : "med";
+    else if (sw <= 375 && sh <= 667) tier = iosV && iosV < 15 ? 'vlow' : 'low';   // آيفون 6/7/8/SE
+    else if (dpr < 3 && sw <= 414) tier = 'low';                                      // آيفون XR/11
+    else tier = speed > 2500 ? "high" : "med";                                         // آيفون 12 وأحدث
+  } else if (devKind === 'pc') tier = cores <= 4 ? "low" : speed > 2500 ? "high" : "med";
+  else tier = (mem && mem <= 2) || cores <= 4 ? 'vlow' : (mem && mem <= 4) || speed < 1200 ? "low" : speed > 2500 && (!mem || mem >= 6) ? "high" : "med";
+  if (speed < 500) tier = "vlow";
+  return { name: 'تلقائي', tier, auto: true, speed };
+}
+let device = store.get('device', null); // {name, tier} — بيتعبّى تحت بعد ما نعرف نوع الجهاز
 if (localStorage.getItem('tt.color') != null && !store.get('colorSet', false)) store.set('colorSet', true); // اللاعبين القدام اختاروا لونهم من قبل
 function openDevPicker(then) {
   const list = $('dvList'), back = $('dvBack'), m = $('devModal');
@@ -411,7 +437,6 @@ $('optDev').onclick = () => { saveSettings(); $('setModal').hidden = true; openD
 if (device) $('optDevName').textContent = device.name;
 // الخطوات مرة وحدة بالعمر وبالترتيب، كل وحدة لحالها: الجهاز ← لون التيشيرت ← الرئيسية
 function setupSteps(done) {
-  if (!device) return openDevPicker(() => setupSteps(done));
   if (!store.get('colorSet', false)) return openColorStep(() => setupSteps(done));
   done?.();
 }
@@ -428,7 +453,7 @@ function openColorStep(then) {
   m.hidden = false;
 }
 function afterGate() {
-  if (account && (!device || !store.get('colorSet', false))) return setupSteps(afterGate);
+  if (account && !store.get('colorSet', false)) return setupSteps(afterGate);
   if (!account) showLogin();
   // إذا كان بنص غرفة وطلع: منرجّعه لنفس المكان لحاله
   else { const lr = store.get('lastRoom', null); if (lr && Date.now() - lr.t < 20 * 60000 && !qs) setTimeout(() => { toast('جارٍ إعادتك إلى غرفتك…'); $('rejoin').click(); }, 300); }
@@ -670,6 +695,7 @@ document.body.dataset.dev = devKind;
 // أجهزة ضعيفة كثير (آيباد 6/7، تلفونات قديمة): شاشة 1024×768 أو رام قليلة
 const veryWeak = (devKind === 'tablet' && Math.max(screen.width, screen.height) <= 1024 && /iPad|Macintosh/.test(navigator.userAgent))
   || (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 2;
+if (!device || !device.auto) { try { device = autoTier(); store.set('device', device); prefs.qual = 'auto'; store.set('qual', 'auto'); store.set('res', null); prefs.res = null; } catch (e) { console.warn(e); } }
 if (veryWeak && !store.get('res', null)) prefs.res = '480';
 try { applySeason(veryWeak); } catch {} // زينة الموسم (على الأجهزة الضعيفة: بدون حركة)
 function applyQuality(fromDevice) {
@@ -716,7 +742,7 @@ function startDetectLoop() {
     const every = vis.ms > 120 ? 4 : vis.ms > 70 ? 3 : vis.ms > 40 ? 2 : 1;
     const ev2 = document.body.classList.contains('vweak') ? Math.max(3, every) : every;
     // حد أعلى لعدد الفحوصات بالثانية: التلفون ما بيحتاج أكثر من ~15 بالثانية، وهيك ما بيسخن وما بيخلص شحنه بسرعة
-    const t = performance.now(), busyAim = held || adsOn || t - lastFire < 1500;
+    const t = performance.now(), busyAim = held || adsOn || t - lastFire < 1500 || (vis.poses.length > 0 && !document.body.classList.contains('vweak')); // في شخص قدامك: فحص أسرع عشان الإطار يلحقه
     const gap = document.body.classList.contains('vweak') ? (busyAim ? 120 : 200) : devKind === 'pc' ? 33 : (busyAim ? 70 : 130);
     if (skip++ % ev2 === 0 && t - lastDet >= gap) {
       lastDet = t;
@@ -1035,7 +1061,7 @@ function fireOnce() {
   if (best && w.melee && best.size < cfg.game.meleeMinSize) { toast('اقترب أكثر لتضرب بالسكين'); best = null; }
   if (best) {
     const who = who0;
-    if (who?.unsure) { toast('لونه قريب من لاعب ثاني — غيّروا الألوان لتكون مختلفة'); }
+    if (who?.unsure) { toast(who.face ? 'وجّه على وجهه لحظة حتى تعرفه اللعبة' : 'لونه قريب من لاعب ثاني — غيّروا الألوان أو صوّروا وجوهكم'); }
     if (who?.ally) { toast('هذا من فريقك!'); }
     else if (who?.none) { notPlayerToast(); }
     else if (who) {
@@ -1253,11 +1279,41 @@ function boom(land) {
 // ---------- مين هذا؟ (حسب لون التيشيرت) ----------
 let npT = 0; function notPlayerToast() { if (Date.now() - npT > 3000) { npT = Date.now(); toast('هذا ليس لاعبًا (لون ملابسه لا يطابق أحدًا)'); } }
 const idCache = new Map();
+// ---------- التعرّف بالوجه ----------
+// كل شوي منقرأ وجه الشخص اللي بالنص ومنقارنه بوجوه اللاعبين المحفوظة
+const faceHit = new Map(); // poseIdx → {id, t, x, y}
+let faceBusy = false;
+const facePlayers = () => (room?.players || []).filter(p => p.id !== meId && Array.isArray(p.face));
+async function faceTick() {
+  if (faceBusy || !playing || practice || !me.alive || !video.videoWidth || document.hidden) return;
+  const cands = facePlayers(); if (!cands.length || !vis.poses.length) return;
+  if (!faceReady()) { loadFace().catch(() => {}); return; }
+  // الشخص المقفول عليه، وإلا الأقرب لنص الشاشة
+  let idx = lockInfo.pose;
+  if (!(idx >= 0) || !vis.poses[idx]) { let bd = 9; vis.poses.forEach((p, i) => { const d = Math.hypot((p.box.x0 + p.box.x1) / 2 - 0.5, (p.box.y0 + p.box.y1) / 2 - 0.45); if (d < bd) { bd = d; idx = i; } }); }
+  const box = headBox(idx); if (!box) return;
+  const p0 = vis.poses[idx], hx = p0.head.x / vis.w, hy = p0.head.y / vis.h;
+  faceBusy = true;
+  try {
+    const d = await faceDescriptor(video, box);
+    if (!d) return;
+    const sc = cands.map(p => ({ p, d: faceDist(d, p.face) })).sort((a, b) => a.d - b.d);
+    const b = sc[0], s2 = sc[1];
+    if (b.d < 0.55 && (!s2 || s2.d - b.d > 0.06)) { faceHit.set(idx, { id: b.p.id, t: performance.now(), x: hx, y: hy }); idCache.delete(idx); }
+  } catch (e) { console.warn('face', e); } finally { faceBusy = false; }
+}
+setInterval(faceTick, document.body.classList.contains('vweak') ? 1400 : 550);
 function identify(poseIdx) {
   if (!room) return null;
   const enemies = room.players.filter(p => p.id !== meId && p.alive !== false && !p.offline && (room.mode !== 'teams' || p.team !== myTeam()));
   const allies = room.players.filter(p => p.id !== meId && teamish() && p.team === myTeam());
   if (practice) return { id: 'dummy', name: 'هدف تدريب' };
+  // الوجه أول: إذا عرفنا وجهه (حتى لو نفس اللبس) هو هو
+  const fc = faceHit.get(poseIdx), pp = vis.poses[poseIdx];
+  if (fc && performance.now() - fc.t < 2500 && pp?.head && Math.hypot(pp.head.x / vis.w - fc.x, pp.head.y / vis.h - fc.y) < 0.15) {
+    const fp = room.players.find(p => p.id === fc.id && p.id !== meId);
+    if (fp) { if (enemies.includes(fp)) return fp; if (allies.includes(fp)) return { ally: true, ...fp }; }
+  }
   const rgb = torsoColor(video, poseIdx);
   if (!rgb) return null; // ما شفنا التيشيرت منيح: ما منحسبها على حدا
   const scored = [...enemies.map(p => ({ p, ally: false })), ...allies.map(p => ({ p, ally: true }))]
@@ -1268,7 +1324,9 @@ function identify(poseIdx) {
   if (best.d >= thr(best)) return { none: true }; // ما بيشبه حدا من اللاعبين
   // إذا في لاعب ثاني لونه قريب كثير من نفس القراءة: ما منخاطر نصيب الشخص الغلط (كان يموت زميلك بدالك)
   const second = scored[1];
-  if (second && second.d - best.d < 7 && second.ally !== best.ally) return { unsure: true, ally: best.ally || second.ally };
+  if (second && second.d - best.d < 7 && second.ally !== best.ally) return { unsure: true, ally: best.ally || second.ally, face: !!(best.p.face && second.p.face) };
+  // نفس اللبس بين عدوين وعندهم وجوه محفوظة: ما منخمّن، منستنى الوجه
+  if (second && second.d - best.d < 7 && best.p.face && second.p.face) return { unsure: true, face: true };
   if (best.ally) return { ally: true, ...best.p };
   return best.p;
 }
@@ -1565,6 +1623,13 @@ for (const ev of ['orientationchange', 'fullscreenchange', 'webkitfullscreenchan
 document.addEventListener('fullscreenchange', relayout);
 window.visualViewport?.addEventListener('resize', resizeFx);
 function coverScale() { const vw = vis.vw || video.videoWidth || 1, vh = vis.vh || video.videoHeight || 1; return Math.max(innerWidth / vw, innerHeight / vh); }
+// نسخة من الشخص بمكانه المتوقّع هلق (عشان الإطار يمشي معه وما يعلق وراه)
+function shiftPose(p) {
+  const [dx, dy] = predShift(p); if (!dx && !dy) return p;
+  const W2 = vis.w || 1, H2 = vis.h || 1, mv = q => ({ ...q, x: q.x + dx * W2, y: q.y + dy * H2 });
+  return { ...p, box: { x0: p.box.x0 + dx, x1: p.box.x1 + dx, y0: p.box.y0 + dy, y1: p.box.y1 + dy },
+    head: p.head && mv(p.head), torso: p.torso && p.torso.map(mv), lm: p.lm && p.lm.map(q => ({ ...q, x: q.x + dx, y: q.y + dy })) };
+}
 function toScreen(nx, ny) { const s = coverScale(); return [innerWidth / 2 + (nx - 0.5) * vis.vw * s, innerHeight / 2 + (ny - 0.5) * vis.vh * s]; }
 let lockInfo = { pose: -1, who: null, t: 0 };
 let lockStart = 0, lastOnTarget = 0, autoAds = false;
@@ -1629,13 +1694,14 @@ function drawFx() {
   else if (h) {
     {
       lt.dataset.mode = 'lock';
-      lt.textContent = lockInfo.who?.none ? 'ليس لاعبًا' : (lockInfo.who ? (lockInfo.who.ally ? '✋ من فريقك: ' : '') + lockInfo.who.name : 'هدف غير معروف') + (h.zone === 'head' ? ' · راس' : '');
+      lt.textContent = lockInfo.who?.none ? 'ليس لاعبًا' : lockInfo.who?.unsure ? (lockInfo.who.face ? '🙂 جارٍ التعرّف على وجهه…' : '⚠ لونه يشبه لاعبًا آخر') : (lockInfo.who ? (lockInfo.who.ally ? '✋ من فريقك: ' : '') + lockInfo.who.name : 'هدف غير معروف') + (h.zone === 'head' ? ' · راس' : '');
       lt.style.color = lockInfo.who?.ally ? 'var(--ally)' : h.zone === 'head' ? 'var(--gold)' : '#fff';
       lt.classList.add('on');
     }
   } else if (lt.dataset.mode === 'lock') { lt.classList.remove('on'); lt.dataset.mode = ''; }
 
-  vis.poses.forEach((p, i) => {
+  vis.poses.forEach((p0, i) => {
+    const p = shiftPose(p0);
     const locked = h && h.pose === i;
     const col = locked ? (lockInfo.who?.ally ? '#39d0ff' : '#ff4d2e') : 'rgba(255,255,255,.55)';
     const [x0, y0] = toScreen(p.box.x0, p.box.y0), [x1, y1] = toScreen(p.box.x1, p.box.y1);
@@ -1906,6 +1972,36 @@ $('pickShirt').onclick = async () => {
       $('shirtSw').style.background = rgbHex(shirtRgb);
     }, 150);
   } catch { toast('تعذّر فتح الكاميرا'); closeShirt(); }
+};
+// ---------- صورة الوجه (مرة وحدة، وبتنحفظ) ----------
+let faceStream = null;
+function renderFaceBtn() { const b = $('faceBtn'); if (!b) return; const ok = !!store.get('face', null); b.classList.toggle('done', ok); b.textContent = ok ? '✅ وجهك محفوظ — إعادة' : '🙂 صوّر وجهك'; }
+renderFaceBtn();
+async function openFace() {
+  openModal('faceModal'); $('faceP').textContent = 'حتى تعرفك اللعبة إذا كان الجميع يلبسون نفس اللبس. انظر إلى الكاميرا بدون نظارة شمسية أو كمامة.';
+  $('faceTake').disabled = false;
+  loadFace().catch(() => {});
+  try {
+    faceStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', height: { ideal: 480 } }, audio: false });
+    $('faceCam').srcObject = faceStream; await $('faceCam').play();
+  } catch { toast('تعذّر فتح الكاميرا الأمامية'); closeFace(); }
+}
+function closeFace() { faceStream?.getTracks().forEach(t => t.stop()); faceStream = null; try { $('faceCam').srcObject = null; } catch {} $('faceModal').hidden = true; }
+$('faceBtn').onclick = () => { sfx.click?.(); openFace(); };
+$('faceClose').onclick = closeFace;
+$('faceTake').onclick = async () => {
+  const b = $('faceTake'); b.disabled = true; $('faceP').textContent = 'لحظة… جارٍ قراءة وجهك';
+  try {
+    await loadFace();
+    // 3 لقطات ومنعمل معدّلهم (أثبت)
+    const got = [];
+    for (let k = 0; k < 5 && got.length < 3; k++) { const d = await faceDescriptor($('faceCam')); if (d) got.push(d); await new Promise(r => setTimeout(r, 250)); }
+    if (!got.length) { $('faceP').textContent = 'لم يظهر وجهك بوضوح. قرّب الكاميرا وخلّي الضوء على وجهك، ثم جرّب مرة ثانية.'; b.disabled = false; return; }
+    const avg = got[0].map((_, i) => Math.round(got.reduce((a, d) => a + d[i], 0) / got.length * 1000) / 1000);
+    store.set('face', avg); renderFaceBtn();
+    if (roomCode) send('profile', { face: avg });
+    toast('تم حفظ وجهك ✅'); vibrate?.(30); closeFace();
+  } catch (e) { console.warn(e); $('faceP').textContent = 'تعذّر تحميل التعرّف على الوجه. تأكد من الإنترنت وجرّب مرة ثانية.'; b.disabled = false; }
 };
 function closeShirt() { const d = shirtDone; shirtDone = null; setTimeout(() => d?.(), 0); clearInterval(shirtT); shirtStream = null; try { $('shirtCam').srcObject = null; } catch {} $('shirtModal').hidden = true; }
 $('shirtClose').onclick = closeShirt;

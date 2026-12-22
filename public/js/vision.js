@@ -12,7 +12,29 @@ let det, dctx, smp, sctx;
 let lastTs = -1;
 let boost = false;
 export function setBoost(on) { boost = !!on; }
-export const state = { poses: [], w: 0, h: 0, crop: 1, ms: 0, ready: false, mode: '' };
+export const state = { poses: [], w: 0, h: 0, crop: 1, ms: 0, ready: false, mode: '', tPose: 0 };
+// متابعة الحركة: منحسب سرعة كل شخص بين فحص والثاني، ومنتوقّع وينه هلق
+// (الفحص بياخذ وقت، فبدون هيك الإطار والإصابة بيضلوا ورا الشخص لما يتحرك)
+function track(np, tCap) {
+  const old = state.poses, dtF = tCap - (state.tPose || 0);
+  for (const p of np) {
+    p.vx = 0; p.vy = 0;
+    if (!p.box || !old.length || !(dtF > 0) || dtF > 600) continue;
+    const cx = (p.box.x0 + p.box.x1) / 2, cy = (p.box.y0 + p.box.y1) / 2;
+    let bo = null, bd = 0.25;
+    for (const o of old) { if (!o.box) continue; const d = Math.hypot((o.box.x0 + o.box.x1) / 2 - cx, (o.box.y0 + o.box.y1) / 2 - cy); if (d < bd) { bd = d; bo = o; } }
+    if (!bo) continue;
+    const vx = (cx - (bo.box.x0 + bo.box.x1) / 2) / dtF, vy = (cy - (bo.box.y0 + bo.box.y1) / 2) / dtF;
+    const cap = 0.002; // أقصى سرعة معقولة (عرض الشاشة بنص ثانية)
+    p.vx = Math.max(-cap, Math.min(cap, (bo.vx || 0) * 0.4 + vx * 0.6));
+    p.vy = Math.max(-cap, Math.min(cap, (bo.vy || 0) * 0.4 + vy * 0.6));
+  }
+  state.tPose = tCap;
+  return np;
+}
+// قديش لازم نزيح كل شخص لقدّام (بالوقت من آخر فحص، لحد 180ms)
+export function predDt() { return Math.min(180, Math.max(0, performance.now() - (state.tPose || 0))); }
+export function predShift(p) { const dt = predDt(); return [(p?.vx || 0) * dt, (p?.vy || 0) * dt]; }
 
 async function fetchWithProgress(url, onProgress) {
   const res = await fetch(url);
@@ -43,7 +65,7 @@ function startWorker(model) {
       else if (m.type === 'error') { clearTimeout(to); w.terminate(); reject(new Error(m.message)); }
       else if (m.type === 'result') {
         busy = false;
-        state.poses = m.poses; state.w = m.w; state.h = m.h; state.crop = m.crop; state.vw = m.vw; state.vh = m.vh;
+        state.poses = track(m.poses, performance.now() - (m.ms || 0) * 0.5); state.w = m.w; state.h = m.h; state.crop = m.crop; state.vw = m.vw; state.vh = m.vh;
         state.ms = state.ms * 0.85 + m.ms * 0.15;
       }
     };
@@ -99,7 +121,7 @@ export function detect(video, crop = 1) {
   }
   const t0 = performance.now();
   const res = landmarker.detectForVideo(det, ts);
-  state.poses = toPoses(res, w, h); state.w = w; state.h = h; state.crop = crop; state.vw = vw; state.vh = vh;
+  state.poses = track(toPoses(res, w, h), t0); state.w = w; state.h = h; state.crop = crop; state.vw = vw; state.vh = vh;
   state.ms = state.ms * 0.85 + (performance.now() - t0) * 0.15;
 }
 
@@ -125,9 +147,11 @@ function grow(poly, k) { const cx = poly.reduce((a, q) => a + q.x, 0) / poly.len
 export function hitAt(nx, ny) {
   const { w, h, poses } = state;
   if (!w) return null;
-  const pt = { x: nx * w, y: ny * h };
+  const nx0 = nx, ny0 = ny;
   let best = null;
   poses.forEach((p, i) => {
+    const [sx, sy] = predShift(p); nx = nx0 - sx; ny = ny0 - sy; // النقطة بالنسبة لمكانه وقت آخر فحص
+    const pt = { x: nx * w, y: ny * h };
     let mv = 0;
     if (p.mask) {
       const mx = Math.min(p.mw - 1, Math.max(0, Math.round(nx * p.mw))), my = Math.min(p.mh - 1, Math.max(0, Math.round(ny * p.mh)));
@@ -226,4 +250,15 @@ export function shirtDist(rgb, hex) {
     return Math.hypot((a[0] - b[0]) * 0.45, Math.max(0, Math.hypot(a[1], a[2]) - 14) * 0.9);
   }
   return Math.hypot((a[0] - b[0]) * 0.3, a[1] - b[1], a[2] - b[2]);
+}
+
+// مربع الراس بإحداثيات الفيديو الأصلي (للتعرّف بالوجه)
+export function headBox(poseIdx) {
+  const p = state.poses[poseIdx];
+  if (!p || !p.head || !state.vw) return null;
+  const c = state.crop, vw = state.vw, vh = state.vh;
+  const cx = (0.5 + (p.head.x / state.w - 0.5) / c) * vw, cy = (0.5 + (p.head.y / state.h - 0.5) / c) * vh;
+  const r = p.head.r / state.w / c * vw * 3.2; // مربع أوسع من الراس: الكاشف بده شوي محيط حوالين الوجه
+  if (r < 20) return null; // بعيد كثير: الوجه صغير وما بينقرأ
+  return { x: cx - r, y: cy - r * 1.05, w: r * 2, h: r * 2 };
 }

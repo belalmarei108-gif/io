@@ -143,6 +143,8 @@ app.post('/api/admin/close-room', adminOnly, (req, res) => {
 });
 
 const server = http.createServer(app);
+// بصمة الوجه: 128 رقم صغير (للتعرّف على اللاعبين لما يكونوا لابسين نفس اللبس)
+const isFace = f => Array.isArray(f) && f.length === 128 && f.every(v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 2);
 const io = new Server(server, {
   transports: ['websocket'],      // بدون long-polling: أسرع وأقل تعليق
   perMessageDeflate: false,
@@ -198,7 +200,7 @@ function roomView(r) {
   return {
     code: r.code, host: r.host, phase: r.phase, mode: r.mode, teamSize: r.teamSize || 10, readyAt: r.readyAt || 0, now: Date.now(), minutes: r.minutes, rounds: r.rounds, round: r.round, teamWins: r.teamWins, leaders: [leaderOf(r, 0), leaderOf(r, 1)], endsAt: r.endsAt,
     players: [...r.players.values()].map(p => ({
-      id: p.id, name: p.name, color: p.color, raw: p.raw || null, team: p.team, skin: p.skin, vote: p.vote || null, ready: p.ready, hp: p.hp, alive: p.alive,
+      id: p.id, name: p.name, color: p.color, raw: p.raw || null, face: p.face || null, team: p.team, skin: p.skin, vote: p.vote || null, ready: p.ready, hp: p.hp, alive: p.alive,
       kills: p.kills, deaths: p.deaths, damage: p.damage, roundWins: p.roundWins || 0, shots: p.shots || 0, hits: p.hits || 0, respawnAt: p.respawnAt, weapon: p.weapon, offline: !!p.offline, lvl: p.lvl || 0
     }))
   };
@@ -490,6 +492,7 @@ io.on('connection', socket => {
     let color = isHex(msg?.color) ? msg.color.toLowerCase() : COLORS[r.players.size % COLORS.length];
     const p = makePlayer(socket, name, color);
     p.token = token; p.lvl = Math.max(0, Math.min(99, msg?.lvl | 0)); if (isHex(msg?.raw)) p.raw = msg.raw.toLowerCase();
+    if (isFace(msg?.face)) p.face = msg.face;
     if (SKINS.includes(msg?.skin)) p.skin = msg.skin;
     p.team = r.mode === 'teams' ? ([...r.players.values()].filter(x => x.team === 0).length <= [...r.players.values()].filter(x => x.team === 1).length ? 0 : 1) : 0;
     resetLoadout(p);
@@ -530,6 +533,7 @@ io.on('connection', socket => {
     const { r, p } = ctx(); if (!p || !rateOk(socket, 10)) return;
     if (msg?.name) p.name = clean(msg.name, 16) || p.name;
     if (isHex(msg?.color)) { p.color = msg.color.toLowerCase(); p.raw = isHex(msg?.raw) ? msg.raw.toLowerCase() : null; }
+    if (isFace(msg?.face)) p.face = msg.face; else if (msg?.face === null) p.face = null;
     if (SKINS.includes(msg?.skin)) p.skin = msg.skin;
     if (r.mode === 'teams' && (msg?.team === 0 || msg?.team === 1) && r.phase !== 'playing' && msg.team !== p.team) {
       if ([...r.players.values()].filter(x => x.team === msg.team).length >= teamCap(r)) socket.emit('toast', `هالفريق مليان (${teamCap(r)} لاعبين)`);

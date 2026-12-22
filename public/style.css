@@ -1464,3 +1464,17 @@ body.ss-still #endCd.go { animation: none; }
 #game #slots .slot,#game #weapons button{width:clamp(40px,calc((100vw - 330px) / 7 - 6px),86px)!important;min-width:0!important;flex:none}
 #game #weapons button svg{max-width:90%}
 #game #leftCol #qcMenu{grid-template-columns:repeat(3,1fr);width:min(390px,58vw);max-height:calc(100vh - 165px)}#game #leftCol #qcMenu button{padding:6px 4px;font-size:12px}
+/* صورة الوجه */
+.face-btn{width:100%;margin:4px 0;padding:8px 10px;font-size:14px}
+.face-btn.done{color:#7dffa1;border-color:#7dffa1}
+.face-cam video{transform:scaleX(-1)}
+.face-oval{position:absolute;left:50%;top:50%;width:38%;height:72%;transform:translate(-50%,-50%);border:3px dashed rgba(255,255,255,.85);border-radius:50%;pointer-events:none}
+#faceModal .panel{max-height:calc(var(--app-h,100vh) - 16px);overflow:auto}
+#faceModal .panel{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h cam" "p cam" "take cam" "close cam";gap:10px;align-items:center;max-width:min(640px,96vw)}
+#faceModal h2{grid-area:h;margin:0}
+#faceModal #faceP{grid-area:p;margin:0}
+#faceModal .face-cam{grid-area:cam;height:min(62vh,300px);max-height:none;aspect-ratio:3/4;width:auto}
+#faceModal .shirt-res{grid-area:take;display:block}
+#faceModal .shirt-res .btn{width:100%}
+#faceModal #faceClose{grid-area:close}
+@media (orientation:portrait){#faceModal .panel{grid-template-columns:1fr;grid-template-areas:"h" "p" "cam" "take" "close"}#faceModal .face-cam{justify-self:center;height:40vh}}

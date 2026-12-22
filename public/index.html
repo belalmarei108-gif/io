@@ -128,6 +128,7 @@
     <div class="lb1-code"><span>رمز الغرفة</span><b id="roomCode" dir="ltr">----</b></div>
     <div class="lb1-share"><button class="shr" id="shareBtn" type="button">📤 مشاركة</button><button id="copyLink" type="button">نسخ الرابط</button></div>
     <label class="lb1-name">اسمك <input id="lobbyName" maxlength="16"></label>
+    <button class="btn ghost face-btn" id="faceBtn" type="button">🙂 صوّر وجهك</button>
     <ul class="plist" id="plist"></ul>
     <div id="voteBox" hidden>
       <h3>اختر قائد فريقك</h3>
@@ -285,6 +286,16 @@
   </div>
 </div>
 
+<div id="faceModal" class="modal" hidden>
+  <div class="panel">
+    <h2>صوّر وجهك</h2>
+    <p class="fine" id="faceP">حتى تعرفك اللعبة إذا كان الجميع يلبسون نفس اللبس. انظر إلى الكاميرا بدون نظارة شمسية أو كمامة.</p>
+    <div class="shirt-cam face-cam"><video id="faceCam" playsinline muted autoplay></video><i class="face-oval"></i></div>
+    <div class="shirt-res"><button class="btn primary" id="faceTake" type="button">📸 صوّر واحفظ</button></div>
+    <button class="btn ghost" id="faceClose" type="button">لاحقًا</button>
+  </div>
+</div>
+
 <!-- ======= طريقة اللعب ======= -->
 <div id="permTip" class="modal" hidden>
   <div class="panel scroll-y">
@@ -358,7 +369,7 @@
     <label class="opt"><span>اهتزاز</span><input type="checkbox" id="optVib"></label>
     <label class="opt" hidden><span>هيكل</span><input type="checkbox" id="optSkel"></label>
     <button class="btn ghost" id="optPerm" type="button">🔓 إيقاف أسئلة سفاري عن الكاميرا</button>
-    <button class="btn ghost" id="optDev" type="button">📱 جهازي: <b id="optDevName">لم تختر</b> — تغيير</button>
+    <button class="btn ghost" id="optDev" type="button" hidden>📱 جهازي: <b id="optDevName">لم تختر</b> — تغيير</button>
     <label class="opt">الجودة
       <select id="optQual">
         <option value="auto">تلقائي (حسب جهازك)</option>
