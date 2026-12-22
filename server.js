@@ -54,7 +54,8 @@ app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules/lea
 app.use('/vendor/mediapipe', express.static(path.join(__dirname, 'node_modules/@mediapipe/tasks-vision'), { maxAge: '30d', immutable: true }));
 app.use(express.static(path.join(__dirname, 'public'), {
   setHeaders(res, p) {
-    if (p.endsWith('.task')) res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+    if (p.includes(path.sep + 'vendor' + path.sep + 'face' + path.sep)) res.setHeader('Cache-Control', 'public, max-age=2592000'); // مكتبة الوجه (8MB) بتنحفظ عالتلفون، الدخول التاني فوري
+    else if (p.endsWith('.task')) res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
     else res.setHeader('Cache-Control', 'no-cache');
   }
 }));

@@ -45,8 +45,9 @@ export async function faceDescriptor(src, box) {
     const S = 224, c = canvas(S, S), g = c.getContext('2d');
     g.drawImage(src, box.x, box.y, box.w, box.h, 0, 0, S, S);
     input = c;
-  } else if (src instanceof HTMLVideoElement) { input = frame(src, 640); if (!input) return null; }
-  const opt = new m.TinyFaceDetectorOptions({ inputSize: box ? 224 : 320, scoreThreshold: 0.35 });
+  } else if (src instanceof HTMLVideoElement) { input = frame(src, 480); if (!input) return null; }
+  // نفس إعدادات الدائرة الخضرا: إذا الدائرة شافت الوجه، البصمة كمان بتشوفه
+  const opt = new m.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.3 });
   const r = await m.detectSingleFace(input, opt).withFaceLandmarks(true).withFaceDescriptor();
   return r ? Array.from(r.descriptor, v => Math.round(v * 1000) / 1000) : null;
 }
