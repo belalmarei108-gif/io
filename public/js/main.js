@@ -2320,7 +2320,7 @@ fetch('/api/config').then(r => r.json()).then(c => { if (!cfg) { cfg = c; buildW
   if (!canRecord()) btn.hidden = true;
   const fmt = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
   const stop = async () => {
-    btn.setAttribute('aria-pressed', 'false'); btn.classList.remove('on'); $('recInd').hidden = true;
+    btn.setAttribute('aria-pressed', 'false'); btn.classList.remove('on'); $('recTime').textContent = '';
     const r = await stopRec(); if (!r || !r.blob.size) return toast('ما انحفظ شي');
     clip = r.blob; sv.textContent = `💾 احفظ اللقطة (${r.sec} ث)`; sv.hidden = false;
     clearTimeout(svT); svT = setTimeout(() => { sv.hidden = true; }, 20000);
@@ -2334,7 +2334,7 @@ fetch('/api/config').then(r => r.json()).then(c => { if (!cfg) { cfg = c; buildW
       onTick: s => { $('recTime').textContent = fmt(s); if (s >= 180) stop(); } // أقصى شي 3 دقايق
     });
     if (!ok) return toast('التسجيل مش مدعوم على هاد المتصفح');
-    sv.hidden = true; btn.setAttribute('aria-pressed', 'true'); btn.classList.add('on'); $('recTime').textContent = '00:00'; $('recInd').hidden = false; toast('بلّش التسجيل — اكبس الزر مرة ثانية لتوقف');
+    sv.hidden = true; btn.setAttribute('aria-pressed', 'true'); btn.classList.add('on'); $('recTime').textContent = '00:00'; toast('بلّش التسجيل — اكبس الزر مرة ثانية لتوقف');
   };
   sv.onclick = async () => { if (!clip) return; const r = await saveClip(clip); if (r !== 'cancel') { sv.hidden = true; toast(r === 'shared' ? 'اختار «حفظ الفيديو» ✅' : 'انحفظت اللقطة ✅'); } };
   // لما تطلع من اللعب: منوقف التسجيل لحاله
