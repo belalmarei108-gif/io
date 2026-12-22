@@ -1631,3 +1631,13 @@ body.ss-still #endCd.go { animation: none; }
 #weapons button[data-w=rifle] svg,#weapons button[data-w=smg] svg,#weapons button[data-w=shotgun] svg,#weapons button[data-w=sniper] svg{transform:scaleX(-1)}
 /* سكان الوجه لحاله متل Face ID: بدون زر */
 #faceModal #faceTake{display:none!important}
+/* زر اللغة: مكان خاص، واضح، وما بيغطي شي */
+.lang-chip{display:inline-flex!important;align-items:center;gap:6px;white-space:nowrap;direction:ltr}
+.lang-chip span{font:700 11px/1 Cairo,system-ui,sans-serif;opacity:.75}
+.lang-chip b{font:900 13px/1 Cairo,system-ui,sans-serif;color:#5fc0ff}
+#login .lang-chip,.hm-card .lang-chip{align-self:center;margin:0 auto 8px}
+.lang-opt{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lang-opt .btn{padding:6px 14px!important;min-height:0!important;font-weight:900}
+/* الإنجليزي: النصوص اللي جوّا الـ CSS */
+html.lang-en #game #markBtn::after{content:'Aim'!important}
+html.lang-en #gate.asking .gt-perms::before{content:'Allow us to use:'}

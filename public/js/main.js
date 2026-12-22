@@ -1,4 +1,5 @@
 // طخطخة — منطق اللعبة على التلفون
+import { lang, setLang, T } from './i18n.js';
 import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx, winSong, stopWinSong, recAudio, heartbeat, stopHeart, killConfirm } from './audio.js';
 import { SKINS, drawSkin } from './skins.js';
 import { initVoice, setMicGain, setVoiceVolume, startTalk, stopTalk, playVoice, setMicStream, wakeAudio } from './voice.js';
@@ -847,7 +848,8 @@ function renderLobby() {
   chips($('deathSel'), ['respawn', 'out'], room.death || 'respawn', v => v === 'respawn' ? '🔄 يرجع بعد 5 ثواني' : '👁 يطلع ويتفرّج');
   chips($('duration'), [3, 5, 10, 15, 20, 30, 45, 60, 90, 120], room.minutes || 10, v => v < 60 ? v + 'د' : v === 60 ? 'ساعة' : v === 90 ? 'ساعة ونص' : 'ساعتين');
   { const n = room.rounds || 1, m = room.minutes || 10, tot = n * m, h = Math.floor(tot / 60), mm = tot % 60;
-    $('durTotal').textContent = `⏱ ${n} ${n === 1 ? 'جولة' : n === 2 ? 'جولتان' : n <= 10 ? 'جولات' : 'جولة'} × ${m} دقيقة = ${h ? h + ' ساعة' + (mm ? ' و' : '') : ''}${mm || !h ? mm + ' دقيقة' : ''} تقريبًا`; }
+    if (lang === 'en') { $('durTotal').textContent = `⏱ ${n} round${n === 1 ? '' : 's'} × ${m} min = ${h ? h + ' h ' : ''}${mm || !h ? mm + ' min' : ''} approx.`; }
+    else $('durTotal').textContent = `⏱ ${n} ${n === 1 ? 'جولة' : n === 2 ? 'جولتان' : n <= 10 ? 'جولات' : 'جولة'} × ${m} دقيقة = ${h ? h + ' ساعة' + (mm ? ' و' : '') : ''}${mm || !h ? mm + ' دقيقة' : ''} تقريبًا`; }
   if (document.activeElement !== $('lobbyName')) $('lobbyName').value = mine?.name || prefs.name;
   const notReady = room.players.filter(p => !p.ready && !p.offline && p.id !== room.host);
   $('startBtn').disabled = room.players.length < 2 || notReady.length > 0;
@@ -1246,7 +1248,7 @@ function drawNade(now) {
       g.strokeStyle = on ? 'rgba(57,255,106,.95)' : 'rgba(255,60,40,.9)'; g.lineWidth = 4;
       g.beginPath(); g.ellipse(t.x, t.y, pr * 1.7, pr * 0.7, 0, 0, Math.PI * 2); g.stroke();
       g.fillStyle = on ? '#39ff6a' : '#ff5a4a'; g.font = 'bold 15px Cairo,sans-serif'; g.textAlign = 'center';
-      g.fillText(on ? '🎯 على الهدف' : (t.name ? '🎯 ' + t.name : '🎯'), t.x, t.y - pr - 8);
+      g.fillText(on ? T('🎯 على الهدف') : (t.name ? '🎯 ' + t.name : '🎯'), t.x, t.y - pr - 8);
     }
     g.fillStyle = 'rgba(255,255,255,.55)';
     for (let i = 1; i <= 22; i++) { const p = arcAt(s, l, i / 22); g.beginPath(); g.arc(p.x, p.y, 2.2 + (i / 22) * 2, 0, Math.PI * 2); g.fill(); }
@@ -1808,7 +1810,7 @@ function drawFx() {
       if ((marks.get(who.id) || 0) > now && geo.head) {
         const y = geo.head.y - geo.head.r * 2.4, x = geo.head.x, k = 12;
         g.fillStyle = '#ff4d2e'; g.beginPath(); g.moveTo(x, y + k); g.lineTo(x + k, y); g.lineTo(x, y - k); g.lineTo(x - k, y); g.closePath(); g.fill();
-        g.fillStyle = '#fff'; g.font = '800 13px Cairo,sans-serif'; g.textAlign = 'center'; g.fillText('محدد', x, y - k - 6);
+        g.fillStyle = '#fff'; g.font = '800 13px Cairo,sans-serif'; g.textAlign = 'center'; g.fillText(T('محدد'), x, y - k - 6);
       }
     }
     if (prefs.skel) {
@@ -2371,3 +2373,6 @@ fetch('/api/config').then(r => r.json()).then(c => { if (!cfg) { cfg = c; buildW
   // لما تطلع من اللعب: منوقف التسجيل لحاله
   setInterval(() => { if (recording() && !$('game').classList.contains('on')) stop(); }, 1000);
 }
+
+// ---------- اللغة: عربي / English ----------
+for (const id of ['langBtn', 'langBtn2', 'langBtn3']) { const b = $(id); if (!b) continue; b.querySelector('b').textContent = lang === 'en' ? 'عربي' : 'English'; b.onclick = () => { sfx.click?.(); setLang(lang === 'en' ? 'ar' : 'en'); }; }
