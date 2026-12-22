@@ -1601,3 +1601,11 @@ body.fpimg.ads[data-gun] #game #viewmodel{left:calc(50% - var(--pw) * .53)!impor
 @keyframes recBlink{50%{opacity:.25}}
 #recTime{position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);font:800 11px/1 Cairo,system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap;direction:ltr;pointer-events:none}
 #recSave{position:fixed;top:calc(var(--T) + 50px);right:var(--E);z-index:21;background:#1f9e4f;color:#fff;border:0;border-radius:12px;padding:7px 12px;font:800 13px/1.2 Cairo,system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+/* زر التسجيل تحت الفلاش (بلال): أبعد عن نص الشاشة */
+#game #recBtn{top:calc(var(--T) + 48px)!important;right:var(--E)!important}
+#recSave{top:calc(var(--T) + 106px)!important}
+/* شريط الوقت ونوع اللعب فوق بالنص: أصغر (بلال) */
+#game #topbar .tb1{height:28px!important;padding:0 10px!important;gap:7px!important;border-radius:10px!important}
+#game #topbar #modeTitle{font-size:14px!important;line-height:1!important}
+#game #topbar #timer,#game #topbar #timerPill{font-size:13px!important;line-height:1!important}
+#game #topbar #timerLbl{font-size:9px!important}

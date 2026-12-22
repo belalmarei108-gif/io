@@ -1760,6 +1760,7 @@ function drawFx() {
   } else if (lt.dataset.mode === 'lock') { lt.classList.remove('on'); lt.dataset.mode = ''; }
 
   vis.poses.forEach((p0, i) => {
+    if (recording()) return; // وقت تسجيل اللقطة: بدون الزوايا البرتقالية ودائرة الراس (بلال)
     const p = shiftPose(p0);
     const locked = h && h.pose === i;
     const col = locked ? (lockInfo.who?.ally ? '#39d0ff' : '#ff4d2e') : 'rgba(255,255,255,.55)';
