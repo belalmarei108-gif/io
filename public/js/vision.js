@@ -211,18 +211,28 @@ export function torsoColor(video, poseIdx) {
 
 // لون مربع صغير بنص الفيديو (لالتقاط لون التيشيرت): منشيل الظلال واللمعة ومناخذ الوسيط
 // عشان يطلع اللون الحقيقي للقماش مش خليط مع الخلفية
-export function centerColor(video, frac = 0.16) {
+export function centerColor(video, frac = 0.2) {
+  const N = 16;
   if (!sctx) { smp = document.createElement('canvas'); smp.width = smp.height = 12; sctx = smp.getContext('2d', { willReadFrequently: true }); }
+  if (smp.width !== N) { smp.width = smp.height = N; }
   const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return null;
   const s = Math.min(vw, vh) * frac;
-  sctx.drawImage(video, (vw - s) / 2, (vh - s) / 2, s, s, 0, 0, 12, 12);
-  const d = sctx.getImageData(0, 0, 12, 12).data;
+  sctx.drawImage(video, (vw - s) / 2, (vh - s) / 2, s, s, 0, 0, N, N);
+  const d = sctx.getImageData(0, 0, N, N).data;
+  // اللون الأكثر تكراراً (مش خلطة): كل بكسل منعدّ قديش في بكسلات قريبة منه، ومناخذ معدّل أكبر مجموعة.
+  // كان قبل ياخد الأحمر والأخضر والأزرق كل واحد لحاله، فيطلع لون مش موجود عالبلوزة.
   const px = [];
-  for (let i = 0; i < d.length; i += 4) px.push([d[i], d[i + 1], d[i + 2], d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114]);
-  px.sort((a, b) => a[3] - b[3]);
-  const mid = px.slice(Math.floor(px.length * 0.2), Math.ceil(px.length * 0.8)); // بدون أغمق وأفتح 20%
-  const med = k => { const a = mid.map(p => p[k]).sort((x, y) => x - y); return a[a.length >> 1]; };
-  return [med(0), med(1), med(2)];
+  for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], y = r * 0.299 + g * 0.587 + b * 0.114; if (y > 250) continue; px.push([r, g, b]); } // بدون اللمعة البيضا
+  if (!px.length) return [d[0], d[1], d[2]];
+  const T = 30 * 30; let best = 0, bi = 0;
+  for (let a = 0; a < px.length; a++) {
+    let n = 0; const p = px[a];
+    for (let b = 0; b < px.length; b++) { const q = px[b], dr = p[0] - q[0], dg = p[1] - q[1], db = p[2] - q[2]; if (dr * dr + dg * dg + db * db < T) n++; }
+    if (n > best) { best = n; bi = a; }
+  }
+  const c = px[bi], sum = [0, 0, 0]; let n = 0;
+  for (const q of px) { const dr = c[0] - q[0], dg = c[1] - q[1], db = c[2] - q[2]; if (dr * dr + dg * dg + db * db < T) { sum[0] += q[0]; sum[1] += q[1]; sum[2] += q[2]; n++; } }
+  return sum.map(v => Math.round(v / n));
 }
 
 // مقارنة الألوان بفضاء Lab (أقرب لعين الإنسان) مع تخفيف أثر الإضاءة.

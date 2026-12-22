@@ -2041,8 +2041,8 @@ let shirtRaw = null, shirtStream = null, shirtRgb = null, shirtT = null, shirtDo
 // الأسود والأبيض والرمادي منخليهم متل ما هم.
 function trueShirt(c) {
   const mx = Math.max(...c), mn = Math.min(...c);
-  if (mx < 40 || mx - mn < 28) return c;
-  const k = Math.min(1.45, 225 / mx);
+  if (mx < 50 || (mx - mn) / mx < 0.3) return c; // أسود/أبيض/رمادي/بيج: متل ما هو
+  const k = Math.min(1.2, 215 / mx); // تفتيح خفيف بس (كان لحد 1.45 ويطلّع ألوان غريبة)
   return k > 1 ? c.map(v => Math.round(Math.min(255, v * k))) : c;
 }
 $('pickShirt').onclick = async () => {
