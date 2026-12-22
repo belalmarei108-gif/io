@@ -15,7 +15,8 @@ export async function loadFace() {
       m.nets.faceRecognitionNet.loadFromUri(BASE),
     ]);
     // تسخين: أول تشغيل بيجهّز كرت الشاشة (بياخذ ثانية)، منعمله هون باللوبي مش بنص اللعب
-    try { const w = document.createElement('canvas'); w.width = w.height = 160; w.getContext('2d').fillRect(0, 0, 160, 160); await m.detectSingleFace(w, new m.TinyFaceDetectorOptions({ inputSize: 224 })).withFaceLandmarks(true); await m.computeFaceDescriptor(w); } catch {}
+    const warm = async () => { const w = document.createElement('canvas'); w.width = w.height = 160; w.getContext('2d').fillRect(0, 0, 160, 160); await m.detectSingleFace(w, new m.TinyFaceDetectorOptions({ inputSize: 224 })).withFaceLandmarks(true); await m.computeFaceDescriptor(w); };
+    try { await warm(); } catch (e) { console.warn('face webgl failed, cpu', e); try { await m.tf.setBackend('cpu'); await m.tf.ready(); await warm(); } catch {} }
     api = m; return m;
   })().catch(e => { loading = null; throw e; });
   return loading;
@@ -24,6 +25,16 @@ export const faceReady = () => !!api;
 
 let cv = null;
 function canvas(w, h) { if (!cv) cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; }
+let cv2 = null;
+// صورة من الفيديو على canvas (الآيفون ما بيقرأ الفيديو مباشرة صح)
+function frame(video, maxS) {
+  const vw = video.videoWidth || video.width, vh = video.videoHeight || video.height;
+  if (!vw || !vh) return null;
+  const k = Math.min(1, maxS / Math.max(vw, vh)), w = Math.round(vw * k), h = Math.round(vh * k);
+  if (!cv2) cv2 = document.createElement('canvas');
+  cv2.width = w; cv2.height = h; cv2.getContext('2d').drawImage(video, 0, 0, w, h);
+  return cv2;
+}
 
 // بصمة الوجه (128 رقم) من صورة/فيديو. box (اختياري): مربع حوالين الراس بإحداثيات الفيديو.
 export async function faceDescriptor(src, box) {
@@ -34,7 +45,7 @@ export async function faceDescriptor(src, box) {
     const S = 224, c = canvas(S, S), g = c.getContext('2d');
     g.drawImage(src, box.x, box.y, box.w, box.h, 0, 0, S, S);
     input = c;
-  }
+  } else if (src instanceof HTMLVideoElement) { input = frame(src, 640); if (!input) return null; }
   const opt = new m.TinyFaceDetectorOptions({ inputSize: box ? 224 : 320, scoreThreshold: 0.35 });
   const r = await m.detectSingleFace(input, opt).withFaceLandmarks(true).withFaceDescriptor();
   return r ? Array.from(r.descriptor, v => Math.round(v * 1000) / 1000) : null;
@@ -47,8 +58,9 @@ export function faceDist(a, b) {
 // كشف سريع للوجه بس (بدون بصمة) — للدائرة الخضرا وقت التصوير
 export async function faceBox(video) {
   const m = await loadFace();
-  const r = await m.detectSingleFace(video, new m.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.4 }));
+  const c = frame(video, 320); if (!c) return null;
+  const r = await m.detectSingleFace(c, new m.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.3 }));
   if (!r) return null;
-  const vw = video.videoWidth || 1, vh = video.videoHeight || 1, b = r.box;
+  const vw = c.width, vh = c.height, b = r.box;
   return { cx: (b.x + b.width / 2) / vw, cy: (b.y + b.height / 2) / vh, w: b.width / vw, h: b.height / vh, score: r.score };
 }

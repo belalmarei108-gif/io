@@ -2064,19 +2064,21 @@ let faceGuideOn = false;
 async function faceGuide() {
   if (faceGuideOn) return; faceGuideOn = true;
   const ov = document.querySelector('.face-oval'), b = $('faceTake'), cam = $('faceCam');
-  const set = (st, txt) => { ov.dataset.st = st; const hn = $('faceHint'); hn.textContent = st === 'ok' ? '✅ ممتاز! اضغط الزر' : txt; hn.dataset.st = st; if (!b.dataset.busy) { b.disabled = st !== 'ok'; b.textContent = st === 'ok' ? '📸 اضغط الآن' : txt; } };
+  const set = (st, txt) => { ov.dataset.st = st; const hn = $('faceHint'); hn.textContent = st === 'ok' ? '✅ ممتاز! اضغط الزر' : st === 'try' ? 'وجهك بنص الدائرة؟ اضغط الزر' : txt; hn.dataset.st = st; if (!b.dataset.busy) { b.disabled = st !== 'ok' && st !== 'try'; b.textContent = st === 'ok' ? '📸 اضغط الآن' : txt; } };
   set('wait', '⏳ لحظة… جارٍ التجهيز');
   try { await loadFace(); } catch { set('bad', 'تعذّر التحميل — تأكد من الإنترنت'); $('faceClose').hidden = false; faceGuideOn = false; return; }
-  const t0 = performance.now();
+  const t0 = performance.now(); let seen = 0;
   while (!$('faceModal').hidden && faceStream) {
+    const late = performance.now() - t0 > 8000;
     if (performance.now() - t0 > 25000) $('faceClose').hidden = false; // ما زبط بعد 25 ثانية: منسمحله يكمل وبيصوّر بعدين باللوبي
     try {
       const f = cam.videoWidth ? await faceBox(cam) : null;
-      if (!f) set('bad', 'ضع وجهك داخل الدائرة');
-      else if (Math.abs(f.cx - 0.5) > 0.18 || Math.abs(f.cy - 0.5) > 0.22) set('bad', 'حرّك وجهك لنص الدائرة');
-      else if (f.w < 0.2) set('bad', 'قرّب وجهك أكثر');
+      if (f) seen++;
+      if (!f) set(late ? 'try' : 'bad', late ? '📸 اضغط الآن' : 'ضع وجهك داخل الدائرة');
+      else if (Math.abs(f.cx - 0.5) > 0.26 || Math.abs(f.cy - 0.5) > 0.3) set('bad', 'حرّك وجهك لنص الدائرة');
+      else if (f.w < 0.14 && f.h < 0.18) set('bad', 'قرّب وجهك أكثر');
       else set('ok', '✅ اضغط الآن');
-    } catch { set('bad', 'ضع وجهك داخل الدائرة'); }
+    } catch (e) { console.warn(e); set(late ? 'try' : 'bad', late ? '📸 اضغط الآن' : 'ضع وجهك داخل الدائرة'); }
     await new Promise(r => setTimeout(r, 350));
   }
   faceGuideOn = false;
