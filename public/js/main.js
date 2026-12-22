@@ -2096,12 +2096,14 @@ async function openFace(then, required) {
   } catch { toast('تعذّر فتح الكاميرا الأمامية'); $('faceClose').hidden = false; closeFace(); }
 }
 // الدائرة: بيضا لحد ما يكون وجهك جوّاها وقريب، بعدين بتصير خضرا وزر «اضغط» بيشتغل
-let faceGuideOn = false, faceGot = [];
+let faceGuideOn = false, faceSnap = null;
+// نسخة من الصورة (رخيصة) عشان نقرأ الوجه منها بعدين بدون ما نوقّف الشاشة
+function snapFrame(v, c) { const w = v.videoWidth, h = v.videoHeight; if (!w) return c; const k = Math.min(1, 480 / Math.max(w, h)); c = c || document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c; }
 async function faceGuide() {
   if (faceGuideOn) return; faceGuideOn = true;
   const ov = document.querySelector('.face-oval'), b = $('faceTake'), cam = $('faceCam');
   const set = (st, txt) => { ov.dataset.st = st; const hn = $('faceHint'); hn.textContent = st === 'ok' ? '✅ ممتاز! اضغط الزر' : st === 'try' ? 'وجهك بنص الدائرة؟ اضغط الزر' : txt; hn.dataset.st = st; if (!b.dataset.busy) { if (st === 'ok' || st === 'try') b.dataset.ready = '1'; b.disabled = !b.dataset.ready; b.textContent = b.dataset.ready ? '📸 اضغط الآن' : txt; } };
-  delete b.dataset.ready; faceGot = []; set('wait', '⏳ لحظة… جارٍ التجهيز');
+  b.dataset.ready = '1'; faceSnap = null; set('wait', 'ضع وجهك داخل الدائرة'); // الزر شغّال من أول لحظة
   try { await loadFace(); } catch { set('bad', 'تعذّر التحميل — تأكد من الإنترنت'); $('faceClose').hidden = false; faceGuideOn = false; return; }
   const t0 = performance.now(); let seen = 0;
   while (!$('faceModal').hidden && faceStream) {
@@ -2116,7 +2118,7 @@ async function faceGuide() {
       else {
         set('ok', '✅ اضغط الآن');
         // متل Face ID: أول ما الدائرة تخضر منقرأ الوجه ومنحفظه لحاله (والزر كمان بيشتغل)
-        if (!b.dataset.busy) { const d = await faceDescriptor(cam).catch(() => null); if (d && !b.dataset.busy && !$('faceModal').hidden) { faceGot.push(d); if (faceGot.length >= 1) { saveFace(faceGot); break; } } }
+        faceSnap = snapFrame(cam, faceSnap);
       }
     } catch (e) { console.warn(e); set(late ? 'try' : 'bad', late ? '📸 اضغط الآن' : 'ضع وجهك داخل الدائرة'); }
     await new Promise(r => setTimeout(r, 400));
@@ -2126,37 +2128,23 @@ async function faceGuide() {
 function closeFace() { faceStream?.getTracks().forEach(t => t.stop()); faceStream = null; try { $('faceCam').srcObject = null; } catch {} $('faceModal').hidden = true; $('faceClose').hidden = false; const t = faceThen; faceThen = null; if (t) setTimeout(t, 0); }
 $('faceBtn').onclick = () => { sfx.click?.(); openFace(); };
 $('faceClose').onclick = closeFace;
-function saveFace(list) {
-  const avg = list[0].map((_, i) => Math.round(list.reduce((a, d) => a + d[i], 0) / list.length * 1000) / 1000);
-  store.set('face', avg); renderFaceBtn();
-  if (roomCode) send('profile', { face: avg });
-  const b = $('faceTake'); delete b.dataset.busy; b.disabled = false;
-  toast('تم حفظ وجهك ✅'); vibrate?.(30); closeFace();
-}
-$('faceTake').onclick = async () => {
-  const b = $('faceTake'); if (b.dataset.busy) return;
-  if (faceGot.length) return saveFace(faceGot); // الوجه مقروء من قبل: حفظ فوري b.disabled = true; b.dataset.busy = '1'; b.textContent = '⏳ جارٍ الحفظ…'; $('faceP').textContent = 'لحظة… لا تتحرك';
-  const tmo = (ms) => new Promise(r => setTimeout(() => r('timeout'), ms));
-  const finish = (ok) => { delete b.dataset.busy; b.disabled = false; if (ok) { toast('تم حفظ وجهك ✅'); vibrate?.(30); } else toast('كمّلنا بدون صورة الوجه — بتقدر تعيدها من الغرفة'); closeFace(); };
-  try {
-    if ((await Promise.race([loadFace(), tmo(8000)])) === 'timeout') return finish(false);
-    // لحد 3 لقطات، بس ما منستنى أكتر من 8 ثواني (كان يعلق على بعض الآيفونات)
-    const got = [], t0 = performance.now();
-    for (let k = 0; k < 3 && got.length < 2 && performance.now() - t0 < 5000; k++) {
-      const d = await Promise.race([faceDescriptor($('faceCam')), tmo(4000)]);
-      if (d && d !== 'timeout') got.push(d); else if (d === 'timeout') break;
-      await new Promise(r => setTimeout(r, 100));
-    }
-    if (!got.length) {
-      if (b.dataset.tries) return finish(false); // تاني مرة: منكمّل وما منعلّقه
-      b.dataset.tries = '1'; delete b.dataset.busy; b.disabled = false; b.textContent = '📸 جرّب مرة ثانية'; $('faceClose').hidden = false;
-      $('faceP').textContent = 'ما قدرنا نقرأ وجهك. قرّب الكاميرا وخلّي الضو على وجهك وجرّب مرة ثانية، أو اضغط «لاحقًا».'; return;
-    }
-    const avg = got[0].map((_, i) => Math.round(got.reduce((a, d) => a + d[i], 0) / got.length * 1000) / 1000);
-    store.set('face', avg); renderFaceBtn();
-    if (roomCode) send('profile', { face: avg });
-    finish(true);
-  } catch (e) { console.warn(e); finish(false); }
+$('faceTake').onclick = () => {
+  const b = $('faceTake'); if (b.dataset.busy) return; b.dataset.busy = '1';
+  // كبسة وحدة بتكفي: منصوّر هلق ومنكمّل فوراً، وقراءة الوجه بتصير بالخلفية
+  const shots = [faceSnap, snapFrame($('faceCam'))].filter(Boolean);
+  faceSnap = null; delete b.dataset.busy; vibrate?.(30); toast('📸 تم! جارٍ حفظ وجهك…', 1800); closeFace();
+  (async () => {
+    try {
+      await loadFace();
+      const got = [];
+      for (const c of shots) { const d = await faceDescriptor(c).catch(() => null); if (d) got.push(d); }
+      if (got.length) {
+        const avg = got[0].map((_, i) => Math.round(got.reduce((a, d) => a + d[i], 0) / got.length * 1000) / 1000);
+        store.set('face', avg); renderFaceBtn(); if (roomCode) send('profile', { face: avg });
+        toast('تم حفظ وجهك ✅');
+      } else toast('ما انقرأ وجهك بوضوح — بتقدر تعيده من الغرفة', 3500);
+    } catch (e) { console.warn(e); }
+  })();
 };
 function closeShirt() { const d = shirtDone; shirtDone = null; setTimeout(() => d?.(), 0); clearInterval(shirtT); shirtStream = null; try { $('shirtCam').srcObject = null; } catch {} $('shirtModal').hidden = true; }
 $('shirtClose').onclick = closeShirt;

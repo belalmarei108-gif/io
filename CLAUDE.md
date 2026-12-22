@@ -39,7 +39,7 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
 ## Things Belal cares about (keep them working)
 - Ask things **once in a lifetime** (login, permissions, tutorial, pre-play notice). Never nag.
 - EXCEPTION (Belal asked): **shirt colour + face scan are required on every visit** (`visit` in main.js; skipped only when auto-returning to a match within 20 min). Tests set `tt.skipSetup`.
-- Held weapon (viewmodel) is on the **left**, mirrored (`scale:-1 1` block at end of style.css).
+- Held weapon (viewmodel) is on the **right** (Belal tried left, then asked to put it back).
 - Room option «لما حدا يموت»: `respawn` (back after 5s) or `out` (out till round ends, spectates teammates; team wiped = round over). server: `r.death`, `outMode`, `checkWipe`.
 - No freezing on laptops/iPads (vision must stay in the Worker; quality from the device picker).
 - Real (not cartoon) weapon sounds, loud sound, menu music on home only.
