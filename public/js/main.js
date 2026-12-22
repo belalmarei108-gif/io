@@ -796,12 +796,12 @@ function renderLobby() {
       `<li class="teamhead" style="color:var(--ally)">الفريق الأزرق (${t[1].length}/${cap})${join(1)}</li>` + t[1].map(row).join('');
   } else $('plist').innerHTML = room.players.map(row).join('');
   // التصويت على القائد: مربعات بأسماء زملاءك (بدون اسمك)
-  const mates = room.mode === 'teams' && mine ? room.players.filter(p => p.team === mine.team && p.id !== meId) : [];
-  $('voteBox').hidden = room.mode !== 'teams' || !mates.length;   // لحالك بالفريق (أو واحد ضد واحد): ما في قائد
+  const mates = room.mode === 'teams' && mine ? room.players.filter(p => p.team === mine.team) : []; // كل أسامي الفريق (وإنت معهم)
+  $('voteBox').hidden = room.mode !== 'teams' || mates.length < 2;   // لحالك بالفريق (أو واحد ضد واحد): ما في قائد
   if (room.mode === 'teams' && mates.length) {
     const votesFor = id => room.players.filter(p => p.team === mine?.team && p.vote === id).length;
     $('voteList').innerHTML = mates.length
-      ? mates.map(p => `<button type="button" data-vote="${esc(p.id)}" aria-pressed="${mine.vote === p.id}"><span>${room.leaders?.[mine.team] === p.id ? '♛ ' : ''}${esc(p.name)}</span><small>${votesFor(p.id)} صوت</small></button>`).join('')
+      ? mates.map(p => `<button type="button" data-vote="${esc(p.id)}" aria-pressed="${mine.vote === p.id}"><span>${room.leaders?.[mine.team] === p.id ? '♛ ' : ''}${esc(p.name)}${p.id === meId ? ' (أنت)' : ''}</span><b class="vcount">${votesFor(p.id)}</b><small>${votesFor(p.id) === 1 ? 'صوت' : 'أصوات'}</small></button>`).join('')
       : '<p class="fine">أنت وحدك في الفريق، فأنت القائد.</p>';
     const myLead = room.leaders?.[mine?.team];
     $('voteHint').textContent = !mates.length ? '' : mine.vote ? `القائد الآن: ${room.players.find(p => p.id === myLead)?.name || '-'}` : 'لازم تختار قبل ما تبلش الجولة.';

@@ -213,7 +213,7 @@ function leaderOf(r, team) {
   const tally = new Map();
   for (const q of members) {
     const t = q.vote && r.players.get(q.vote);
-    if (t && t.team === team && t !== q) tally.set(t.id, (tally.get(t.id) || 0) + 1);
+    if (t && t.team === team) tally.set(t.id, (tally.get(t.id) || 0) + 1);
   }
   let best = null, n = 0;
   for (const q of members) { const c = tally.get(q.id) || 0; if (c > n) { best = q.id; n = c; } }
@@ -225,7 +225,7 @@ function votesMissing(r) {
   for (const t of [0, 1]) {
     const m = [...r.players.values()].filter(q => q.team === t && !q.offline);
     if (m.length < 2) continue;
-    for (const q of m) { const v = q.vote && r.players.get(q.vote); if (!v || v.team !== t || v === q) out.push(q.name); }
+    for (const q of m) { const v = q.vote && r.players.get(q.vote); if (!v || v.team !== t) out.push(q.name); }
   }
   return out;
 }
@@ -730,7 +730,7 @@ io.on('connection', socket => {
   socket.on('vote', id => {
     const { r, p } = ctx(); if (!p || r.mode !== 'teams' || r.phase === 'playing' || r.phase === 'between') return;
     const t = r.players.get(id);
-    if (!t || t === p || t.team !== p.team) return;
+    if (!t || t.team !== p.team) return; // بتقدر تصوّت لحالك كمان
     p.vote = t.id; dirty(r);
   });
 
