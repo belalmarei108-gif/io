@@ -438,11 +438,13 @@ if (device) $('optDevName').textContent = device.name;
 // الخطوات مرة وحدة بالعمر وبالترتيب، كل وحدة لحالها: الجهاز ← لون التيشيرت ← الرئيسية
 function setupSteps(done) {
   if (!store.get('colorSet', false)) return openColorStep(() => setupSteps(done));
+  // الخطوة الثانية (مرة وحدة): صورة الوجه
+  if (!store.get('face', null) && !store.get('faceAsked', false)) { store.set('faceAsked', true); return openFace(() => setupSteps(done), true); }
   done?.();
 }
 function openColorStep(then) {
   const list = $('dvList'), m = $('devModal');
-  m.querySelector('h2').textContent = 'اختر لون ملابسك'; $('dvBack').hidden = true;
+  m.querySelector('h2').textContent = 'الخطوة 1: لون ملابسك'; $('dvBack').hidden = true;
   $('dvSub').textContent = 'اختر لون الملابس التي تلبسها الآن، ليعرفك فريقك';
   $('dvSub').textContent = 'الأفضل: صوّر ملابسك بالكاميرا، أو اختر أقرب لون';
   const cam = document.createElement('button'); cam.type = 'button'; cam.className = 'btn primary dv-cam'; cam.textContent = '📸 صوّر أواعيك (الأدق)';
@@ -453,7 +455,7 @@ function openColorStep(then) {
   m.hidden = false;
 }
 function afterGate() {
-  if (account && !store.get('colorSet', false)) return setupSteps(afterGate);
+  if (account && (!store.get('colorSet', false) || (!store.get('face', null) && !store.get('faceAsked', false)))) return setupSteps(afterGate);
   if (!account) showLogin();
   // إذا كان بنص غرفة وطلع: منرجّعه لنفس المكان لحاله
   else { const lr = store.get('lastRoom', null); if (lr && Date.now() - lr.t < 20 * 60000 && !qs) setTimeout(() => { toast('جارٍ إعادتك إلى غرفتك…'); $('rejoin').click(); }, 300); }
@@ -2040,7 +2042,12 @@ let faceStream = null;
 function releaseRearCam() { if (!camStream) return; camStream.getVideoTracks().forEach(t => t.stop()); try { if (video.srcObject === camStream) video.srcObject = null; } catch {} camStream = null; camTrack = null; torchOn = false; }
 function renderFaceBtn() { const b = $('faceBtn'); if (!b) return; const ok = !!store.get('face', null); b.classList.toggle('done', ok); b.textContent = ok ? '✅ وجهك محفوظ — إعادة' : '🙂 صوّر وجهك'; }
 renderFaceBtn();
-async function openFace() {
+let faceThen = null;
+async function openFace(then, required) {
+  faceThen = then || null;
+  // أول مرة: لازم يصوّر (زر «لاحقًا» بيطلع بس إذا صار خطأ)
+  $('faceClose').hidden = !!required;
+  $('faceModal').querySelector('h2').textContent = required ? 'الخطوة 2: صوّر وجهك' : 'صوّر وجهك';
   openModal('faceModal'); $('faceP').textContent = 'حتى تعرفك اللعبة إذا كان الجميع يلبسون نفس اللبس. انظر إلى الكاميرا بدون نظارة شمسية أو كمامة.';
   $('faceTake').disabled = false;
   loadFace().catch(() => {});
@@ -2050,17 +2057,19 @@ async function openFace() {
     faceStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', height: { ideal: 480 } }, audio: false });
     $('faceCam').srcObject = faceStream; await $('faceCam').play();
     faceGuide();
-  } catch { toast('تعذّر فتح الكاميرا الأمامية'); closeFace(); }
+  } catch { toast('تعذّر فتح الكاميرا الأمامية'); $('faceClose').hidden = false; closeFace(); }
 }
 // الدائرة: بيضا لحد ما يكون وجهك جوّاها وقريب، بعدين بتصير خضرا وزر «اضغط» بيشتغل
 let faceGuideOn = false;
 async function faceGuide() {
   if (faceGuideOn) return; faceGuideOn = true;
   const ov = document.querySelector('.face-oval'), b = $('faceTake'), cam = $('faceCam');
-  const set = (st, txt) => { ov.dataset.st = st; if (!b.dataset.busy) { b.disabled = st !== 'ok'; b.textContent = txt; } };
+  const set = (st, txt) => { ov.dataset.st = st; const hn = $('faceHint'); hn.textContent = st === 'ok' ? '✅ ممتاز! اضغط الزر' : txt; hn.dataset.st = st; if (!b.dataset.busy) { b.disabled = st !== 'ok'; b.textContent = st === 'ok' ? '📸 اضغط الآن' : txt; } };
   set('wait', '⏳ لحظة… جارٍ التجهيز');
-  try { await loadFace(); } catch { set('bad', 'تعذّر التحميل — تأكد من الإنترنت'); faceGuideOn = false; return; }
+  try { await loadFace(); } catch { set('bad', 'تعذّر التحميل — تأكد من الإنترنت'); $('faceClose').hidden = false; faceGuideOn = false; return; }
+  const t0 = performance.now();
   while (!$('faceModal').hidden && faceStream) {
+    if (performance.now() - t0 > 25000) $('faceClose').hidden = false; // ما زبط بعد 25 ثانية: منسمحله يكمل وبيصوّر بعدين باللوبي
     try {
       const f = cam.videoWidth ? await faceBox(cam) : null;
       if (!f) set('bad', 'ضع وجهك داخل الدائرة');
@@ -2072,7 +2081,7 @@ async function faceGuide() {
   }
   faceGuideOn = false;
 }
-function closeFace() { faceStream?.getTracks().forEach(t => t.stop()); faceStream = null; try { $('faceCam').srcObject = null; } catch {} $('faceModal').hidden = true; }
+function closeFace() { faceStream?.getTracks().forEach(t => t.stop()); faceStream = null; try { $('faceCam').srcObject = null; } catch {} $('faceModal').hidden = true; $('faceClose').hidden = false; const t = faceThen; faceThen = null; if (t) setTimeout(t, 0); }
 $('faceBtn').onclick = () => { sfx.click?.(); openFace(); };
 $('faceClose').onclick = closeFace;
 $('faceTake').onclick = async () => {
@@ -2082,12 +2091,12 @@ $('faceTake').onclick = async () => {
     // 3 لقطات ومنعمل معدّلهم (أثبت)
     const got = [];
     for (let k = 0; k < 5 && got.length < 3; k++) { const d = await faceDescriptor($('faceCam')); if (d) got.push(d); await new Promise(r => setTimeout(r, 250)); }
-    if (!got.length) { $('faceP').textContent = 'لم يظهر وجهك بوضوح. قرّب الكاميرا وخلّي الضوء على وجهك، ثم جرّب مرة ثانية.'; delete b.dataset.busy; b.disabled = false; return; }
+    if (!got.length) { $('faceP').textContent = 'لم يظهر وجهك بوضوح. قرّب الكاميرا وخلّي الضوء على وجهك، ثم جرّب مرة ثانية.'; delete b.dataset.busy; b.disabled = false; $('faceClose').hidden = false; return; }
     const avg = got[0].map((_, i) => Math.round(got.reduce((a, d) => a + d[i], 0) / got.length * 1000) / 1000);
     store.set('face', avg); renderFaceBtn();
     if (roomCode) send('profile', { face: avg });
     delete b.dataset.busy; toast('تم حفظ وجهك ✅'); vibrate?.(30); closeFace();
-  } catch (e) { console.warn(e); delete b.dataset.busy; $('faceP').textContent = 'تعذّر تحميل التعرّف على الوجه. تأكد من الإنترنت وجرّب مرة ثانية.'; b.disabled = false; }
+  } catch (e) { console.warn(e); delete b.dataset.busy; $('faceClose').hidden = false; $('faceP').textContent = 'تعذّر تحميل التعرّف على الوجه. تأكد من الإنترنت وجرّب مرة ثانية.'; b.disabled = false; }
 };
 function closeShirt() { const d = shirtDone; shirtDone = null; setTimeout(() => d?.(), 0); clearInterval(shirtT); shirtStream = null; try { $('shirtCam').srcObject = null; } catch {} $('shirtModal').hidden = true; }
 $('shirtClose').onclick = closeShirt;

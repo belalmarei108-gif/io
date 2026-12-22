@@ -1565,3 +1565,10 @@ body.ss-still #endCd.go { animation: none; }
 .face-oval[data-st=bad]{border-color:rgba(255,255,255,.9)}
 .face-oval[data-st=wait]{border-color:rgba(255,255,255,.5)}
 #faceTake:disabled{opacity:.55}
+/* صورة الوجه متل Face ID: دائرة كبيرة، اللي براها غامق، وبتخضرّ لما الوجه مظبوط */
+#faceModal .face-oval{width:78%!important;height:auto!important;aspect-ratio:3/4;border:5px solid rgba(255,255,255,.9)!important;border-radius:50%!important;box-shadow:0 0 0 999px rgba(0,0,0,.55)!important;top:46%!important}
+#faceModal .face-oval[data-st=ok]{border-color:#3ee07a!important;box-shadow:0 0 0 999px rgba(0,0,0,.55),0 0 24px 6px rgba(62,224,122,.8)!important;animation:faceOk .9s ease-in-out infinite alternate}
+@keyframes faceOk{to{border-width:7px}}
+#faceHint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);white-space:nowrap;background:rgba(0,0,0,.65);color:#fff;font:800 12px/1.3 Cairo,sans-serif;padding:3px 10px;border-radius:10px;pointer-events:none}
+#faceHint[data-st=ok]{background:#1f9e4f}
+#faceHint:empty{display:none}
