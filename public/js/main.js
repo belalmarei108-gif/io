@@ -967,7 +967,18 @@ $('weapons').addEventListener('click', e => { const id = e.target.closest('[data
 // كل الأسلحة متل القناصة: السلاح ظاهر بالجنب، ولما تقرّب بتطلع العدسة
 const GUN_IMG = { pistol: { mx: .3, my: .12 }, rifle: { mx: .13, my: .17 }, smg: { mx: .14, my: .2 }, shotgun: { mx: .11, my: .12 }, sniper: { mx: .01, my: .176 }, knife: { mx: .3, my: .1 } };
 // نحمّل الصور من البداية عشان ما يصير تأخير لما يبدّل
+// لما تصوّب (غير القناصة): بيرجع شكل التصويب القديم (السلاح من ورا بالإيدين مع العدسة الصغيرة)
+const GUN_ADS = { pistol: '/img/fp/pistol-rear.svg', rifle: '/img/fp/rifle-rear.svg', smg: '/img/fp/smg-rear.svg', shotgun: '/img/fp/shotgun-rear.svg' };
 for (const k of Object.keys(GUN_IMG)) { const im = new Image(); im.src = GUN_IMG[k].src || `/img/fp/${k}.webp`; }
+for (const k of Object.keys(GUN_ADS)) { const im = new Image(); im.src = GUN_ADS[k]; }
+function gunLook(ads) {
+  const id = me.weapon, rear = ads && GUN_ADS[id];
+  const gi = $('gunImg'), m = rear ? { mx: .5, my: .3 } : (GUN_IMG[id] || GUN_IMG.pistol);
+  const src = rear || `/img/fp/${GUN_IMG[id] ? id : 'pistol'}.webp`;
+  if (!gi.src.endsWith(src)) gi.src = src;
+  $('viewmodel').style.setProperty('--mx', m.mx * 100 + '%'); $('viewmodel').style.setProperty('--my', m.my * 100 + '%');
+  document.body.dataset.gun = id === 'knife' ? 'knife' : rear ? id : 'sniper';
+}
 initViewmodel($('viewmodel')); vmStart();
 function setGun(id, silent) {
   if (!cfg?.weapons[id]) id = enabledWeapons()[0]?.[0] || 'pistol';
@@ -978,10 +989,8 @@ function setGun(id, silent) {
   const gi = $('gunImg'), m = GUN_IMG[id] || GUN_IMG.pistol;
   gi.onload = () => document.body.classList.add('fpimg');
   gi.onerror = () => document.body.classList.remove('fpimg');
-  gi.src = m.src || `/img/fp/${GUN_IMG[id] ? id : 'pistol'}.webp`;
-  $('viewmodel').style.setProperty('--mx', m.mx * 100 + '%'); $('viewmodel').style.setProperty('--my', m.my * 100 + '%');
-  // الشكل نفسه للكل (متل القناصة): السلاح بالجنب، والتقريب بيطلع العدسة
-  document.body.dataset.gun = id === 'knife' ? 'knife' : 'sniper'; document.body.dataset.weapon = id; vmSetGun(id);
+  void m; gunLook(false); // عادي: كل الأسلحة بالجنب متل القناصة
+  document.body.dataset.weapon = id; vmSetGun(id);
   for (const b of $('weapons').children) b.setAttribute('aria-pressed', b.dataset.w === id);
   renderHud();
 }
@@ -1096,14 +1105,14 @@ function zoomOn() {
   adsOn = true; vmAds(true); $('ads').classList.add('on'); $('markBtn').classList.add('on'); document.body.classList.add('ads');
   if (hwZoom) { try { camTrack.applyConstraints({ advanced: [{ zoom: Math.min(hwZoom.max, Math.max(hwZoom.min, z)) }] }); } catch {} cropZoom = 1; video.style.transform = ''; }
   else { cropZoom = z; video.style.transform = `scale(${z})`; }
-  { const sc = adsOn && !W()?.melee; // كل الأسلحة: لما تقرّب بتطلع العدسة متل القناصة
-    $('scope').hidden = !sc; $('scope').dataset.gun = me.weapon; document.body.classList.toggle('scoped', sc); }
+  gunLook(true);
+  $('scope').hidden = me.weapon !== 'sniper'; document.body.classList.toggle('scoped', me.weapon === 'sniper');
 }
 function zoomOff() {
   if (!adsOn) return;
   adsOn = false; vmAds(false); $('ads').classList.remove('on'); $('markBtn').classList.remove('on'); document.body.classList.remove('ads');
   if (hwZoom) { try { camTrack.applyConstraints({ advanced: [{ zoom: Math.max(hwZoom.min, 1) }] }); } catch {} }
-  cropZoom = 1; video.style.transform = ''; $('scope').hidden = true; $('adsSight').hidden = true; document.body.classList.remove('scoped');
+  cropZoom = 1; video.style.transform = ''; $('scope').hidden = true; $('adsSight').hidden = true; document.body.classList.remove('scoped'); gunLook(false);
 }
 
 // ---------- القنبلة ----------
