@@ -1595,7 +1595,9 @@ body.fpimg.ads[data-gun] #game #viewmodel{left:calc(50% - var(--pw) * .53)!impor
 /* زر تسجيل اللقطات: فوق يمين جنب الفلاش، صغير وما بيغطي شي */
 #game #recBtn{position:fixed!important;top:var(--T)!important;right:calc(var(--E) + 48px)!important;left:auto!important;width:38px!important;height:38px!important;z-index:20;display:grid;place-items:center;background:var(--glb)!important;border:1px solid var(--gll)!important;border-radius:12px!important;padding:0}
 #recBtn .recDot{width:14px;height:14px;border-radius:50%;background:#ff3b3b;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
-#recBtn.on .recDot{border-radius:3px;animation:recBlink 1s steps(2) infinite}
 @keyframes recBlink{50%{opacity:.35}}
-#recTime{position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);font:800 11px/1 Cairo,system-ui,sans-serif;color:#ff6b6b;text-shadow:0 1px 2px #000;white-space:nowrap;direction:ltr}
+/* وقت التسجيل: علامة صغيرة فوق بالنص تحت شريط الوقت */
+#recInd{position:fixed;top:calc(var(--T) + 50px);left:50%;transform:translateX(-50%);z-index:19;display:flex;align-items:center;gap:6px;background:rgba(10,14,18,.6);border-radius:10px;padding:2px 9px;font:800 11px/1.4 Cairo,system-ui,sans-serif;color:#fff;pointer-events:none}
+#recInd i{width:8px;height:8px;border-radius:50%;background:#ff3b3b}
+#recInd b{direction:ltr;font-weight:800}
 #recSave{position:fixed;top:calc(var(--T) + 50px);right:var(--E);z-index:21;background:#1f9e4f;color:#fff;border:0;border-radius:12px;padding:7px 12px;font:800 13px/1.2 Cairo,system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.4)}
