@@ -1609,3 +1609,10 @@ body.fpimg.ads[data-gun] #game #viewmodel{left:calc(50% - var(--pw) * .53)!impor
 #game #topbar #modeTitle{font-size:14px!important;line-height:1!important}
 #game #topbar #timer,#game #topbar #timerPill{font-size:13px!important;line-height:1!important}
 #game #topbar #timerLbl{font-size:9px!important}
+/* اللاسلكي على الشمال، والرسائل تحته (بلال) */
+#game #leftCol{flex-direction:column!important;align-items:flex-start!important;gap:22px!important;direction:ltr}
+#game #leftCol #qcMenu{top:0!important;left:calc(100% + 10px)!important}
+@media (max-height:400px){
+  #game #leftCol{gap:16px!important}
+  #game #leftCol #talkTeam,#game #leftCol #qcBtn{width:40px!important;height:40px!important}
+}
