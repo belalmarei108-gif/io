@@ -102,13 +102,17 @@ function countdown() {
 }
 socket.on('roundEnd', onRoundEnd);
 socket.on('specCount', n => { specWatchers = n; });
-socket.on('specEnd', () => { watching = null; $('specView').hidden = true; $('dead').classList.remove('watching'); renderSpec(); });
+socket.on('specEnd', () => { $('specTag')?.remove(); watching = null; $('specView').hidden = true; $('dead').classList.remove('watching'); renderSpec(); });
 socket.on('frame', ({ from, d }) => {
   if (from !== watching) return;
   const url = URL.createObjectURL(new Blob([d], { type: 'image/jpeg' }));
   const img = $('specView'); const old = img.src;
   img.onload = () => { if (old.startsWith('blob:')) URL.revokeObjectURL(old); };
   img.src = url; img.hidden = false;
+  // فوق الصورة: مين عم تشاهد وصحته وسلاحه
+  const q = room?.players.find(p => p.id === from);
+  let tag = $('specTag'); if (!tag) { tag = document.createElement('div'); tag.id = 'specTag'; $('dead').append(tag); }
+  if (q) tag.textContent = `👁 تشاهد: ${q.name}  ❤ ${Math.max(0, Math.round(q.hp * 5))}  🔫 ${cfg?.weapons?.[q.weapon]?.name?.split(' ')[0] || ''}  ☠ ${q.kills || 0}`;
 });
 socket.on('ended', onEnded);
 socket.on('hurt', onHurt);
@@ -382,6 +386,8 @@ function setAccount(a) {
   account = a; store.set('account', a);
   prefs.name = a.name; store.set('name', a.name); $('name').value = a.name;
   renderAcc(); sfx.click?.();
+  // الكيبورد بيترك الصفحة نازلة لتحت على الآيفون: منرجعها لفوق
+  setTimeout(() => { document.activeElement?.blur?.(); scrollTo(0, 0); for (const el of [document.scrollingElement, document.body, $('home')]) if (el) el.scrollTop = 0; }, 60);
   setupSteps(() => toast(`أهلاً ${a.name}! حسابك محفوظ`));
   $('login').hidden = true;
 }
@@ -436,17 +442,20 @@ function setDevice(d) {
 $('optDev').onclick = () => { saveSettings(); $('setModal').hidden = true; openDevPicker(); };
 if (device) $('optDevName').textContent = device.name;
 // الخطوات مرة وحدة بالعمر وبالترتيب، كل وحدة لحالها: الجهاز ← لون التيشيرت ← الرئيسية
+// كل مرة بيفوت عاللعبة: لازم يختار لون تيشيرته ويعمل سكان لوجهه (بلال طلب هيك: الناس بتغيّر أواعيها)
+const visit = { color: false, face: false };
+const skipVisit = () => store.get('skipSetup', false) || (() => { const lr = store.get('lastRoom', null); return lr && Date.now() - lr.t < 20 * 60000; })(); // راجع لنص مباراة: ما منعطّله
 function setupSteps(done) {
-  if (!store.get('colorSet', false)) return openColorStep(() => setupSteps(done));
-  // الخطوة الثانية (مرة وحدة): صورة الوجه
-  if (!store.get('face', null) && !store.get('faceAsked', false)) { store.set('faceAsked', true); return openFace(() => setupSteps(done), true); }
+  if (skipVisit()) { visit.color = visit.face = true; }
+  if (!visit.color || !store.get('colorSet', false)) { store.set('colorSet', false); return openColorStep(() => { visit.color = true; setupSteps(done); }); }
+  if (!visit.face) { store.set('faceAsked', true); return openFace(() => { visit.face = true; setupSteps(done); }, true); }
   done?.();
 }
 function openColorStep(then) {
   const list = $('dvList'), m = $('devModal');
   m.querySelector('h2').textContent = 'الخطوة 1: لون ملابسك'; $('dvBack').hidden = true;
   $('dvSub').textContent = 'اختر لون الملابس التي تلبسها الآن، ليعرفك فريقك';
-  $('dvSub').textContent = 'الأفضل: صوّر ملابسك بالكاميرا، أو اختر أقرب لون';
+  $('dvSub').textContent = 'كل مرة تدخل: اختر لون التيشيرت اللي لابسه الآن (أو صوّره بالكاميرا، أدق)';
   const cam = document.createElement('button'); cam.type = 'button'; cam.className = 'btn primary dv-cam'; cam.textContent = '📸 صوّر أواعيك (الأدق)';
   cam.onclick = () => { m.hidden = true; shirtDone = () => { if (store.get('colorSet', false)) { cam.remove(); list.onclick = null; m.querySelector('h2').textContent = 'ما نوع جهازك؟'; then?.(); } else m.hidden = false; }; $('pickShirt').click(); };
   document.querySelector('.dv-cam')?.remove(); list.before(cam);
@@ -455,7 +464,7 @@ function openColorStep(then) {
   m.hidden = false;
 }
 function afterGate() {
-  if (account && (!store.get('colorSet', false) || (!store.get('face', null) && !store.get('faceAsked', false)))) return setupSteps(afterGate);
+  if (account && !skipVisit() && (!visit.color || !visit.face || !store.get('colorSet', false))) return setupSteps(afterGate);
   if (!account) showLogin();
   // إذا كان بنص غرفة وطلع: منرجّعه لنفس المكان لحاله
   else { const lr = store.get('lastRoom', null); if (lr && Date.now() - lr.t < 20 * 60000 && !qs) setTimeout(() => { toast('جارٍ إعادتك إلى غرفتك…'); $('rejoin').click(); }, 300); }
@@ -827,6 +836,9 @@ function renderLobby() {
   $('readyBtn').hidden = host; // صاحب الغرفة بس بيكبس «ابدأ»
   const chips = (el, list, cur, lbl) => { el.innerHTML = list.map(v => `<button type="button" data-v="${v}" aria-pressed="${v === cur}" ${host ? '' : 'disabled'}>${lbl(v)}</button>`).join(''); };
   chips($('rounds'), [1, 3, 5, 7, 9], room.rounds || 1, v => v);
+  // لما حدا يموت: يرجع بعد 5 ثواني، أو يطلع من الجولة ويتفرج على فريقه (مش للـ 1 ضد 1 والزومبي)
+  $('deathRow').hidden = room.mode === 'duel' || room.mode === 'zombie';
+  chips($('deathSel'), ['respawn', 'out'], room.death || 'respawn', v => v === 'respawn' ? '🔄 يرجع بعد 5 ثواني' : '👁 يطلع ويتفرّج');
   chips($('duration'), [3, 5, 10, 15, 20, 30, 45, 60, 90, 120], room.minutes || 10, v => v < 60 ? v + 'د' : v === 60 ? 'ساعة' : v === 90 ? 'ساعة ونص' : 'ساعتين');
   { const n = room.rounds || 1, m = room.minutes || 10, tot = n * m, h = Math.floor(tot / 60), mm = tot % 60;
     $('durTotal').textContent = `⏱ ${n} ${n === 1 ? 'جولة' : n === 2 ? 'جولتان' : n <= 10 ? 'جولات' : 'جولة'} × ${m} دقيقة = ${h ? h + ' ساعة' + (mm ? ' و' : '') : ''}${mm || !h ? mm + ' دقيقة' : ''} تقريبًا`; }
@@ -857,6 +869,7 @@ $('modes').addEventListener('click', e => { const m = e.target.closest('[data-mo
 $('voteList').addEventListener('click', e => { const v = e.target.closest('[data-vote]'); if (v) send('vote', v.dataset.vote); });
 $('plist').addEventListener('click', e => { const j = e.target.closest('[data-join]'); if (j) send('profile', { team: +j.dataset.join }); });
 $('duration').addEventListener('click', e => { const v = e.target.closest('[data-v]'); if (v && room?.host === meId) send('duration', +v.dataset.v); });
+$('deathSel').addEventListener('click', e => { const v = e.target.closest('[data-v]'); if (v && room?.host === meId) send('death', v.dataset.v); });
 $('rounds').addEventListener('click', e => { const v = e.target.closest('[data-v]'); if (v && room?.host === meId) send('rounds', +v.dataset.v); });
 $('lobbyName').addEventListener('change', async e => { const n = e.target.value.trim(); if (!n) return; if (!(await claimName(n))) { e.target.value = goodName; return; } prefs.name = n; store.set('name', n); $('name').value = n; send('profile', { name: n }); });
 $('readyBtn').onclick = () => { const mine = room?.players.find(p => p.id === meId); send('profile', { ready: !mine?.ready }); goFull(); };
@@ -889,7 +902,13 @@ document.addEventListener('pointerdown', e => { const m = $('qcMenu'); if (!m.hi
 $('qcBtn').onclick = () => { $('qcMenu').hidden = !$('qcMenu').hidden; sfx.click?.(); };
 $('qcMenu').onclick = e => { if (e.target.closest('#qtForm')) return; const i = +e.target.closest('[data-i]')?.dataset.i; if (Number.isNaN(i)) return; $('qcMenu').hidden = true; if (practice) return toast(QC[i]); socket.emit('qc', i); toast('أُرسلت: ' + QC[i]); };
 socket.on('qc', ({ from, i }) => { if (!QC[i]) return; sfx.click?.(); vibrate(40); qcBubble(`${nameOf(from)}: ${QC[i]}`); });
-function qcBubble(t) { const d = document.createElement('div'); d.className = 'qcB'; d.textContent = t; $('game').append(d); setTimeout(() => d.remove(), 3200); }
+// رسائل الفريق: صغيرة تحت بالنص فوق الأسلحة، عشان ما تغطي على اللي قدامك (آخر رسالتين بس)
+function qcBubble(t) {
+  let f = $('qcFeed'); if (!f) { f = document.createElement('div'); f.id = 'qcFeed'; $('game').append(f); }
+  const d = document.createElement('div'); d.className = 'qcB'; d.textContent = t; f.append(d);
+  while (f.children.length > 2) f.firstChild.remove();
+  setTimeout(() => d.remove(), 3500);
+}
 // زومبي: حدا انعدى
 socket.on('infected', ({ id, by }) => {
   if (id === meId) { announce('🧟 صرت زومبي!', 'big over'); toast('أصبحت زومبي: اصطد البشر'); vibrate([200, 100, 200]); }
@@ -1415,7 +1434,7 @@ function respTick() {
   clearTimeout(respT);
   if (me.alive || !playing) return;
   const left = me.respawnAt ? Math.max(0, Math.ceil((me.respawnAt - clockOff - Date.now()) / 1000)) : 0;
-  $('respIn').textContent = left;
+  const ri = $('respIn'); if (ri) ri.textContent = left;
   if (left > 0) respT = setTimeout(respTick, 250);
 }
 // تدوير عالأرض: وجّه الكاميرا لتحت (التلفون مسطّح) ثانية وشوي = +1 MAGAZINE. الكمبيوتر: بعد 3 ثواني لحاله
@@ -1489,7 +1508,7 @@ function dmgNum(n, cls) {
   el.style.setProperty('--dx', (20 + Math.random() * 50) + 'px'); el.style.setProperty('--dy', (-10 - Math.random() * 30) + 'px');
   $('dmgLayer').appendChild(el); setTimeout(() => el.remove(), 900);
 }
-function onRespawn() { stopHeart(); refillMags(); $('dead').hidden = true; document.body.classList.remove('dead'); stopWatching(); sfx.spawn(); $('vignette').style.opacity = 0; }
+function onRespawn() { renderSpec.manualOff = false; stopHeart(); refillMags(); $('dead').hidden = true; document.body.classList.remove('dead'); stopWatching(); sfx.spawn(); $('vignette').style.opacity = 0; }
 function onRoundEnd({ round, rounds, winner, teamWins, over, nextIn }) {
   endHold(); zoomOff(); stopWatching();
   nextRoundAt = over ? 0 : Date.now() + (nextIn || 6000);
@@ -2070,7 +2089,6 @@ async function faceGuide() {
   const t0 = performance.now(); let seen = 0;
   while (!$('faceModal').hidden && faceStream) {
     const late = performance.now() - t0 > 8000;
-    if (performance.now() - t0 > 25000) $('faceClose').hidden = false; // ما زبط بعد 25 ثانية: منسمحله يكمل وبيصوّر بعدين باللوبي
     try {
       const f = cam.videoWidth ? await faceBox(cam) : null;
       if (f) seen++;
@@ -2111,20 +2129,25 @@ $('shirtTake').onclick = () => {
 let watching = null, specWatchers = 0;
 function renderSpec() {
   if (!room || me.alive) return;
-  const can = teamish() ? room.players.filter(p => p.id !== meId && p.alive && !p.offline && p.team === myTeam()) : [];
-  $('specList').innerHTML = room.mode !== 'teams' ? '<span>المشاهدة بس بوضع الفرق (على فريقك)</span>' : can.length
+  const out = room.death === 'out' && room.mode !== 'duel' && room.mode !== 'zombie';
+  const can = room.players.filter(p => p.id !== meId && p.alive && !p.offline && (teamish() ? p.team === myTeam() : out));
+  // طالع من الجولة: منبلّش نفرّجه لحاله على أول واحد من فريقه
+  if (out && !watching && can.length && !renderSpec.manualOff) { watching = can[0].id; send('spectate', watching); $('dead').classList.add('watching'); }
+  $('dead').querySelector('.wait').innerHTML = out ? 'خرجت من هالجولة — تفرّج على فريقك لحد ما تخلص' : 'انتظر… تعود للعب بعد <b id="respIn">5</b> ثواني';
+  $('specList').innerHTML = !teamish() && !out ? '<span>المشاهدة بوضع الفرق (على فريقك)</span>' : can.length
     ? can.map(p => `<button type="button" data-spec="${esc(p.id)}" aria-pressed="${p.id === watching}"><i style="background:${esc(p.color)}"></i>${esc(p.name)}</button>`).join('') + (watching ? '<button type="button" data-spec="">إيقاف</button>' : '')
     : '<span>لا يوجد لاعب حي لمشاهدته</span>';
 }
 $('specList').addEventListener('click', e => {
   const b = e.target.closest('[data-spec]'); if (!b) return;
   const id = b.dataset.spec || null;
+  renderSpec.manualOff = !id;
   watching = id; send('spectate', id);
   $('dead').classList.toggle('watching', !!id);
   if (!id) $('specView').hidden = true;
   renderSpec();
 });
-function stopWatching() { if (watching) send('spectate', null); watching = null; $('specView').hidden = true; $('dead').classList.remove('watching'); }
+function stopWatching() { $('specTag')?.remove(); if (watching) send('spectate', null); watching = null; $('specView').hidden = true; $('dead').classList.remove('watching'); }
 // لما حدا عم يتفرج علي: ببعث لقطات صغيرة من كاميرتي (5 بالثانية)
 const shot = document.createElement('canvas');
 setInterval(() => {

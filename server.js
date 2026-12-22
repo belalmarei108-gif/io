@@ -198,7 +198,7 @@ function resetLoadout(p) {
 }
 function roomView(r) {
   return {
-    code: r.code, host: r.host, phase: r.phase, mode: r.mode, teamSize: r.teamSize || 10, readyAt: r.readyAt || 0, now: Date.now(), minutes: r.minutes, rounds: r.rounds, round: r.round, teamWins: r.teamWins, leaders: [leaderOf(r, 0), leaderOf(r, 1)], endsAt: r.endsAt,
+    code: r.code, host: r.host, phase: r.phase, mode: r.mode, teamSize: r.teamSize || 10, readyAt: r.readyAt || 0, now: Date.now(), minutes: r.minutes, rounds: r.rounds, death: r.death || 'respawn', round: r.round, teamWins: r.teamWins, leaders: [leaderOf(r, 0), leaderOf(r, 1)], endsAt: r.endsAt,
     players: [...r.players.values()].map(p => ({
       id: p.id, name: p.name, color: p.color, raw: p.raw || null, face: p.face || null, team: p.team, skin: p.skin, vote: p.vote || null, ready: p.ready, hp: p.hp, alive: p.alive,
       kills: p.kills, deaths: p.deaths, damage: p.damage, roundWins: p.roundWins || 0, shots: p.shots || 0, hits: p.hits || 0, respawnAt: p.respawnAt, weapon: p.weapon, offline: !!p.offline, lvl: p.lvl || 0
@@ -300,6 +300,15 @@ function radarTick(r) {
 
 // ===== الجولات على الوقت (متل كول أوف ديوتي): اللي بيموت بيرجع بعد ثواني، والجولة ما بتخلص إلا لما يخلص التايمر =====
 const respawnMs = () => (config.game.respawnSec ?? 10) * 1000;
+// خيار المضيف «عند الموت»: respawn = بيرجع بعد 5 ثواني، out = بيطلع من الجولة وبيتفرج على فريقه
+const outMode = r => r.death === 'out' && r.mode !== 'duel' && r.mode !== 'zombie';
+const deathMs = r => r.death === 'respawn5' || r.death === 'respawn' ? 5000 : respawnMs();
+function checkWipe(r) {
+  if (!outMode(r) || r.phase !== 'playing') return;
+  const live = [...r.players.values()].filter(p => p.alive && !p.offline);
+  const ended = teamish(r) ? [0, 1].some(t => !live.some(p => p.team === t)) : live.length <= 1;
+  if (ended) setTimeout(() => endRound(r, 'wiped'), 900);
+}
 function scheduleRespawn(r, p, ms = respawnMs()) {
   const old = r.respawnTimers.get(p.id); if (old) clearTimeout(old);
   p.respawnAt = Date.now() + ms;
@@ -359,7 +368,11 @@ function endRound(r, reason) {
   for (const t of r.respawnTimers.values()) clearTimeout(t); r.respawnTimers.clear();
   // الفايز بالجولة: اللي قتل أكتر فيها (أو الفريق اللي قتل أكتر)
   const ps = [...r.players.values()];
-  if (r.mode === 'zombie') { // البشر بيربحوا إذا ضل منهم حدا لآخر الوقت
+  const liveP = ps.filter(p => p.alive && !p.offline);
+  if (reason === 'wiped' && liveP.length) { // الفريق (أو اللاعب) اللي ضل عايش ربح
+    if (teamish(r)) { winner = { team: liveP[0].team }; r.teamWins[winner.team]++; for (const p of ps) if (p.team === winner.team) topAdd(p, 'wins', 1); }
+    else { const w = liveP[0]; winner = { id: w.id, name: w.name }; w.roundWins++; topAdd(w, 'wins', 1); }
+  } else if (r.mode === 'zombie') { // البشر بيربحوا إذا ضل منهم حدا لآخر الوقت
     winner = { team: ps.some(p => p.team === 0 && !p.offline) ? 0 : 1 }; r.teamWins[winner.team]++;
     for (const p of ps) if (p.team === winner.team) topAdd(p, 'wins', 1);
   } else if (r.mode === 'teams') {
@@ -427,7 +440,8 @@ function applyDamage(r, shooter, target, amount, kind, zone) {
     }
     stopSpectatorsOf(r, target.id);
     if (r.mode === 'duel') setTimeout(() => endRound(r, 'kill'), 600); // 1 ضد 1: أول قتلة بتنهي الجولة
-    else scheduleRespawn(r, target);
+    else if (outMode(r)) checkWipe(r); // خرج من الجولة: ما في رجوع لحد الجولة الجاية
+    else scheduleRespawn(r, target, deathMs(r));
   }
   sendSelf(target);
   dirty(r);
@@ -455,7 +469,7 @@ io.on('connection', socket => {
     if (config.game.maintenance) return ack({ error: 'اللعبة تحت الصيانة حالياً' });
     leave();
     const code = newCode();
-    const r = { rounds: 1, round: 0, teamWins: [0, 0], leaders: [null, null], code, host: socket.id, phase: 'lobby', minutes: config.game.matchMinutes, mode: MODES.includes(msg?.mode) ? msg.mode : 'ffa', players: new Map(), respawnTimers: new Map(), endsAt: 0 };
+    const r = { rounds: 1, death: 'respawn', round: 0, teamWins: [0, 0], leaders: [null, null], code, host: socket.id, phase: 'lobby', minutes: config.game.matchMinutes, mode: MODES.includes(msg?.mode) ? msg.mode : 'ffa', players: new Map(), respawnTimers: new Map(), endsAt: 0 };
     if (r.mode === 'duel') r.rounds = 5;
     rooms.set(code, r);
     join(r, msg, ack);
@@ -569,6 +583,10 @@ io.on('connection', socket => {
   socket.on('duration', m => {
     const { r } = ctx(); if (!r || r.host !== socket.id || r.phase === 'playing') return;
     if ([3, 5, 10, 15, 20, 30, 45, 60, 90, 120].includes(m)) { r.minutes = m; dirty(r); }
+  });
+  socket.on('death', v => {
+    const { r } = ctx(); if (!r || r.host !== socket.id || r.phase === 'playing' || r.phase === 'between') return;
+    if (v === 'respawn' || v === 'out') { r.death = v; dirty(r); }
   });
   socket.on('rounds', n => {
     const { r } = ctx(); if (!r || r.host !== socket.id || r.phase === 'playing' || r.phase === 'between') return;
@@ -793,7 +811,7 @@ io.on('connection', socket => {
     const { r, p } = ctx(); if (!p || p.alive || !rateOk(socket, 5)) return;
     const old = p.spectating;
     const t = id && r.players.get(id);
-    const allowed = t && t !== p && t.alive && !t.offline && teamish(r) && t.team === p.team; // بس فريقك
+    const allowed = t && t !== p && t.alive && !t.offline && (teamish(r) ? t.team === p.team : outMode(r)); // فريقك بس (وبكل واحد لحاله: أي حدا لما تكون طالع)
     p.spectating = allowed ? t.id : null;
     if (old && old !== p.spectating) io.to(old).emit('specCount', specCount(r, old));
     if (p.spectating) io.to(p.spectating).emit('specCount', specCount(r, p.spectating));
