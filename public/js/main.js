@@ -968,7 +968,7 @@ $('weapons').addEventListener('click', e => { const id = e.target.closest('[data
 const GUN_IMG = { pistol: { mx: .3, my: .12 }, rifle: { mx: .13, my: .17 }, smg: { mx: .14, my: .2 }, shotgun: { mx: .11, my: .12 }, sniper: { mx: .01, my: .176 }, knife: { mx: .3, my: .1 } };
 // نحمّل الصور من البداية عشان ما يصير تأخير لما يبدّل
 // لما تصوّب (غير القناصة): بيرجع شكل التصويب القديم (السلاح من ورا بالإيدين مع العدسة الصغيرة)
-const GUN_ADS = { pistol: '/img/fp/pistol-rear.svg', rifle: '/img/fp/rifle-rear.svg', smg: '/img/fp/smg-rear.svg', shotgun: '/img/fp/shotgun-rear.svg' };
+const GUN_ADS = { pistol: '/img/fp/pistol-sight.svg', rifle: '/img/fp/rifle-sight.svg', smg: '/img/fp/smg-sight.svg', shotgun: '/img/fp/shotgun-sight.svg' };
 for (const k of Object.keys(GUN_IMG)) { const im = new Image(); im.src = GUN_IMG[k].src || `/img/fp/${k}.webp`; }
 for (const k of Object.keys(GUN_ADS)) { const im = new Image(); im.src = GUN_ADS[k]; }
 function gunLook(ads) {
@@ -1146,7 +1146,8 @@ nb.addEventListener('pointerup', endAim);
 nb.addEventListener('pointercancel', endAim);
 nb.addEventListener('contextmenu', e => e.preventDefault());
 const aimStart = () => ({ x: innerWidth * 0.5, y: innerHeight * 0.95 });
-const aimLanding = a => ({ x: clamp(innerWidth / 2 + a.dx, 20, innerWidth - 20), y: innerHeight * (0.86 - a.power * 0.6) });
+// القنبلة بتنرمى لبعيد كثير: لفوق لحد قريب من الأفق
+const aimLanding = a => ({ x: clamp(innerWidth / 2 + a.dx, 20, innerWidth - 20), y: innerHeight * (0.86 - a.power * 0.74) });
 function arcAt(s, l, t) {
   // القوس بيضل جوّا الشاشة: أعلى نقطة مش أعلى من 10% من فوق
   const peak = Math.max(innerHeight * 0.1, Math.min(s.y, l.y) - innerHeight * 0.06 - (s.y - l.y) * 0.18);

@@ -39,12 +39,11 @@
       "reloadMs": 1300,
       "auto": false,
       "pellets": 1,
-      "rangeM": 14,
-      "minFalloff": 0.5,
+      "rangeM": 150,
+      "minFalloff": 1,
       "zoom": 1.8,
       "spread": 0.006,
-      "melee": false,
-      "maxM": 28
+      "melee": false
     },
     "rifle": {
       "name": "بندقية هجومية 5.56",
@@ -57,8 +56,8 @@
       "reloadMs": 2100,
       "auto": true,
       "pellets": 1,
-      "rangeM": 60,
-      "minFalloff": 0.85,
+      "rangeM": 150,
+      "minFalloff": 1,
       "zoom": 2.2,
       "spread": 0.008,
       "melee": false
@@ -74,8 +73,8 @@
       "reloadMs": 1700,
       "auto": true,
       "pellets": 1,
-      "rangeM": 45,
-      "minFalloff": 0.8,
+      "rangeM": 150,
+      "minFalloff": 1,
       "zoom": 1.8,
       "spread": 0.011,
       "melee": false
@@ -91,12 +90,11 @@
       "reloadMs": 2600,
       "auto": false,
       "pellets": 8,
-      "rangeM": 8,
-      "minFalloff": 0.0,
+      "rangeM": 150,
+      "minFalloff": 1,
       "zoom": 1.5,
       "spread": 0.045,
-      "melee": false,
-      "maxM": 16
+      "melee": false
     },
     "sniper": {
       "name": "قناصة 7.62",
@@ -109,8 +107,8 @@
       "reloadMs": 3000,
       "auto": false,
       "pellets": 1,
-      "rangeM": 120,
-      "minFalloff": 0.95,
+      "rangeM": 150,
+      "minFalloff": 1,
       "zoom": 3.5,
       "spread": 0.0,
       "melee": false
