@@ -1,8 +1,9 @@
 // طخطخة — منطق اللعبة على التلفون
-import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx, winSong, stopWinSong, heartbeat, stopHeart, killConfirm } from './audio.js';
+import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx, winSong, stopWinSong, recAudio, heartbeat, stopHeart, killConfirm } from './audio.js';
 import { SKINS, drawSkin } from './skins.js';
 import { initVoice, setMicGain, setVoiceVolume, startTalk, stopTalk, playVoice, setMicStream, wakeAudio } from './voice.js';
 import { loadFace, faceDescriptor, faceDist, faceReady, faceBox } from './face.js';
+import { startRec, stopRec, saveClip, recording, canRecord } from './record.js';
 import { setBoost, setDetW, setPoses, setPreferCpu, initVision, detect, hitAt, predShift, headBox, torsoColor, centerColor, colorDist, shirtDist, chroma, rgbHex, state as vis } from './vision.js';
 import { GUNS_SVG, SIGHTS } from './guns.js';
 import { FP, ICONS } from './fpguns.js';
@@ -2312,3 +2313,30 @@ function practiceServer(ev, data) {
 
 // إعدادات أولية من السيرفر لو ما وصلت بالسوكيت
 fetch('/api/config').then(r => r.json()).then(c => { if (!cfg) { cfg = c; buildWeapons(); } }).catch(() => {});
+
+// ---------- تسجيل اللقطات ----------
+{
+  const btn = $('recBtn'), sv = $('recSave'); let clip = null, svT = 0;
+  if (!canRecord()) btn.hidden = true;
+  const fmt = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+  const stop = async () => {
+    btn.setAttribute('aria-pressed', 'false'); btn.classList.remove('on'); $('recTime').textContent = '';
+    const r = await stopRec(); if (!r || !r.blob.size) return toast('ما انحفظ شي');
+    clip = r.blob; sv.textContent = `💾 احفظ اللقطة (${r.sec} ث)`; sv.hidden = false;
+    clearTimeout(svT); svT = setTimeout(() => { sv.hidden = true; }, 20000);
+  };
+  btn.onclick = () => {
+    sfx.click?.();
+    if (recording()) return stop();
+    const ok = startRec({
+      video, fx: $('fx'), gun: $('gunImg'), audio: recAudio,
+      hud: () => { const mp = room?.players.find(p => p.id === meId); return `❤ ${Math.max(0, Math.round((me.hp || 0) * 5))}    ☠ ${mp?.kills || 0}`; },
+      onTick: s => { $('recTime').textContent = fmt(s); if (s >= 180) stop(); } // أقصى شي 3 دقايق
+    });
+    if (!ok) return toast('التسجيل مش مدعوم على هاد المتصفح');
+    sv.hidden = true; btn.setAttribute('aria-pressed', 'true'); btn.classList.add('on'); $('recTime').textContent = '00:00'; toast('🔴 بلّش التسجيل — اكبس مرة ثانية لتوقف');
+  };
+  sv.onclick = async () => { if (!clip) return; const r = await saveClip(clip); if (r !== 'cancel') { sv.hidden = true; toast(r === 'shared' ? 'اختار «حفظ الفيديو» ✅' : 'انحفظت اللقطة ✅'); } };
+  // لما تطلع من اللعب: منوقف التسجيل لحاله
+  setInterval(() => { if (recording() && !$('game').classList.contains('on')) stop(); }, 1000);
+}

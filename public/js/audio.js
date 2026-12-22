@@ -273,3 +273,10 @@ export function say(text, { rate = 1.15, pitch = 1 } = {}) {
     ss.speak(u);
   } catch {}
 }
+// تسجيل الشاشة: نسخة من صوت اللعبة لملف الفيديو
+let recDest = null;
+export function recAudio() {
+  initAudio(); if (!ctx || !comp || !ctx.createMediaStreamDestination) return null;
+  if (!recDest) { recDest = ctx.createMediaStreamDestination(); comp.connect(recDest); }
+  return recDest.stream;
+}
