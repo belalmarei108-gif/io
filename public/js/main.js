@@ -631,13 +631,14 @@ async function startCamera(force) {
   const live = camStream && camStream.getVideoTracks().some(t => t.readyState === 'live' && !t.muted);
   if (live && !force) return true;
   if (live && force) {
-    const h = Math.min(+prefs.res, 1080);
+    const h = Math.min(+prefs.res || 720, 1080);
     try { await camTrack.applyConstraints({ height: { ideal: h }, width: { ideal: Math.round(h * 16 / 9) } }); return true; } catch {}
   }
   setSession('auto');
   if (!navigator.mediaDevices?.getUserMedia) { toast('المتصفح لا يدعم الكاميرا. افتح الرابط في Chrome أو Safari'); return false; }
   camStream?.getTracks().forEach(t => t.stop());
   const apple = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!(+prefs.res >= 240)) { prefs.res = devKind === 'phone' || veryWeak ? (veryWeak ? '480' : '720') : '1080'; store.set('res', prefs.res); } // كانت تطلع 0 → الآيفون يعطي كاميرا خضرا
   const maxH = Math.min(+prefs.res, apple ? 1080 : 2160, cfg?.game?.maxVideoHeight || 2160);
   const capH = devKind === 'phone' ? Math.min(maxH, 720) : maxH; // التلفون: 720 عشان ما يسخن // الآيباد/الآيفون بيعلّقوا على 4K
   // التلفون: الكاميرا الخلفية بس (exact). اللابتوب ما فيه كاميرا خلفية، فبيستعمل كاميرته.
@@ -708,7 +709,7 @@ document.body.dataset.dev = devKind;
 // أجهزة ضعيفة كثير (آيباد 6/7، تلفونات قديمة): شاشة 1024×768 أو رام قليلة
 const veryWeak = (devKind === 'tablet' && Math.max(screen.width, screen.height) <= 1024 && /iPad|Macintosh/.test(navigator.userAgent))
   || (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 2;
-if (!device || !device.auto) { try { device = autoTier(); store.set('device', device); prefs.qual = 'auto'; store.set('qual', 'auto'); store.set('res', null); prefs.res = null; } catch (e) { console.warn(e); } }
+if (!device || !device.auto) { try { device = autoTier(); store.set('device', device); prefs.qual = 'auto'; store.set('qual', 'auto'); store.set('res', null); prefs.res = null; device.fresh = true; } catch (e) { console.warn(e); } }
 if (veryWeak && !store.get('res', null)) prefs.res = '480';
 try { applySeason(veryWeak); } catch {} // زينة الموسم (على الأجهزة الضعيفة: بدون حركة)
 function applyQuality(fromDevice) {
@@ -725,7 +726,7 @@ function applyQuality(fromDevice) {
   if (fromDevice) return vw ? '480' : q === 'low' || q === 'med' || devKind === 'phone' ? '720' : '1080';
   return prefs.qual === 'auto' ? null : vw ? '480' : q === 'low' ? '720' : q === 'med' ? '1080' : '1440';
 }
-applyQuality();
+{ const r0 = applyQuality(true); if (!(+prefs.res >= 240) && r0) { prefs.res = r0; store.set('res', r0); } }
 // الآيباد: لما تلف الشاشة أو تطلع من الفل سكرين، أحياناً اللعبة بتضل نص/ربع الشاشة → منرجّع المقاس الصح
 function fixViewport() {
   document.documentElement.style.setProperty('--app-h', innerHeight + 'px');
