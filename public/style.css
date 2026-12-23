@@ -1641,3 +1641,5 @@ body.ss-still #endCd.go { animation: none; }
 /* الإنجليزي: النصوص اللي جوّا الـ CSS */
 html.lang-en #game #markBtn::after{content:'Aim'!important}
 html.lang-en #gate.asking .gt-perms::before{content:'Allow us to use:'}
+/* المسدس اللي بالإيد معكوس (بلال): بوزه لليمين، بنفس مكانه */
+body.fpimg:not(.ads)[data-w=pistol] #game #viewmodel{scale:-1 1!important;transform-origin:50% 21.5%!important}

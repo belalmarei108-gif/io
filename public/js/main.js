@@ -1047,6 +1047,7 @@ function gunLook(ads) {
   if (!gi.src.endsWith(src)) gi.src = src;
   $('viewmodel').style.setProperty('--mx', m.mx * 100 + '%'); $('viewmodel').style.setProperty('--my', m.my * 100 + '%');
   document.body.dataset.gun = id === 'knife' ? 'knife' : rear ? id : 'sniper';
+  document.body.dataset.w = id;
 }
 initViewmodel($('viewmodel')); vmStart();
 function setGun(id, silent) {
