@@ -42,6 +42,8 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
 - Face scan saves only a **full frontal face** (`faceFull` in face.js: score ≥0.6, all 68 landmarks inside, read twice and consistent), automatically, no button, with 3 guide steps + live hints (قرّب / بعّد / لا تلف وجهك). Colour step has a 📸 camera tile next to the colours.
 - Held weapon (viewmodel) is on the **right** (Belal tried left, then asked to put it back).
 - Room option «لما حدا يموت»: `respawn` (back after 5s) or `out` (out till round ends, spectates teammates; team wiped = round over). server: `r.death`, `outMode`, `checkWipe`.
+- Battery/heat: no rAF loops outside play (drawFx, radar, fpanim idle-poll), snow uses `translate` (not `top`), ≤12 flakes on phones, no filter/box-shadow animations; camera+mic auto-off 40s after leaving play (20s in background). Face scan: light `faceBox` check first, heavy `faceFull` only when placed.
+- Rejoin: same token takes over even if the old socket still looks online. Joining mid-round = `waiting` (overlay), enters when anyone respawns or next round. Quit keeps «ارجع» button (`lastRoom.quit`, no auto-return).
 - No freezing on laptops/iPads (vision must stay in the Worker; quality from the device picker).
 - Real (not cartoon) weapon sounds, loud sound, menu music on home only.
 - Buttons that don't work must be removed.

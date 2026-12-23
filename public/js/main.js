@@ -78,9 +78,10 @@ socket.on('disconnect', () => { $('status').textContent = 'انقطع الاتص
 socket.on('connect_error', () => { $('status').textContent = 'ما قدرنا نتصل بالسيرفر'; });
 socket.on('config', c => { cfg = c; if (!$('login').hidden) setupGoogle(); buildWeapons(); if (c.maintenance) $('status').textContent = 'اللعبة تحت الصيانة'; });
 socket.on('toast', toast);
+socket.on('waitJoin', () => { $('dead').hidden = false; document.body.classList.add('dead'); renderSpec?.(); });
 socket.on('kicked', m => { toast(m); goHome(); });
 socket.on('room', r => { room = r; renderLobby(); renderScore(); renderComms(); if (!me.alive) renderSpec(); });
-socket.on('self', s => { if (practice) return; const wasAlive = me.alive; me = s; if (!s.alive) respTick(); if (!wasAlive && s.alive) onRespawn(); if (wasAlive && !s.alive) onDeath(); renderHud(); });
+socket.on('self', s => { if (practice) return; const wasAlive = me.alive; me = s; document.querySelector('#dead .joinwait').hidden = !s.waiting; document.querySelector('#dead .wait').hidden = !!s.waiting; document.querySelector('#dead .go').hidden = !!s.waiting; if (!s.alive) respTick(); if (!wasAlive && s.alive) onRespawn(); if (wasAlive && !s.alive) onDeath(); renderHud(); });
 socket.on('started', ({ endsAt, goAt, now, round, rounds, resumed }) => { stopWinSong();
   clockOff = now - Date.now(); if (room) { room.endsAt = endsAt; room.round = round; room.rounds = rounds; }
   goAtLocal = (goAt || 0) - clockOff;
@@ -476,7 +477,7 @@ function afterGate() {
   if (account && !skipVisit() && (!visit.color || !visit.face || !store.get('colorSet', false))) { loadFace().catch(() => {}); return setupSteps(afterGate); }
   if (!account) showLogin();
   // إذا كان بنص غرفة وطلع: منرجّعه لنفس المكان لحاله
-  else { const lr = store.get('lastRoom', null); if (lr && Date.now() - lr.t < 20 * 60000 && !qs) setTimeout(() => { toast('جارٍ إعادتك إلى غرفتك…'); $('rejoin').click(); }, 300); }
+  else { const lr = store.get('lastRoom', null); if (lr && !lr.quit && Date.now() - lr.t < 20 * 60000 && !qs) setTimeout(() => { toast('جارٍ إعادتك إلى غرفتك…'); $('rejoin').click(); }, 300); }
   // منحمّل نظام التصويب بالخلفية من هلق، عشان لما تفوت تلعب أو تتدرب تفتح فوراً
   setTimeout(() => { if (!vis.ready) initVision().catch(() => {}); }, 1500);
   if (isIOS && account && !store.get('permTip', false)) setTimeout(() => { if (!playing) openModal('permTip'); }, 1200);
@@ -948,6 +949,14 @@ function stopCamera() {
   setSession('playback');
 }
 addEventListener('pagehide', stopCamera);
+// برا اللعب: الكاميرا والمايك بينطفوا بعد 40 ثانية (كانوا يضلّوا شغالين بالرئيسية = سخونة وشحن)
+{ let idle = 0; setInterval(() => {
+  const busyCam = !$('shirtModal').hidden || !$('faceModal').hidden || recording?.();
+  if (!camStream || playing || busyCam) { idle = 0; return; }
+  if ((idle += 5) >= 40) { idle = 0; stopCamera(); }
+}, 5000); }
+// التطبيق راح عالخلفية (قفلت الشاشة أو طلعت): منطفي الكاميرا بعد 20 ثانية إذا مش عم تلعب
+{ let hT = 0; document.addEventListener('visibilitychange', () => { clearTimeout(hT); if (document.hidden) hT = setTimeout(() => { if (document.hidden && !playing) stopCamera(); }, 20000); }); }
 // إذا طلع من اللعبة أو طفى الشاشة أكتر من 25 ثانية: السيرفر بيطلّعه، وهون منرجّعه عالرئيسية بشكل طبيعي
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
@@ -1707,7 +1716,7 @@ $('resume').onclick = () => { $('pause').hidden = true; };
 $('openSet2').onclick = () => { loadSettings(); openModal('setModal'); };
 $('gameSet').onclick = () => { loadSettings(); openModal('setModal'); endHold(); };
 $('stopMatch').onclick = () => { send('stop'); $('pause').hidden = true; };
-$('quit').onclick = () => { $('pause').hidden = true; send('leave'); goHome(); };
+$('quit').onclick = () => { $('pause').hidden = true; const code = roomCode; send('leave'); goHome(); if (code) { store.set('lastRoom', { code, t: Date.now(), quit: true }); renderRejoin(); } }; // بيقدر يرجع لنفس الغرفة من زر «ارجع»
 
 // ---------- الرسم فوق الكاميرا (تحديد الأهداف) ----------
 const fx = $('fx'), g = fx.getContext('2d');
@@ -1755,8 +1764,9 @@ function addShotFx(dx, dy, hit, head, melee) {
   shotFx.push({ t: performance.now(), dx, dy, hit, head, melee, parts: Array.from({ length: n }, () => ({ a: Math.random() * Math.PI * 2, v: 60 + Math.random() * 180, r: 1.5 + Math.random() * 3 })) });
 }
 function drawFx() {
+  // برا اللعب: ما منرسم 60 مرة بالثانية عالفاضي (سخونة وشحن)، منتفقّد كل نص ثانية بس
+  if (!playing || document.hidden) { setTimeout(() => requestAnimationFrame(drawFx), 500); return; }
   requestAnimationFrame(drawFx);
-  if (!playing || document.hidden) return;
   // توفير بطارية وحرارة: التلفون بيرسم 30 مرة بالثانية بس (شاشات الآيفون 120Hz كانت ترسم 120 مرة)
   const tf = performance.now();
   if (tf - fxLast < (devKind === 'pc' ? 0 : document.body.classList.contains('vweak') ? 50 : 33)) return;
@@ -1943,8 +1953,8 @@ function startCompass() {
 }
 const rc = $('radar'), rg = rc.getContext('2d');
 function drawRadar() {
-  setTimeout(() => requestAnimationFrame(drawRadar), document.body.classList.contains('vweak') || devKind !== 'pc' ? 150 : 66);
-  if (!playing) return;
+  setTimeout(() => requestAnimationFrame(drawRadar), !playing || document.hidden ? 1000 : document.body.classList.contains('vweak') || devKind !== 'pc' ? 150 : 66);
+  if (!playing || document.hidden) return;
   const S = rc.width, C = S / 2, R = C - 4, RANGE = 60;
   rg.clearRect(0, 0, S, S);
   rg.strokeStyle = 'rgba(255,255,255,.18)'; rg.lineWidth = 2;
@@ -2138,7 +2148,10 @@ async function faceGuide() {
   while (!$('faceModal').hidden && faceStream) {
     if (!skipShown && performance.now() - t0 > 15000) { skipShown = true; $('faceClose').hidden = false; } // بعد 15 ثانية: «لاحقًا» عشان ما يعلق
     try {
-      const r = cam.videoWidth ? await faceFull(cam) : { why: 'none' };
+      // فحص خفيف أول (سريع)، والفحص الكامل التقيل بس لما الوجه يكون بمكانه — عشان ما يعلق التلفون
+      const q = cam.videoWidth ? await faceBox(cam) : null;
+      const pre = !q ? 'none' : Math.abs(q.cx - 0.5) > 0.24 || Math.abs(q.cy - 0.5) > 0.27 ? 'center' : (q.w < 0.18 && q.h < 0.24) ? 'far' : (q.w > 0.75 || q.h > 0.92) ? 'close' : null;
+      const r = pre ? { why: pre } : await faceFull(cam);
       if (!r.d) { good.length = 0; set('bad', MSG[r.why] || MSG.none); mark(STEP[r.why] || 1); }
       else {
         if (good.length && faceDist(good[good.length - 1], r.d) > 0.5) good.length = 0; // مش نفس الوجه: من الأول
@@ -2150,7 +2163,7 @@ async function faceGuide() {
         }
       }
     } catch (e) { console.warn(e); set('bad', MSG.none); }
-    await new Promise(r => setTimeout(r, 120));
+    await new Promise(r => setTimeout(r, 200));
   }
   faceGuideOn = false;
 }

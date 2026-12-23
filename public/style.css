@@ -1672,3 +1672,17 @@ body.fpimg:not(.ads)[data-w=pistol] #game #viewmodel{scale:-1 1!important;transf
 #faceSteps li.done i::after{content:' ✓'}
 #faceModal .shirt-res{display:none!important}
 #faceHint{font-size:14px!important;padding:5px 12px!important;bottom:10px!important}
+/* الثلج: نزول بـ translate (ما بيعيد ترتيب الصفحة كل لقطة) + بيوقف لما ما تكون الشاشة ظاهرة */
+.ss-fx i{top:0!important;translate:0 -30px}
+@keyframes ssFall{from{translate:0 -30px}to{translate:0 calc(var(--app-h,100vh) + 30px)}}
+body:has(#game.on) .ss-fx,body:has(#game.on) .ss-garland,body:has(#game.on) .ss-corner,body:has(#game.on) #gate{animation-play-state:paused}
+body:has(#game.on) .ss-fx{display:none}
+/* حركات أخف (filter و box-shadow بيرسموا كل لقطة من جديد = سخونة) */
+@keyframes ssTw{from{opacity:.6}to{opacity:1}}
+@keyframes gtPulse{50%{opacity:.85}}
+#home .h2-cam{animation:none!important;box-shadow:0 0 0 3px #ffc83d55!important}
+/* كاميرا الوجه: ثابتة ومعبّية مربعها دايمًا (سفاري كان أحيانًا يبيّنها نص ومن تحت بس لما يتغيّر طول الشاشة) */
+.shirt-cam video{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover;display:block}
+#faceModal .face-cam{--fh:min(62svh,300px);height:var(--fh)!important;width:calc(var(--fh) * .75)!important;aspect-ratio:auto!important;flex:none}
+@media (orientation:portrait){#faceModal .face-cam{--fh:min(40svh,340px)}}
+#dead .joinwait{margin:0;background:rgba(0,0,0,.6);padding:8px 14px;border-radius:12px;font-weight:800;max-width:90vw;text-align:center}

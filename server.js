@@ -231,7 +231,7 @@ function votesMissing(r) {
   return out;
 }
 function selfView(p) {
-  return { hp: p.hp, alive: p.alive, ammo: p.ammo, reloadUntil: p.reloadUntil, grenades: p.grenades, medkits: p.medkits || 0, weapon: p.weapon, respawnAt: p.respawnAt, spawnProtectUntil: p.spawnProtectUntil };
+  return { hp: p.hp, alive: p.alive, waiting: !!p.waiting, ammo: p.ammo, reloadUntil: p.reloadUntil, grenades: p.grenades, medkits: p.medkits || 0, weapon: p.weapon, respawnAt: p.respawnAt, spawnProtectUntil: p.spawnProtectUntil };
 }
 // تجميع التحديثات: بث واحد كل 50ms بدل بث لكل حدث => أقل ضغط على الشبكة.
 // (كان في مهلة دقيقة للجاهزية — انشالت)
@@ -317,7 +317,10 @@ function scheduleRespawn(r, p, ms = respawnMs()) {
     r.respawnTimers.delete(p.id);
     if (r.phase !== 'playing' || !r.players.has(p.id) || p.alive) return;
     if (p.spectating) { io.to(p.id).emit('specEnd', p.spectating); p.spectating = null; }
-    resetLoadout(p); p.respawnAt = 0; sendSelf(p); dirty(r);
+    resetLoadout(p); p.respawnAt = 0; sendSelf(p);
+    // اللي ناطرين يفوتوا: بيفوتوا مع هاد اللي رجع
+    for (const q of r.players.values()) if (q.waiting && !q.alive && !q.offline) { q.waiting = false; resetLoadout(q); q.respawnAt = 0; q.spawnProtectUntil = Date.now() + 2000; sendSelf(q); io.to(q.id).emit('toast', 'فُتّ معهم! 🎯'); }
+    dirty(r);
   }, ms));
 }
 function startMatch(r) {
@@ -347,7 +350,7 @@ function startRound(r) {
     const ps = [...r.players.values()].filter(p => !p.offline); for (const p of r.players.values()) p.team = 0;
     const z = ps[Math.floor(Math.random() * ps.length)]; if (z) { z.team = 1; r.firstZ = z.id; }
   }
-  for (const p of r.players.values()) { p.respawnAt = 0; p.rk = 0; p.markedBy = {}; resetLoadout(p); p.spawnProtectUntil = r.goAt; sendSelf(p); }
+  for (const p of r.players.values()) { p.respawnAt = 0; p.rk = 0; p.markedBy = {}; p.waiting = false; resetLoadout(p); p.spawnProtectUntil = r.goAt; sendSelf(p); }
   r.timer = setTimeout(() => endRound(r, 'time'), r.endsAt - Date.now());
   io.to(r.code).emit('started', { endsAt: r.endsAt, goAt: r.goAt, now: Date.now(), round: r.round, rounds: r.rounds });
   dirty(r);
@@ -485,10 +488,12 @@ io.on('connection', socket => {
   });
   function join(r, msg, ack) {
     const token = clean(msg?.token, 40);
-    const back = token && [...r.players.values()].find(x => x.token === token && x.offline);
+    // نفس اللاعب رجع (حتى لو السيرفر لسا فاكر اتصاله القديم شغال — الآيفون بيرجع أسرع من ما ينقطع القديم)
+    const back = token && [...r.players.values()].find(x => x.token === token && x.id !== socket.id);
     if (back) {
       const oldId = back.id;
       clearTimeout(back.dropTimer);
+      if (!back.offline) { const os = io.sockets.sockets.get(oldId); if (os) { os.data.room = null; os.leave(r.code); os.disconnect(true); } }
       r.players.delete(oldId);
       back.id = socket.id; back.offline = false;
       r.players.set(socket.id, back);
@@ -517,7 +522,9 @@ io.on('connection', socket => {
     ack({ ok: true, code: r.code, me: socket.id });
     sendSelf(p);
     if (r.phase === 'playing' || r.phase === 'between') {
-      p.alive = false; p.hp = 0; if (r.phase === 'playing') scheduleRespawn(r, p, 3000); sendSelf(p); // بيدخل بعد 3 ثواني
+      // الجولة شغّالة: بيستنى. بيفوت معهم أول ما حدا يرجع للعب بعد ما يموت، أو مع الجولة الجاية
+      p.alive = false; p.hp = 0; p.waiting = true; sendSelf(p);
+      socket.emit('waitJoin');
       socket.emit('started', { endsAt: r.endsAt, goAt: r.goAt, now: Date.now(), round: r.round, rounds: r.rounds, resumed: true });
     }
     dirty(r);

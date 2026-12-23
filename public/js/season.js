@@ -24,7 +24,7 @@ export function applySeason(weakDev = false) {
   if (weak) document.body.classList.add('ss-still');
   const box = document.createElement('div');
   box.className = 'ss-fx'; box.setAttribute('aria-hidden', 'true');
-  const n = weak ? 0 : s.n; // الأجهزة الضعيفة: زينة ثابتة بس، بدون ثلج نازل
+  const n = weak ? 0 : Math.min(s.n, matchMedia('(pointer:coarse)').matches ? 12 : 22); // تلفون: ثلج قليل (أخف عالشحن) // الأجهزة الضعيفة: زينة ثابتة بس، بدون ثلج نازل
   for (let i = 0; i < n; i++) {
     const e = document.createElement('i');
     e.textContent = s.fx[i % s.fx.length];

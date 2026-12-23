@@ -68,8 +68,11 @@ export function vmStart() { if (running) return; running = true; last = performa
 export function vmStop() { running = false; reset(); if (el) el.style.transform = ''; }
 
 const ease = t => t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+const gameEl = () => document.getElementById('game');
 function loop(now) {
   if (!running) return;
+  // برا اللعب (أو التطبيق بالخلفية): ما منحرّك السلاح 60 مرة بالثانية عالفاضي
+  if (document.hidden || !gameEl()?.classList.contains('on')) { setTimeout(() => requestAnimationFrame(t => { last = t; loop(t); }), 400); return; }
   requestAnimationFrame(loop);
   // الأجهزة الضعيفة: 30 لقطة بالثانية بدل 60
   // التلفون: 30 صورة بالثانية بتكفي للسلاح (أقل سخونة وشحن)، والآيباد القديم 20

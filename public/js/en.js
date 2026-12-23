@@ -500,6 +500,8 @@ export const EN = {
   '🎯 خلّي وجهك بنص الدائرة': '🎯 Keep your face in the middle of the circle', '⬆️ قرّب التلفون من وجهك': '⬆️ Bring the phone closer',
   '⬇️ بعّد التلفون شوي': '⬇️ Move the phone a bit further away', '👀 طلّع قدّام عالكاميرا، لا تلف وجهك': "👀 Look straight at the camera, don't turn your head",
   '📱 لازم يبيّن وجهك كله: الحواجب والتم والحنك': '📱 Your whole face must show: brows, mouth and chin',
+  '⏳ الجولة شغّالة — استنى شوي، بتفوت معهم أول ما حدا يرجع للعب أو تبلّش الجولة الجاية': '⏳ A round is on — hold on, you join as soon as someone respawns or the next round starts',
+  'فُتّ معهم! 🎯': "You're in! 🎯",
   'كاميرا': 'Camera', 'لونك مش موجود؟': 'Colour not here?',
   'اختر لون أواعيك. إذا لونك مش موجود بالمربعات، صوّر أواعيك بالكاميرا 📸': "Choose your clothes colour. If it isn't in the squares, scan your clothes with the camera 📸",
   'انظر إلى الكاميرا، وخلّي وجهك كله جوّا الدائرة — رح يتصوّر لحاله.': 'Look at the camera and keep your whole face inside the circle — it scans automatically.',
