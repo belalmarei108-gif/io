@@ -1663,3 +1663,12 @@ body.fpimg:not(.ads)[data-w=pistol] #game #viewmodel{scale:-1 1!important;transf
 .lm-btns button.on{border-color:#2f9bff;background:rgba(47,155,255,.22);box-shadow:0 0 0 3px rgba(47,155,255,.35)}
 .lang-modal p{margin-top:clamp(10px,3.5vh,20px);font:600 12px/1.4 Cairo,system-ui,sans-serif;color:#8aa3b8}
 .lang-modal h2 span,.lang-modal p span{display:inline-block}
+/* خطوات سكان الوجه */
+#faceSteps{grid-area:take;list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#faceSteps li{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);font:700 13px/1.35 Cairo,system-ui,sans-serif;color:#aab8c6;transition:.2s}
+#faceSteps li i{font-style:normal;font-size:18px;flex:none}
+#faceSteps li.on{background:rgba(47,155,255,.2);border-color:#2f9bff;color:#fff}
+#faceSteps li.done{color:#7fe0a3}
+#faceSteps li.done i::after{content:' ✓'}
+#faceModal .shirt-res{display:none!important}
+#faceHint{font-size:14px!important;padding:5px 12px!important;bottom:10px!important}

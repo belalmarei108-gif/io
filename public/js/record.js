@@ -71,7 +71,7 @@ export async function saveClip(blob) {
   const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
   const name = `takhtakha-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${ext}`;
   const file = new File([blob], name, { type: blob.type });
-  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'لقطة من طخطخة' }); return 'shared'; } } catch (e) { if (e?.name === 'AbortError') return 'cancel'; }
+  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'لقطة من طخطخة' }); return 'shared'; } } catch (e) { if (e?.name === 'AbortError') return 'cancel'; if (e?.name === 'NotAllowedError') return 'fail'; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   return 'download';

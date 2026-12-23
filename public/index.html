@@ -7,17 +7,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>طخطخة — لعبة طخ بالكاميرا | Takhtakha AR</title>
-<meta name="description" content="طخطخة: لعبة طخ أونلاين بالكاميرا. وجّه كاميرا تلفونك على صحابك وطخهم بالحقيقة — فرق، 1 ضد 1، قنابل ولاسلكي. بتشتغل عالآيفون والأندرويد والآيباد واللابتوب بدون تحميل.">
-<meta name="keywords" content="طخطخة, طخطخه, طخ, لعبة طخ, لعبة كاميرا, لعبة AR, takhtakha, تخطخة">
+<title>طخطخة IO — لعبة طخ بالكاميرا | Takhtakha IO</title>
+<meta name="description" content="طخطخة IO (Takhtakha IO): لعبة طخ أونلاين بالكاميرا. وجّه كاميرا تلفونك على صحابك وطخهم بالحقيقة — فرق، 1 ضد 1، قنابل ولاسلكي. بتشتغل عالآيفون والأندرويد والآيباد واللابتوب بدون تحميل.">
+<meta name="keywords" content="طخطخة IO, طخطخة io, طخطخة, طخطخه, takhtakha io, طخ, لعبة طخ, لعبة كاميرا, لعبة AR, takhtakha, تخطخة">
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="website">
-<meta property="og:title" content="طخطخة — لعبة طخ بالكاميرا">
+<meta property="og:title" content="طخطخة IO — لعبة طخ بالكاميرا">
 <meta property="og:description" content="وجّه الكاميرا على صحابك وطخهم بالحقيقة. العب أونلاين بدون تحميل.">
 <meta property="og:image" content="/icon-180.png">
 <meta property="og:locale" content="ar_AR">
-<meta name="application-name" content="طخطخة">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"طخطخة","alternateName":["طخطخه","Takhtakha"],"description":"لعبة طخ أونلاين بالكاميرا (AR) بالتلفون","genre":"Shooter","playMode":"MultiPlayer","applicationCategory":"Game","operatingSystem":"iOS, Android, Windows, macOS","inLanguage":"ar"}</script>
+<meta name="application-name" content="طخطخة IO">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"طخطخة IO","alternateName":["طخطخة","طخطخه","طخطخة io","Takhtakha","Takhtakha IO"],"description":"لعبة طخ أونلاين بالكاميرا (AR) بالتلفون","genre":"Shooter","playMode":"MultiPlayer","applicationCategory":"Game","operatingSystem":"iOS, Android, Windows, macOS","inLanguage":"ar"}</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-180.png">
@@ -310,6 +310,11 @@
     <p class="fine" id="faceP">حتى تعرفك اللعبة إذا كان الجميع يلبسون نفس اللبس. انظر إلى الكاميرا بدون نظارة شمسية أو كمامة.</p>
     <div class="shirt-cam face-cam"><video id="faceCam" playsinline muted autoplay></video><i class="face-oval"></i><b id="faceHint"></b></div>
     <div class="shirt-res"><button class="btn primary" id="faceTake" type="button">📸 صوّر واحفظ</button></div>
+    <ol id="faceSteps">
+      <li class="on"><i>📱</i>امسك التلفون قدّام وجهك، بمستوى عيونك</li>
+      <li><i>↕️</i>قرّب أو بعّد لحد ما وجهك كله يعبّي الدائرة</li>
+      <li><i>👀</i>طلّع عالكاميرا مباشرة وخليك ثابت ثانية</li>
+    </ol>
     <button class="btn ghost" id="faceClose" type="button">لاحقًا</button>
   </div>
 </div>

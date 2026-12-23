@@ -1,6 +1,8 @@
 // الترجمة الإنجليزية: النص العربي → الإنجليزي. (المفتاح لازم يطابق النص العربي باللعبة حرفياً)
 export const EN = {
   // ---------- الصفحة والبداية ----------
+  'طخطخة IO — لعبة طخ بالكاميرا | Takhtakha IO': 'Takhtakha IO — AR camera shooter',
+  'طخطخة IO — لعبة طخ بالكاميرا': 'Takhtakha IO — AR camera shooter',
   'طخطخة — لعبة طخ بالكاميرا | Takhtakha AR': 'Takhtakha — AR camera shooter',
   'طخطخة — لعبة طخ بالكاميرا': 'Takhtakha — AR camera shooter',
   'طخطخة': 'Takhtakha',
@@ -490,6 +492,14 @@ export const EN = {
   'تصويب': 'Aim',
   // ---------- اللغة ----------
   'اللغة': 'Language',
+  'اتّبع الخطوات، وبيتصوّر وجهك لحاله:': 'Follow the steps and your face scans automatically:',
+  'امسك التلفون قدّام وجهك، بمستوى عيونك': 'Hold the phone in front of your face, at eye level',
+  'قرّب أو بعّد لحد ما وجهك كله يعبّي الدائرة': 'Move closer or further until your whole face fills the circle',
+  'طلّع عالكاميرا مباشرة وخليك ثابت ثانية': 'Look straight at the camera and hold still for a second',
+  '📱 حط وجهك كله جوّا الدائرة (إذا قريب كتير بعّد شوي)': '📱 Put your whole face inside the circle (too close? move back a bit)', '💡 روح لمكان فيه ضو': '💡 Move somewhere with more light',
+  '🎯 خلّي وجهك بنص الدائرة': '🎯 Keep your face in the middle of the circle', '⬆️ قرّب التلفون من وجهك': '⬆️ Bring the phone closer',
+  '⬇️ بعّد التلفون شوي': '⬇️ Move the phone a bit further away', '👀 طلّع قدّام عالكاميرا، لا تلف وجهك': "👀 Look straight at the camera, don't turn your head",
+  '📱 لازم يبيّن وجهك كله: الحواجب والتم والحنك': '📱 Your whole face must show: brows, mouth and chin',
   'كاميرا': 'Camera', 'لونك مش موجود؟': 'Colour not here?',
   'اختر لون أواعيك. إذا لونك مش موجود بالمربعات، صوّر أواعيك بالكاميرا 📸': "Choose your clothes colour. If it isn't in the squares, scan your clothes with the camera 📸",
   'انظر إلى الكاميرا، وخلّي وجهك كله جوّا الدائرة — رح يتصوّر لحاله.': 'Look at the camera and keep your whole face inside the circle — it scans automatically.',

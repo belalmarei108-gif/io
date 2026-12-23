@@ -450,8 +450,8 @@ function setDevice(d) {
 $('optDev').onclick = () => { saveSettings(); $('setModal').hidden = true; openDevPicker(); };
 if (device) $('optDevName').textContent = device.name;
 // الخطوات مرة وحدة بالعمر وبالترتيب، كل وحدة لحالها: الجهاز ← لون التيشيرت ← الرئيسية
-// كل مرة بيفوت عاللعبة: لازم يختار لون تيشيرته ويعمل سكان لوجهه (بلال طلب هيك: الناس بتغيّر أواعيها)
-const visit = { color: false, face: false };
+// اللون والوجه بس أول مرة. بعدها START بيفوّته على طول (بلال طلب هيك)، ويقدر يغيّرهم من الغرفة
+const visit = { color: true, face: !!store.get('faceAsked', false) };
 const skipVisit = () => store.get('skipSetup', false) || (() => { const lr = store.get('lastRoom', null); return lr && Date.now() - lr.t < 20 * 60000; })(); // راجع لنص مباراة: ما منعطّله
 function setupSteps(done) {
   if (skipVisit()) { visit.color = visit.face = true; }
@@ -1031,7 +1031,25 @@ function enabledWeapons() { return cfg ? Object.entries(cfg.weapons).filter(([, 
 function buildWeapons() {
   if (!cfg) return;
   // مربعات صغيرة تحت، كل واحد عليه شكل السلاح
-  $('weapons').innerHTML = enabledWeapons().map(([id, w]) => `<button type="button" data-w="${id}" aria-pressed="${id === me.weapon}" aria-label="${esc(w.name)}"><svg viewBox="0 0 300 160">${GUNS_SVG[id] || GUNS_SVG.pistol}</svg><span>${esc(w.name.split(' ')[0])}</span></button>`).join('');
+  $('weapons').innerHTML = enabledWeapons().map(([id, w]) => `<button type="button" data-w="${id}" aria-pressed="${id === me.weapon}" aria-label="${esc(w.name)}"><svg viewBox="${id === 'knife' ? '0 0 300 160' : fitBox(GUNS_SVG[id] || GUNS_SVG.pistol)}">${GUNS_SVG[id] || GUNS_SVG.pistol}</svg><span>${esc(w.name.split(' ')[0])}</span></button>`).join('');
+  const ns = $('nade').querySelector('svg'); if (ns && !ns.dataset.fit) { ns.dataset.fit = 1; ns.setAttribute('viewBox', fitBox(ns.innerHTML, ns.getAttribute('viewBox'))); }
+}
+// أيقونات الأسلحة تعبّي مربعها لآخره (متل السكين): منقيس حدود الرسمة ومنقصّ الفاضي حواليها
+const fitCache = {};
+function fitBox(inner, vb0 = '0 0 300 160') {
+  if (fitCache[inner]) return fitCache[inner];
+  try {
+    const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg');
+    sv.setAttribute('viewBox', vb0); sv.style.cssText = 'position:fixed;left:-9999px;top:0;width:300px;height:160px;visibility:hidden';
+    sv.innerHTML = inner; document.body.appendChild(sv);
+    const b = sv.getBBox(); sv.remove();
+    if (!b.width || !b.height) return vb0;
+    // نفس نسبة المربع (300:160) عشان ما تتمطّ، وهامش صغير
+    const R = 300 / 160, pad = 4; let w = b.width + pad * 2, h = b.height + pad * 2;
+    if (w / h < R) w = h * R; else h = w / R;
+    const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    return (fitCache[inner] = `${(cx - w / 2).toFixed(1)} ${(cy - h / 2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
+  } catch { return vb0; }
 }
 $('weapons').addEventListener('click', e => { const id = e.target.closest('[data-w]')?.dataset.w; if (id && id !== me.weapon) setGun(id); });
 // مكان فوهة كل سلاح بالصورة (نسبة من العرض والطول) عشان ضو الطلقة يطلع منها
@@ -2089,9 +2107,9 @@ let faceThen = null;
 async function openFace(then, required) {
   faceThen = then || null;
   // أول مرة: لازم يصوّر (زر «لاحقًا» بيطلع بس إذا صار خطأ)
-  $('faceClose').hidden = !!required;
+  $('faceClose').hidden = false; // «لاحقًا» دايمًا موجود: ما بيعلق أبدًا
   $('faceModal').querySelector('h2').textContent = required ? 'الخطوة 2: صوّر وجهك' : 'صوّر وجهك';
-  openModal('faceModal'); $('faceP').textContent = 'انظر إلى الكاميرا، وخلّي وجهك كله جوّا الدائرة — رح يتصوّر لحاله.';
+  openModal('faceModal'); $('faceP').textContent = 'اتّبع الخطوات، وبيتصوّر وجهك لحاله:';
   $('faceTake').disabled = false; delete $('faceTake').dataset.tries; delete $('faceTake').dataset.busy;
   loadFace().catch(() => {});
   try {
@@ -2114,15 +2132,17 @@ async function faceGuide() {
   try { await loadFace(); } catch { set('bad', 'تعذّر التحميل — تأكد من الإنترنت'); $('faceClose').hidden = false; faceGuideOn = false; return; }
   // لازم يقرأ الوجه كامل مرتين ورا بعض (ونفس الشخص) قبل ما يحفظ — مش عين أو نص وجه
   const t0 = performance.now(); const good = []; let skipShown = false;
-  const MSG = { none: 'ضع وجهك كله داخل الدائرة', weak: 'خلّي الضو على وجهك', center: 'حرّك وجهك لنص الدائرة', far: 'قرّب وجهك أكثر', partial: 'لازم يبيّن وجهك كله (الحواجب والتم والحنك)' };
+  const MSG = { none: '📱 حط وجهك كله جوّا الدائرة (إذا قريب كتير بعّد شوي)', weak: '💡 روح لمكان فيه ضو', center: '🎯 خلّي وجهك بنص الدائرة', far: '⬆️ قرّب التلفون من وجهك', close: '⬇️ بعّد التلفون شوي', turn: '👀 طلّع قدّام عالكاميرا، لا تلف وجهك', partial: '📱 لازم يبيّن وجهك كله: الحواجب والتم والحنك' };
+  const STEP = { none: 1, weak: 1, center: 2, far: 2, close: 2, partial: 2, turn: 3 };
+  const mark = n => document.querySelectorAll('#faceSteps li').forEach((li, i) => { li.classList.toggle('on', i + 1 === n); li.classList.toggle('done', i + 1 < n); });
   while (!$('faceModal').hidden && faceStream) {
     if (!skipShown && performance.now() - t0 > 15000) { skipShown = true; $('faceClose').hidden = false; } // بعد 15 ثانية: «لاحقًا» عشان ما يعلق
     try {
       const r = cam.videoWidth ? await faceFull(cam) : { why: 'none' };
-      if (!r.d) { good.length = 0; set('bad', MSG[r.why] || MSG.none); }
+      if (!r.d) { good.length = 0; set('bad', MSG[r.why] || MSG.none); mark(STEP[r.why] || 1); }
       else {
         if (good.length && faceDist(good[good.length - 1], r.d) > 0.5) good.length = 0; // مش نفس الوجه: من الأول
-        good.push(r.d); set(good.length >= 2 ? 'ok' : 'bad', good.length >= 2 ? '✅ تم' : '👌 ممتاز، خليك ثابت…');
+        good.push(r.d); mark(good.length >= 2 ? 4 : 3); set(good.length >= 2 ? 'ok' : 'bad', good.length >= 2 ? '✅ تم' : '👌 ممتاز، خليك ثابت…');
         if (good.length >= 2) {
           const avg = good[0].map((_, k) => Math.round(good.reduce((a, d) => a + d[k], 0) / good.length * 1000) / 1000);
           store.set('face', avg); renderFaceBtn(); if (roomCode) send('profile', { face: avg });
@@ -2130,7 +2150,7 @@ async function faceGuide() {
         }
       }
     } catch (e) { console.warn(e); set('bad', MSG.none); }
-    await new Promise(r => setTimeout(r, 300));
+    await new Promise(r => setTimeout(r, 120));
   }
   faceGuideOn = false;
 }
@@ -2356,15 +2376,20 @@ fetch('/api/config').then(r => r.json()).then(c => { if (!cfg) { cfg = c; buildW
   const btn = $('recBtn'), sv = $('recSave'); let clip = null, svT = 0;
   if (!canRecord()) btn.hidden = true;
   const fmt = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
-  const stop = async () => {
+  const stop = async (byTap) => {
     btn.setAttribute('aria-pressed', 'false'); btn.classList.remove('on'); $('recTime').textContent = '';
     const r = await stopRec(); if (!r || !r.blob.size) return toast('ما انحفظ شي');
-    clip = r.blob; sv.textContent = `💾 احفظ اللقطة (${r.sec} ث)`; sv.hidden = false;
-    clearTimeout(svT); svT = setTimeout(() => { sv.hidden = true; }, 20000);
+    clip = r.blob; sv.textContent = `💾 احفظ اللقطة (${r.sec} ث)`;
+    // أول ما يوقف التسجيل: منفتح الحفظ لحاله (على الآيفون بتطلع «حفظ الفيديو» ← بتنزل عالصور)
+    if (byTap === true) {
+      const res = await saveClip(clip).catch(() => 'fail');
+      if (res === 'shared' || res === 'download') { toast(res === 'shared' ? 'اختار «حفظ الفيديو» ✅' : 'انحفظت اللقطة ✅'); return; }
+    }
+    sv.hidden = false; clearTimeout(svT); svT = setTimeout(() => { sv.hidden = true; }, 20000);
   };
   btn.onclick = () => {
     sfx.click?.();
-    if (recording()) return stop();
+    if (recording()) return stop(true);
     const ok = startRec({
       video, fx: $('fx'), gun: $('gunImg'), audio: recAudio,
       hud: () => { const mp = room?.players.find(p => p.id === meId); return `❤ ${Math.max(0, Math.round((me.hp || 0) * 5))}    ☠ ${mp?.kills || 0}`; },
