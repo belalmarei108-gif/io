@@ -479,7 +479,7 @@ function afterGate() {
   if (account && !skipVisit() && (!visit.color || !visit.face || !store.get('colorSet', false))) { loadFace().catch(() => {}); return setupSteps(afterGate); }
   if (!account) showLogin();
   // إذا كان بنص غرفة وطلع: منرجّعه لنفس المكان لحاله
-  else { const lr = store.get('lastRoom', null); if (lr && !lr.quit && Date.now() - lr.t < 20 * 60000 && !qs) setTimeout(() => { toast('جارٍ إعادتك إلى غرفتك…'); $('rejoin').click(); }, 300); }
+  else { const lr = store.get('lastRoom', null); if (lr && Date.now() - lr.t < 20 * 60000 && !qs) setTimeout(() => { toast('جارٍ إعادتك إلى غرفتك…'); $('rejoin').click(); }, 300); }
   // منحمّل نظام التصويب بالخلفية من هلق، عشان لما تفوت تلعب أو تتدرب تفتح فوراً
   setTimeout(() => { if (!vis.ready) initVision().catch(() => {}); }, 1500);
   if (isIOS && account && !store.get('permTip', false)) setTimeout(() => { if (!playing) openModal('permTip'); }, 1200);
@@ -729,6 +729,13 @@ function setLite(on) {
 const devKind = /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || (/Android/.test(navigator.userAgent) && !/Mobile/.test(navigator.userAgent)) ? 'tablet'
   : /Mobi|iPhone|Android/.test(navigator.userAgent) ? 'phone' : 'pc';
 document.body.dataset.dev = devKind;
+if (store.get('perfAt', 0) && Date.now() - store.get('perfAt', 0) > 2 * 86400000) { store.set('perfLvl', 0); store.set('perfAt', 0); } // تخفيف تلقائي قديم: منجرّب من جديد
+// الأجهزة القديمة (آيفون 11/XR وأقدم، والآيباد القديم): أخف إعدادات من أول مرة — كانت اللعبة تعلّق عليها
+{ const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const sw = Math.min(screen.width, screen.height), sh = Math.max(screen.width, screen.height);
+  const oldIos = ios && ((devKind !== 'tablet' && (devicePixelRatio || 1) < 3) || (devKind === 'tablet' && sh <= 1080));
+  const oldAnd = !ios && devKind !== 'pc' && ((navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 4);
+  if ((oldIos || oldAnd) && !(store.get('perfLvl', 0) >= 2)) store.set('perfLvl', 2); }
 // أجهزة ضعيفة كثير (آيباد 6/7، تلفونات قديمة): شاشة 1024×768 أو رام قليلة
 const veryWeak = (devKind === 'tablet' && Math.max(screen.width, screen.height) <= 1024 && /iPad|Macintosh/.test(navigator.userAgent))
   || (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 2;
@@ -737,12 +744,14 @@ if (veryWeak && !store.get('res', null)) prefs.res = '480';
 try { applySeason(veryWeak); } catch {} // زينة الموسم (على الأجهزة الضعيفة: بدون حركة)
 function applyQuality(fromDevice) {
   const dt = typeof device !== 'undefined' && device?.tier;
-  const vw = veryWeak || dt === 'vlow'; // آيباد 6 وأمثاله: دايماً خفيف حتى لو اختار جهاز أقوى
+  // perfLvl: الجهاز نفسه وقت اللعب (2 = علّق قبل → أخف شي). آيفون 11/XR وأقدم: خفيف من الأول
+  const pl = store.get('perfLvl', 0) | 0;
+  const vw = veryWeak || dt === 'vlow' || pl >= 2; // آيباد 6 وأمثاله: دايماً خفيف حتى لو اختار جهاز أقوى
   const q = prefs.qual === 'auto' ? (dt ? (dt === 'vlow' ? 'low' : dt) : weakDevice ? 'low' : 'med') : prefs.qual;
   document.body.dataset.q = q;
   document.body.classList.toggle('vweak', vw);
   setLite(q === 'low' || vw);
-  setPreferCpu(vw);
+  setPreferCpu(veryWeak || dt === 'vlow'); // المعالج بدل كرت الشاشة بس للآيباد القديم كتير
   if (vw) { setDetW(224); setPoses(2); if (prefs.res !== '480') { prefs.res = '480'; store.set('res', '480'); } }
   if (q === 'high' && !vw) setDetW(devKind === 'pc' ? 640 : 384);
   // التلفونات: الكاميرا 720 بتكفي (1080 بتسخّن التلفون بدون فايدة)
@@ -760,13 +769,26 @@ for (const ev of ['resize', 'orientationchange', 'pageshow', 'fullscreenchange',
 visualViewport?.addEventListener('resize', fixViewport);
 fixViewport();
 // إذا الفحص طلع بطيء وهو شغّال، منقلب للخفيف لحالنا ومننزّل دقة الكاميرا
+// «حسب كل جهاز»: وقت اللعب منراقب سرعة الفحص وسلاسة الشاشة. إذا علّق منخفّف خطوة خطوة لحالنا، ومنحفظها للمرة الجاية
+let perfBad = 0;
 setInterval(() => {
-  if (!detecting || prefs.qual !== 'auto' || document.body.classList.contains('lite') && prefs.res === '720') return;
-  if (vis.ms > 65) {
-    setLite(true);
-    if (+prefs.res > 720) { prefs.res = '720'; store.set('res', '720'); if (camStream) startCamera(true); }
+  if (!detecting || !playing || document.hidden || prefs.qual !== 'auto') { perfBad = 0; return; }
+  if (performance.now() - (enterGame.t || 0) < 12000) return; // أول ثواني (التحميل) ما منحكم
+  const jank = fxJankAvg(), lvl = store.get('perfLvl', 0) | 0;
+  const bad = vis.ms > 70 || jank > 50, awful = vis.ms > 120 || jank > 75;
+  perfBad = bad ? perfBad + 1 : 0;
+  if (perfBad < (awful ? 2 : 3)) return; // لازم يضل بطيء 8-12 ثانية ورا بعض (مش لحظة)
+  perfBad = 0; store.set('perfAt', Date.now());
+  if (lvl < 1) { store.set('perfLvl', 1); setLite(true); if (+prefs.res > 720) { prefs.res = '720'; store.set('res', '720'); if (camStream) startCamera(true); } return; }
+  if (lvl < 2) { // لسا بيعلّق: أخف شي (كاميرا 480، فحص أصغر، وجه أقل)
+    store.set('perfLvl', 2); applyQuality(); prefs.res = '480'; store.set('res', '480'); if (camStream) startCamera(true);
+    toast('خففنا الجودة عشان اللعبة تمشي أسلس على جهازك ✓');
   }
 }, 4000);
+// قديش الشاشة عم تتأخر (معدّل الوقت بين كل رسمة والتانية)
+let fxJ = [], fxPrev = 0;
+function fxJankNote(t) { if (fxPrev) { fxJ.push(t - fxPrev); if (fxJ.length > 60) fxJ.shift(); } fxPrev = t; }
+function fxJankAvg() { if (fxJ.length < 10) return 0; const a = [...fxJ].sort((x, y) => x - y); return a[Math.floor(a.length * 0.75)]; }
 
 // ---------- حلقة الفحص ----------
 let detecting = false, skip = 0, lastDet = 0;
@@ -852,9 +874,10 @@ function renderLobby() {
   $('deathRow').hidden = room.mode === 'duel' || room.mode === 'zombie';
   chips($('deathSel'), ['respawn', 'out'], room.death || 'respawn', v => v === 'respawn' ? '🔄 يرجع بعد 5 ثواني' : '👁 يطلع ويتفرّج');
   chips($('duration'), [3, 5, 10, 15, 20, 30, 45, 60, 90, 120], room.minutes || 10, v => v < 60 ? v + 'د' : v === 60 ? 'ساعة' : v === 90 ? 'ساعة ونص' : 'ساعتين');
-  { const n = room.rounds || 1, m = room.minutes || 10, tot = n * m, h = Math.floor(tot / 60), mm = tot % 60;
-    if (lang === 'en') { $('durTotal').textContent = `⏱ ${n} round${n === 1 ? '' : 's'} × ${m} min = ${h ? h + ' h ' : ''}${mm || !h ? mm + ' min' : ''} approx.`; }
-    else $('durTotal').textContent = `⏱ ${n} ${n === 1 ? 'جولة' : n === 2 ? 'جولتان' : n <= 10 ? 'جولات' : 'جولة'} × ${m} دقيقة = ${h ? h + ' ساعة' + (mm ? ' و' : '') : ''}${mm || !h ? mm + ' دقيقة' : ''} تقريبًا`; }
+  { const n = room.rounds || 1, m = room.minutes || 10, per = Math.max(30, Math.round(m * 60 / n)), pm = Math.floor(per / 60), ps = per % 60;
+    const each = lang === 'en' ? `${pm ? pm + ' min' : ''}${ps ? ' ' + ps + ' s' : ''}`.trim() : `${pm ? pm + ' دقيقة' : ''}${pm && ps ? ' و' : ''}${ps ? ps + ' ثانية' : ''}`;
+    const tot = m < 60 ? (lang === 'en' ? m + ' min' : m + ' دقيقة') : m === 60 ? (lang === 'en' ? '1 hour' : 'ساعة') : m === 90 ? (lang === 'en' ? '1.5 hours' : 'ساعة ونص') : (lang === 'en' ? '2 hours' : 'ساعتين');
+    $('durTotal').textContent = lang === 'en' ? `⏱ ${tot} ÷ ${n} round${n === 1 ? '' : 's'} = each round ${each}` : `⏱ ${tot} ÷ ${n} ${n === 1 ? 'جولة' : n === 2 ? 'جولتين' : 'جولات'} = كل جولة ${each}`; }
   if (document.activeElement !== $('lobbyName')) $('lobbyName').value = mine?.name || prefs.name;
   const notReady = room.players.filter(p => !p.ready && !p.offline && p.id !== room.host);
   $('startBtn').disabled = room.players.length < 2 || notReady.length > 0;
@@ -954,7 +977,7 @@ addEventListener('pagehide', stopCamera);
 // برا اللعب: الكاميرا والمايك بينطفوا بعد 40 ثانية (كانوا يضلّوا شغالين بالرئيسية = سخونة وشحن)
 { let idle = 0; setInterval(() => {
   const busyCam = !$('shirtModal').hidden || !$('faceModal').hidden || recording?.();
-  if (!camStream || playing || busyCam) { idle = 0; return; }
+  if (!camStream || playing || roomCode || busyCam) { idle = 0; return; } // بالغرفة: الكاميرا بتضل جاهزة عشان أول ما تبلّش الجولة تكون شغّالة (مش سودا)
   if ((idle += 5) >= 40) { idle = 0; stopCamera(); }
 }, 5000); }
 // التطبيق راح عالخلفية (قفلت الشاشة أو طلعت): منطفي الكاميرا بعد 20 ثانية إذا مش عم تلعب
@@ -1019,10 +1042,15 @@ function goFull(lockIt = true) {
 
 // ---------- الدخول للعب ----------
 function enterGame(title) {
+  enterGame.t = performance.now();
   refillMags();
   playing = true; streak = 0; marks.clear(); if (!room || (room.round || 1) <= 1) { bestStreak = 0; matchXp = 0; } nextRoundAt = 0; lastBeep = -1;
   $('feed').innerHTML = '';
   $('stage').appendChild(video);
+  // الكاميرا لازم تكون شغّالة من أول لحظة (كانت تطلع سودا كم ثانية): إذا انطفت منرجّع نشغّلها فورًا
+  { const live = camStream && camStream.getVideoTracks().some(t => t.readyState === 'live');
+    if (!live) startCamera().then(() => { video.play().catch(() => {}); if (!detecting) startDetectLoop(); }).catch(() => {});
+    else video.play().catch(() => {}); }
   show('game'); relayout(); goFull(); // بتلف لحالها بالعرض (أندرويد). الآيفون: «أدر الهاتف بالعرض»
   if (!store.get('coachDone', false)) setTimeout(startCoach, 900);
   if (room?.mode === 'teams' && !practice) {
@@ -1128,10 +1156,13 @@ function fireOnce() {
     per.set(h.pose, cur);
   }
   bloom = Math.min(0.06, bloom + w.spread * 0.5 + (w.auto ? 0.004 : 0.008));
+  // نص الدائرة (المؤشر) هو اللي بيقرّر: إذا مصوّب عالراس بالزبط → راس (كانت الطلقة تنحرف عالجسم وما يموت)
+  const c0 = hitAt(0.5, 0.5);
+  if (c0) { const cur = per.get(c0.pose) || { n: 0, zones: {}, size: c0.size, pose: c0.pose }; cur.n += 2; cur.center = c0.zone; per.set(c0.pose, cur); }
   let best = null; for (const v of per.values()) if (!best || v.n > best.n) best = v;
   const who0 = best ? identify(best.pose) : null;
   { const [gx, gy] = gauss(); const hitIt = !!best && !(w.melee && best.size < cfg.game.meleeMinSize) && !!who0 && !who0.none && !who0.ally && !who0.unsure;
-    addShotFx(gx * spread * 0.4, gy * spread * 0.4, hitIt, best?.zones?.head > 0, w.melee);
+    addShotFx(gx * spread * 0.4, gy * spread * 0.4, hitIt, best?.zones?.head > 0 || best?.center === 'head', w.melee);
     if (hitIt) (w.melee ? sfx.stab : sfx.impact)(); else if (!w.melee) sfx.ricochet(); }
   const msg = {};
   if (best && w.melee && best.size < cfg.game.meleeMinSize) { toast('اقترب أكثر لتضرب بالسكين'); best = null; }
@@ -1141,7 +1172,7 @@ function fireOnce() {
     if (who?.ally) { toast('هذا من فريقك!'); }
     else if (who?.none) { notPlayerToast(); }
     else if (who) {
-      const zone = Object.entries(best.zones).sort((a, b) => b[1] - a[1])[0][0];
+      const zone = best.center === 'head' || best.zones.head ? 'head' : best.center || Object.entries(best.zones).sort((a, b) => b[1] - a[1])[0]?.[0] || 'body';
       Object.assign(msg, { target: who.id, zone, size: +best.size.toFixed(3), pellets: best.n });
       // إظهار الإصابة فوراً على تلفونك بدون ما نستنى السيرفر
       predicted = performance.now();
@@ -1392,7 +1423,7 @@ async function faceTick() {
     if (b.d < 0.55 && (!s2 || s2.d - b.d > 0.06)) { faceHit.set(idx, { id: b.p.id, t: performance.now(), x: hx, y: hy }); idCache.delete(idx); }
   } catch (e) { console.warn('face', e); } finally { faceBusy = false; }
 }
-setInterval(faceTick, document.body.classList.contains('vweak') ? 2000 : 900);
+setInterval(() => { if (document.body.classList.contains('vweak') && performance.now() - (faceTick.lastW || 0) < 2500) return; faceTick.lastW = performance.now(); faceTick(); }, 900);
 // التعرّف الثابت: منتذكّر آخر قراءات لنفس الشخص. إذا مرة طلع «معك» ومرة «ضدك» خلال ثانية ونص
 // منعتبره مش أكيد (ما منطخ زميلك بالغلط، وما بيقلب الاسم كل شوي)
 const idHist = new Map();
@@ -1768,10 +1799,10 @@ function addShotFx(dx, dy, hit, head, melee) {
 }
 function drawFx() {
   // برا اللعب: ما منرسم 60 مرة بالثانية عالفاضي (سخونة وشحن)، منتفقّد كل نص ثانية بس
-  if (!playing || document.hidden) { setTimeout(() => requestAnimationFrame(drawFx), 500); return; }
+  if (!playing || document.hidden) { fxPrev = 0; setTimeout(() => requestAnimationFrame(drawFx), 500); return; }
   requestAnimationFrame(drawFx);
   // توفير بطارية وحرارة: التلفون بيرسم 30 مرة بالثانية بس (شاشات الآيفون 120Hz كانت ترسم 120 مرة)
-  const tf = performance.now();
+  const tf = performance.now(); fxJankNote(tf);
   if (tf - fxLast < (devKind === 'pc' ? 0 : document.body.classList.contains('vweak') ? 50 : 33)) return;
   fxLast = tf;
   // ما في ناس ولا طلقات ولا قنبلة وكانت الشاشة فاضية: ما في داعي نرسم

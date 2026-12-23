@@ -163,7 +163,7 @@ export function hitAt(nx, ny) {
     }
     const noMask = !p.mask;
     const hd = p.head ? Math.hypot(pt.x - p.head.x, pt.y - p.head.y) : Infinity;
-    const inHead = hd <= (p.head?.r || 0) * 1.3; // أوسع شوي: الشخص بيتحرك بين فحص والثاني
+    const inHead = hd <= (p.head?.r || 0) * 1.45 || (p.head && pt.y < p.head.y && pt.y > p.head.y - p.head.r * 2 && Math.abs(pt.x - p.head.x) < p.head.r * 1.2); // مع الجبهة والشعر // أوسع شوي: الشخص بيتحرك بين فحص والثاني
     const inTorso = p.torso && (inPoly(pt, p.torso) || inPoly(pt, grow(p.torso, 1.18)));
     // سماكة الأطراف حسب عرض الكتفين
     let limbD = Infinity, thick = 0;

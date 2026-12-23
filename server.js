@@ -342,8 +342,8 @@ function startRound(r) {
   for (const t of r.respawnTimers.values()) clearTimeout(t); r.respawnTimers.clear();
   r.round++;
   r.phase = 'playing';
-  // المضيف بيختار مدة كل جولة (والجولات كلها بتنلعب لآخرها)
-  const mins = r.minutes || config.game.matchMinutes;
+  // المضيف بيختار مدة اللعبة كلها، وبتتقسم على عدد الجولات (ساعة ÷ 9 جولات = كل جولة 6:40)
+  const mins = Math.max(0.5, (r.minutes || config.game.matchMinutes) / Math.max(1, r.rounds || 1));
   r.goAt = Date.now() + 3600;           // عد تنازلي 3-2-1 قبل الجولة (ممنوع الطخ)
   r.endsAt = r.goAt + mins * 60000;
   if (r.mode === 'zombie') { // كل جولة: زومبي واحد عشوائي والباقي بشر

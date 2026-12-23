@@ -54,3 +54,10 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
 - Reply in Arabic, then he tests on his iPhone 15.
 - First visit: logo + START → «اختر لغتك / Choose your language» screen (once, `tt.langAsked`, preselected from the phone language; English switches live via `liveEn`), then login/colour/face.
 - **English option** (`public/js/i18n.js` + `public/js/en.js`): 🌐 «اللغة · Language» chip on home/login/settings; `tt.lang`='en' translates every Arabic text node/attribute live (MutationObserver) from the EN dictionary, sets dir=ltr, and reloads on switch. **When you add new Arabic text, add its English to en.js** (exact string or fragment). Canvas text uses `T()`. CSS `content:` texts need an `html.lang-en` override.
+
+## Dec 23 notes
+- Room time = TOTAL game time; each round = minutes ÷ rounds (server startRound). Lobby shows "كل جولة X".
+- Old devices: `tt.perfLvl` (2 = lightest: vweak, 480 camera). Set up-front for iPhone XR/11 and older (dpr<3), iPads ≤1080, weak Android. A runtime monitor (vis.ms / frame jank, 12s after enterGame) lowers it while playing; a level set by the monitor expires after 2 days.
+- The camera stays on while in a room (not just in play), and enterGame restarts it if it's dead → no black screen at round start.
+- Shots: crosshair centre (hitAt(0.5,0.5)) decides the zone; head wins → headshot kill in every mode, including practice. The head zone includes the forehead.
+- Reopening the game within 20 min always rejoins lastRoom, even after quit.

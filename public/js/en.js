@@ -504,6 +504,7 @@ export const EN = {
   'فُتّ معهم! 🎯': "You're in! 🎯",
   'وقّف التلفون (بالطول)': 'Hold the phone upright', 'السكان بيكون أدق والتلفون واقف': 'Scanning is more accurate with the phone upright', '📱 وقّف التلفون بالطول': '📱 Hold the phone upright',
   'لون الأواعي والسكان والتلفون واقف': 'Clothes colour and scans are done with the phone upright', '📱 خلّي التلفون واقف (بالطول) لحد ما تخلص': '📱 Keep the phone upright until you finish', '↔️ هلق رجّع التلفون بالعرض': '↔️ Now turn the phone sideways again',
+  'مدة اللعبة كلها': 'Total game time', 'خففنا الجودة عشان اللعبة تمشي أسلس على جهازك ✓': 'We lowered the quality so the game runs smoother on your device ✓',
   'كاميرا': 'Camera', 'لونك مش موجود؟': 'Colour not here?',
   'اختر لون أواعيك. إذا لونك مش موجود بالمربعات، صوّر أواعيك بالكاميرا 📸': "Choose your clothes colour. If it isn't in the squares, scan your clothes with the camera 📸",
   'انظر إلى الكاميرا، وخلّي وجهك كله جوّا الدائرة — رح يتصوّر لحاله.': 'Look at the camera and keep your whole face inside the circle — it scans automatically.',
