@@ -1,7 +1,7 @@
 // اللغة: عربي (الأصل) أو إنجليزي. الإنجليزي بيترجم كل نص بالصفحة (وكل نص جديد بيطلع) من قاموس en.js.
 import { EN } from './en.js';
 
-export const lang = (() => { try { return JSON.parse(localStorage.getItem('tt.lang')) || 'ar'; } catch { return 'ar'; } })();
+export let lang = (() => { try { return JSON.parse(localStorage.getItem('tt.lang')) || 'ar'; } catch { return 'ar'; } })();
 export function setLang(l) { try { localStorage.setItem('tt.lang', JSON.stringify(l)); } catch {} location.reload(); }
 
 const AR = /[\u0600-\u06FF]/;
@@ -35,7 +35,7 @@ function walk(root) {
   let n; while ((n = w.nextNode())) n.nodeType === 3 ? doText(n) : doEl(n);
 }
 
-if (lang === 'en') {
+export function startEn() {
   document.documentElement.lang = 'en';
   document.documentElement.dir = 'ltr';
   document.documentElement.classList.add('lang-en');
@@ -52,3 +52,6 @@ if (lang === 'en') {
   };
   if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
 }
+if (lang === 'en') startEn();
+// تبديل للإنجليزي بدون ما نعيد تحميل الصفحة (أول مرة من شاشة اللغة)
+export function liveEn() { if (lang === 'en') return; lang = 'en'; cache.clear(); try { localStorage.setItem('tt.lang', JSON.stringify('en')); } catch {} startEn(); }

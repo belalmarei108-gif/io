@@ -1,5 +1,5 @@
 // طخطخة — منطق اللعبة على التلفون
-import { lang, setLang, T } from './i18n.js';
+import { lang, setLang, T, liveEn } from './i18n.js';
 import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx, winSong, stopWinSong, recAudio, heartbeat, stopHeart, killConfirm } from './audio.js';
 import { SKINS, drawSkin } from './skins.js';
 import { initVoice, setMicGain, setVoiceVolume, startTalk, stopTalk, playVoice, setMicStream, wakeAudio } from './voice.js';
@@ -332,7 +332,9 @@ $('setBtn').onclick = () => { loadSettings(); openModal('setModal'); };
 // ---------- شاشة البداية: أول كبسة بتشغّل الأغنية وبتطلب الكاميرا والمايك والموقع ----------
 function gateRow(id, st) { const li = $(id); if (!li) return; li.className = st === true ? 'ok' : st === false ? 'no' : st === 0 ? 'wait' : ''; li.querySelector('em').textContent = st === true ? '✓' : st === false ? '✗' : st === 0 ? '…' : ''; }
 async function openGate() {
-  const g = $('gate'); if (g.dataset.busy) return; g.dataset.busy = '1';
+  const g = $('gate'); if (g.dataset.busy) return;
+  if (!store.get('langAsked', false)) { g.dataset.busy = '1'; await askLang(); delete g.dataset.busy; } // بعد اللوغو وكبسة START: اختيار اللغة (مرة وحدة)
+  g.dataset.busy = '1';
   goFull(); // من أول كبسة: شاشة كاملة وبالعرض (أندرويد). الآيفون ما بيسمح
   if (!camStream) setSession('playback');
   if (musicSetup()) syncMusic();
@@ -2379,9 +2381,16 @@ fetch('/api/config').then(r => r.json()).then(c => { if (!cfg) { cfg = c; buildW
 // ---------- اللغة: عربي / English ----------
 for (const id of ['langBtn', 'langBtn2', 'langBtn3']) { const b = $(id); if (!b) continue; b.querySelector('b').textContent = lang === 'en' ? 'عربي' : 'English'; b.onclick = () => { sfx.click?.(); setLang(lang === 'en' ? 'ar' : 'en'); }; }
 
-// ---------- اختيار اللغة: أول مرة بس، قبل كل شي ----------
-if (!store.get('langAsked', false)) {
-  const m = $('langModal'); m.hidden = false;
-  const guess = localStorage.getItem('tt.lang') ? lang : (/^ar\b/i.test(navigator.language || '') ? 'ar' : 'en');
-  m.querySelectorAll('[data-l]').forEach(b => { b.classList.toggle('on', b.dataset.l === guess); b.onclick = () => { store.set('langAsked', true); if (b.dataset.l !== lang) setLang(b.dataset.l); else m.hidden = true; }; });
+// ---------- اختيار اللغة: أول مرة بس، بعد كبسة START ----------
+function askLang() {
+  return new Promise(done => {
+    const m = $('langModal'); m.hidden = false;
+    const guess = localStorage.getItem('tt.lang') ? lang : (/^ar\b/i.test(navigator.language || '') ? 'ar' : 'en');
+    m.querySelectorAll('[data-l]').forEach(b => { b.classList.toggle('on', b.dataset.l === guess); b.onclick = () => {
+      sfx.click?.(); store.set('langAsked', true); m.hidden = true;
+      if (b.dataset.l === 'en') liveEn(); else if (lang !== 'ar') return setLang('ar');
+      document.querySelectorAll('.lang-chip b, #langBtn2 b').forEach(x => x.textContent = lang === 'en' ? 'عربي' : 'English');
+      done();
+    }; });
+  });
 }

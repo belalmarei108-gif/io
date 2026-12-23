@@ -48,4 +48,5 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
 - Inside Instagram: show "انتقل إلى سفاري/كروم" button (x-safari-https on iOS, intent:// on Android) + arrow guide to ⋯ as fallback.
 - Every grenade warns enemies nearby ("اهرب اهرب").
 - Reply in Arabic, then he tests on his iPhone 15.
+- First visit: logo + START → «اختر لغتك / Choose your language» screen (once, `tt.langAsked`, preselected from the phone language; English switches live via `liveEn`), then login/colour/face.
 - **English option** (`public/js/i18n.js` + `public/js/en.js`): 🌐 «اللغة · Language» chip on home/login/settings; `tt.lang`='en' translates every Arabic text node/attribute live (MutationObserver) from the EN dictionary, sets dir=ltr, and reloads on switch. **When you add new Arabic text, add its English to en.js** (exact string or fragment). Canvas text uses `T()`. CSS `content:` texts need an `html.lang-en` override.
