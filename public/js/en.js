@@ -490,6 +490,11 @@ export const EN = {
   'تصويب': 'Aim',
   // ---------- اللغة ----------
   'اللغة': 'Language',
+  'كاميرا': 'Camera', 'لونك مش موجود؟': 'Colour not here?',
+  'اختر لون أواعيك. إذا لونك مش موجود بالمربعات، صوّر أواعيك بالكاميرا 📸': "Choose your clothes colour. If it isn't in the squares, scan your clothes with the camera 📸",
+  'انظر إلى الكاميرا، وخلّي وجهك كله جوّا الدائرة — رح يتصوّر لحاله.': 'Look at the camera and keep your whole face inside the circle — it scans automatically.',
+  'ضع وجهك كله داخل الدائرة': 'Put your whole face inside the circle', 'خلّي الضو على وجهك': 'Get some light on your face',
+  'لازم يبيّن وجهك كله (الحواجب والتم والحنك)': 'Your whole face must show (brows, mouth and chin)', '👌 ممتاز، خليك ثابت…': '👌 Great, hold still…',
   '،': ',', 'خفيفة جداً': 'Very light', 'خفيفة': 'Light', '(أنت)': '(you)', 'المضيف': 'Host', 'للأزرق': 'to Blue', 'للأحمر': 'to Red',
   'صوت': 'vote', 'أصوات': 'votes', 'اكتب رسالة لفريقك…': 'Write a message to your team…', 'إرسال': 'Send', 'الأزرق': 'Blue', 'الأحمر': 'Red',
   '— معك:': '— with you:', '— معك': '— with you', '(طلقة براسك)': '(headshot)', '· منقطع': '· offline', '⚠ عدو:': '⚠ Enemy:', '⚠ عدو': '⚠ Enemy', '(قائد العدو)': '(enemy leader)',

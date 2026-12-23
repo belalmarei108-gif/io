@@ -3,7 +3,7 @@ import { lang, setLang, T } from './i18n.js';
 import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx, winSong, stopWinSong, recAudio, heartbeat, stopHeart, killConfirm } from './audio.js';
 import { SKINS, drawSkin } from './skins.js';
 import { initVoice, setMicGain, setVoiceVolume, startTalk, stopTalk, playVoice, setMicStream, wakeAudio } from './voice.js';
-import { loadFace, faceDescriptor, faceDist, faceReady, faceBox } from './face.js';
+import { loadFace, faceDescriptor, faceDist, faceReady, faceBox , faceFull } from './face.js';
 import { startRec, stopRec, saveClip, recording, canRecord } from './record.js';
 import { setBoost, setDetW, setPoses, setPreferCpu, initVision, detect, hitAt, predShift, headBox, torsoColor, centerColor, colorDist, shirtDist, hexRgb, chroma, rgbHex, state as vis } from './vision.js';
 import { GUNS_SVG, SIGHTS } from './guns.js';
@@ -462,12 +462,12 @@ function openColorStep(then) {
   const list = $('dvList'), m = $('devModal');
   m.querySelector('h2').textContent = 'الخطوة 1: لون ملابسك'; $('dvBack').hidden = true;
   $('dvSub').textContent = 'اختر لون الملابس التي تلبسها الآن، ليعرفك فريقك';
-  $('dvSub').textContent = 'كل مرة تدخل: اختر لون التيشيرت اللي لابسه الآن (أو صوّره بالكاميرا، أدق)';
+  $('dvSub').textContent = 'اختر لون أواعيك. إذا لونك مش موجود بالمربعات، صوّر أواعيك بالكاميرا 📸';
   const cam = document.createElement('button'); cam.type = 'button'; cam.className = 'btn primary dv-cam'; cam.textContent = '📸 صوّر أواعيك (الأدق)';
   cam.onclick = () => { m.hidden = true; shirtDone = () => { if (store.get('colorSet', false)) { cam.remove(); list.onclick = null; m.querySelector('h2').textContent = 'ما نوع جهازك؟'; then?.(); } else m.hidden = false; }; $('pickShirt').click(); };
   document.querySelector('.dv-cam')?.remove(); list.before(cam);
-  list.innerHTML = SWATCHES.map(c => `<button type="button" class="dv-opt dv-sw" style="--c:${c}" data-c="${c}" aria-label="لون"></button>`).join('');
-  list.onclick = e => { const c = e.target.closest('[data-c]')?.dataset.c; if (!c) return; sfx.click?.(); prefs.color = c; store.set('color', c); store.set('colorSet', true); renderSwatches(); list.onclick = null; document.querySelector('.dv-cam')?.remove(); m.querySelector('h2').textContent = 'ما نوع جهازك؟'; m.hidden = true; then?.(); };
+  list.innerHTML = `<button type="button" class="dv-opt dv-camtile" data-cam><span>📸</span><b>كاميرا</b><small>لونك مش موجود؟</small></button>` + SWATCHES.map(c => `<button type="button" class="dv-opt dv-sw" style="--c:${c}" data-c="${c}" aria-label="لون"></button>`).join('');
+  list.onclick = e => { if (e.target.closest('[data-cam]')) return cam.onclick(); const c = e.target.closest('[data-c]')?.dataset.c; if (!c) return; sfx.click?.(); prefs.color = c; store.set('color', c); store.set('colorSet', true); renderSwatches(); list.onclick = null; document.querySelector('.dv-cam')?.remove(); m.querySelector('h2').textContent = 'ما نوع جهازك؟'; m.hidden = true; then?.(); };
   m.hidden = false;
 }
 function afterGate() {
@@ -2089,7 +2089,7 @@ async function openFace(then, required) {
   // أول مرة: لازم يصوّر (زر «لاحقًا» بيطلع بس إذا صار خطأ)
   $('faceClose').hidden = !!required;
   $('faceModal').querySelector('h2').textContent = required ? 'الخطوة 2: صوّر وجهك' : 'صوّر وجهك';
-  openModal('faceModal'); $('faceP').textContent = 'انظر إلى الكاميرا — رح يتصوّر وجهك لحاله.';
+  openModal('faceModal'); $('faceP').textContent = 'انظر إلى الكاميرا، وخلّي وجهك كله جوّا الدائرة — رح يتصوّر لحاله.';
   $('faceTake').disabled = false; delete $('faceTake').dataset.tries; delete $('faceTake').dataset.busy;
   loadFace().catch(() => {});
   try {
@@ -2110,25 +2110,25 @@ async function faceGuide() {
   const set = (st, txt) => { ov.dataset.st = st; const hn = $('faceHint'); hn.textContent = st === 'ok' ? '✅ تم' : st === 'try' ? 'حط وجهك بنص الدائرة' : txt; hn.dataset.st = st; if (!b.dataset.busy) { if (st === 'ok' || st === 'try') b.dataset.ready = '1'; b.disabled = !b.dataset.ready; b.textContent = b.dataset.ready ? '📸 اضغط الآن' : txt; } };
   b.dataset.ready = '1'; faceSnap = null; set('wait', 'ضع وجهك داخل الدائرة'); // الزر شغّال من أول لحظة
   try { await loadFace(); } catch { set('bad', 'تعذّر التحميل — تأكد من الإنترنت'); $('faceClose').hidden = false; faceGuideOn = false; return; }
-  const t0 = performance.now(); let seen = 0;
+  // لازم يقرأ الوجه كامل مرتين ورا بعض (ونفس الشخص) قبل ما يحفظ — مش عين أو نص وجه
+  const t0 = performance.now(); const good = []; let skipShown = false;
+  const MSG = { none: 'ضع وجهك كله داخل الدائرة', weak: 'خلّي الضو على وجهك', center: 'حرّك وجهك لنص الدائرة', far: 'قرّب وجهك أكثر', partial: 'لازم يبيّن وجهك كله (الحواجب والتم والحنك)' };
   while (!$('faceModal').hidden && faceStream) {
-    const late = performance.now() - t0 > 2500;
-    if (performance.now() - t0 > 6000) { $('faceTake').click(); break; } // ما شافه بـ6 ثواني: منصوّر ومنكمّل لحاله (ما في تعليق)
+    if (!skipShown && performance.now() - t0 > 15000) { skipShown = true; $('faceClose').hidden = false; } // بعد 15 ثانية: «لاحقًا» عشان ما يعلق
     try {
-      if (b.dataset.busy) { await new Promise(r => setTimeout(r, 300)); continue; }
-      const f = cam.videoWidth ? await faceBox(cam) : null;
-      if (f) seen++;
-      if (!f) set(late ? 'try' : 'bad', late ? '📸 اضغط الآن' : 'ضع وجهك داخل الدائرة');
-      else if (Math.abs(f.cx - 0.5) > 0.26 || Math.abs(f.cy - 0.5) > 0.3) set('bad', 'حرّك وجهك لنص الدائرة');
-      else if (f.w < 0.14 && f.h < 0.18) set('bad', 'قرّب وجهك أكثر');
+      const r = cam.videoWidth ? await faceFull(cam) : { why: 'none' };
+      if (!r.d) { good.length = 0; set('bad', MSG[r.why] || MSG.none); }
       else {
-        set('ok', '✅ اضغط الآن');
-        // متل Face ID: أول ما الدائرة تخضر منقرأ الوجه ومنحفظه لحاله (والزر كمان بيشتغل)
-        faceSnap = snapFrame(cam, faceSnap);
-        $('faceTake').click(); break; // متل Face ID: شاف وجهك = خلص، بدون كبسة
+        if (good.length && faceDist(good[good.length - 1], r.d) > 0.5) good.length = 0; // مش نفس الوجه: من الأول
+        good.push(r.d); set(good.length >= 2 ? 'ok' : 'bad', good.length >= 2 ? '✅ تم' : '👌 ممتاز، خليك ثابت…');
+        if (good.length >= 2) {
+          const avg = good[0].map((_, k) => Math.round(good.reduce((a, d) => a + d[k], 0) / good.length * 1000) / 1000);
+          store.set('face', avg); renderFaceBtn(); if (roomCode) send('profile', { face: avg });
+          vibrate?.(30); toast('تم حفظ وجهك ✅'); await new Promise(r => setTimeout(r, 500)); closeFace(); break;
+        }
       }
-    } catch (e) { console.warn(e); set(late ? 'try' : 'bad', late ? '📸 اضغط الآن' : 'ضع وجهك داخل الدائرة'); }
-    await new Promise(r => setTimeout(r, 400));
+    } catch (e) { console.warn(e); set('bad', MSG.none); }
+    await new Promise(r => setTimeout(r, 300));
   }
   faceGuideOn = false;
 }
@@ -2136,6 +2136,7 @@ function closeFace() { faceStream?.getTracks().forEach(t => t.stop()); faceStrea
 $('faceBtn').onclick = () => { sfx.click?.(); openFace(); };
 $('faceClose').onclick = closeFace;
 $('faceTake').onclick = () => {
+  return; // الوجه بيتسجّل لحاله بس لما يبيّن كامل (faceGuide)
   const b = $('faceTake'); if (b.dataset.busy) return; b.dataset.busy = '1';
   // كبسة وحدة بتكفي: منصوّر هلق ومنكمّل فوراً، وقراءة الوجه بتصير بالخلفية
   const shots = [faceSnap, snapFrame($('faceCam'))].filter(Boolean);

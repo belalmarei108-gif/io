@@ -1643,3 +1643,9 @@ html.lang-en #game #markBtn::after{content:'Aim'!important}
 html.lang-en #gate.asking .gt-perms::before{content:'Allow us to use:'}
 /* المسدس اللي بالإيد معكوس (بلال): بوزه لليمين، بنفس مكانه */
 body.fpimg:not(.ads)[data-w=pistol] #game #viewmodel{scale:-1 1!important;transform-origin:50% 21.5%!important}
+/* مربع الكاميرا جنب الألوان (خطوة لون الأواعي) */
+.dv-camtile{aspect-ratio:1;min-height:70px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:linear-gradient(160deg,#ff5a36,#d8321a)!important;border:3px solid #fff!important;border-radius:16px!important;color:#fff;padding:4px!important}
+.dv-camtile span{font-size:26px;line-height:1}
+.dv-camtile b{font:900 14px/1.1 Cairo,system-ui,sans-serif}
+.dv-camtile small{font:700 10px/1.1 Cairo,system-ui,sans-serif;opacity:.9}
+#devModal .dv-list:has(.dv-camtile){grid-template-columns:repeat(6,minmax(52px,1fr))}
