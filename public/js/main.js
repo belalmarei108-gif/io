@@ -19,7 +19,7 @@ const SWATCHES = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c0
 // ---------- التفضيلات ----------
 // كل إشي بنسأله مرة وحدة (الحساب، الجهاز، الأذونات، الشرح، التنبيه) بينحفظ للأبد.
 // سفاري بيمسح localStorage إذا ما فتحت الموقع 7 أيام، فمنعمل نسخة احتياطية بكوكي من السيرفر (بتعيش سنتين) ومنرجّع منها.
-const KEEP = ['account', 'device', 'colorSet', 'xp', 'permsAsked', 'coachDone', 'preOk', 'preOk2', 'token', 'name', 'color', 'rawColor', 'face', 'faceAsked', 'camOK', 'qual', 'res', 'permTip'];
+const KEEP = ['account', 'device', 'colorSet', 'xp', 'permsAsked', 'coachDone', 'preOk', 'preOk2', 'token', 'name', 'color', 'rawColor', 'face', 'faceAsked', 'camOK', 'qual', 'res', 'permTip', 'lang', 'langAsked'];
 try {
   const m = document.cookie.match(/(?:^|; )ttb=([^;]*)/);
   if (m) { const b = JSON.parse(decodeURIComponent(m[1])); for (const k of KEEP) if (b[k] != null && localStorage.getItem('tt.' + k) == null) localStorage.setItem('tt.' + k, JSON.stringify(b[k])); }
@@ -2378,3 +2378,10 @@ fetch('/api/config').then(r => r.json()).then(c => { if (!cfg) { cfg = c; buildW
 
 // ---------- اللغة: عربي / English ----------
 for (const id of ['langBtn', 'langBtn2', 'langBtn3']) { const b = $(id); if (!b) continue; b.querySelector('b').textContent = lang === 'en' ? 'عربي' : 'English'; b.onclick = () => { sfx.click?.(); setLang(lang === 'en' ? 'ar' : 'en'); }; }
+
+// ---------- اختيار اللغة: أول مرة بس، قبل كل شي ----------
+if (!store.get('langAsked', false)) {
+  const m = $('langModal'); m.hidden = false;
+  const guess = localStorage.getItem('tt.lang') ? lang : (/^ar\b/i.test(navigator.language || '') ? 'ar' : 'en');
+  m.querySelectorAll('[data-l]').forEach(b => { b.classList.toggle('on', b.dataset.l === guess); b.onclick = () => { store.set('langAsked', true); if (b.dataset.l !== lang) setLang(b.dataset.l); else m.hidden = true; }; });
+}
