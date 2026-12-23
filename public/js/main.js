@@ -451,8 +451,8 @@ function setDevice(d) {
 $('optDev').onclick = () => { saveSettings(); $('setModal').hidden = true; openDevPicker(); };
 if (device) $('optDevName').textContent = device.name;
 // الخطوات مرة وحدة بالعمر وبالترتيب، كل وحدة لحالها: الجهاز ← لون التيشيرت ← الرئيسية
-// اللون والوجه بس أول مرة. بعدها START بيفوّته على طول (بلال طلب هيك)، ويقدر يغيّرهم من الغرفة
-const visit = { color: true, face: !!store.get('faceAsked', false) };
+// كل مرة بيفوت عاللعبة: لون الأواعي + بصمة الوجه من جديد (بلال طلب هيك: يمكن حدا تاني ماسك التلفون أو غيّر أواعيه)
+const visit = { color: false, face: false };
 const skipVisit = () => store.get('skipSetup', false) || (() => { const lr = store.get('lastRoom', null); return lr && Date.now() - lr.t < 20 * 60000; })(); // راجع لنص مباراة: ما منعطّله
 function setupSteps(done) {
   if (skipVisit()) { visit.color = visit.face = true; }
@@ -2117,7 +2117,7 @@ let faceThen = null;
 async function openFace(then, required) {
   faceThen = then || null;
   // أول مرة: لازم يصوّر (زر «لاحقًا» بيطلع بس إذا صار خطأ)
-  $('faceClose').hidden = false; // «لاحقًا» دايمًا موجود: ما بيعلق أبدًا
+  $('faceClose').hidden = !!required; // إجباري كل دخلة. «لاحقًا» بيطلع بس إذا ما زبط خلال 15 ثانية (عشان ما يعلق)
   $('faceModal').querySelector('h2').textContent = required ? 'الخطوة 2: صوّر وجهك' : 'صوّر وجهك';
   openModal('faceModal'); $('faceP').textContent = 'اتّبع الخطوات، وبيتصوّر وجهك لحاله:';
   $('faceTake').disabled = false; delete $('faceTake').dataset.tries; delete $('faceTake').dataset.busy;

@@ -38,7 +38,7 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
 
 ## Things Belal cares about (keep them working)
 - Ask things **once in a lifetime** (login, permissions, tutorial, pre-play notice). Never nag.
-- Shirt colour + face scan: asked **only the first time** (Belal changed his mind: START must go straight in). Changeable from the lobby. Face step always has «لاحقًا». Tests set `tt.skipSetup`.
+- Shirt colour + face scan: **required on every visit** again (Belal: another person may be holding the phone / changed clothes). Skipped only when auto-returning to a match within 20 min. «لاحقًا» on the face step only appears after 15s. Tests set `tt.skipSetup`.
 - Face scan saves only a **full frontal face** (`faceFull` in face.js: score ≥0.6, all 68 landmarks inside, read twice and consistent), automatically, no button, with 3 guide steps + live hints (قرّب / بعّد / لا تلف وجهك). Colour step has a 📸 camera tile next to the colours.
 - Held weapon (viewmodel) is on the **right** (Belal tried left, then asked to put it back).
 - Room option «لما حدا يموت»: `respawn` (back after 5s) or `out` (out till round ends, spectates teammates; team wiped = round over). server: `r.death`, `outMode`, `checkWipe`.
