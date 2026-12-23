@@ -2146,6 +2146,7 @@ async function faceGuide() {
   const STEP = { none: 1, weak: 1, center: 2, far: 2, close: 2, partial: 2, turn: 3 };
   const mark = n => document.querySelectorAll('#faceSteps li').forEach((li, i) => { li.classList.toggle('on', i + 1 === n); li.classList.toggle('done', i + 1 < n); });
   while (!$('faceModal').hidden && faceStream) {
+    if (sideways()) { good.length = 0; set('bad', '📱 وقّف التلفون بالطول'); await new Promise(r => setTimeout(r, 400)); continue; } // السكان بس والتلفون واقف
     if (!skipShown && performance.now() - t0 > 15000) { skipShown = true; $('faceClose').hidden = false; } // بعد 15 ثانية: «لاحقًا» عشان ما يعلق
     try {
       // فحص خفيف أول (سريع)، والفحص الكامل التقيل بس لما الوجه يكون بمكانه — عشان ما يعلق التلفون
@@ -2167,6 +2168,7 @@ async function faceGuide() {
   }
   faceGuideOn = false;
 }
+const sideways = () => matchMedia('(orientation:landscape) and (pointer:coarse) and (max-height:540px)').matches; // تلفون بالعرض
 function closeFace() { faceStream?.getTracks().forEach(t => t.stop()); faceStream = null; try { $('faceCam').srcObject = null; } catch {} $('faceModal').hidden = true; $('faceClose').hidden = false; const t = faceThen; faceThen = null; if (t) setTimeout(t, 0); }
 $('faceBtn').onclick = () => { sfx.click?.(); openFace(); };
 $('faceClose').onclick = closeFace;
@@ -2191,7 +2193,7 @@ $('faceTake').onclick = () => {
 };
 function closeShirt() { const d = shirtDone; shirtDone = null; setTimeout(() => d?.(), 0); clearInterval(shirtT); shirtStream = null; try { $('shirtCam').srcObject = null; } catch {} $('shirtModal').hidden = true; }
 $('shirtClose').onclick = closeShirt;
-$('shirtTake').onclick = () => {
+$('shirtTake').onclick = () => { if (sideways()) return toast('📱 وقّف التلفون بالطول');
   if (shirtRgb) { prefs.color = rgbHex(shirtRgb); store.set('color', prefs.color); store.set('rawColor', shirtRaw ? rgbHex(shirtRaw) : null); store.set('colorSet', true); store.set('shirtAt', Date.now()); renderSwatches(); if (roomCode) send('profile', { color: prefs.color, raw: store.get('rawColor', null) }); toast('تم حفظ لون أواعيك ✅', 2200); }
   closeShirt();
 };
