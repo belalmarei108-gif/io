@@ -336,7 +336,7 @@ async function openGate() {
   const g = $('gate'); if (g.dataset.busy) return;
   if (!store.get('langAsked', false)) { g.dataset.busy = '1'; await askLang(); delete g.dataset.busy; } // بعد اللوغو وكبسة START: اختيار اللغة (مرة وحدة)
   g.dataset.busy = '1';
-  goFull(); // من أول كبسة: شاشة كاملة وبالعرض (أندرويد). الآيفون ما بيسمح
+  goFull(); // من أول كبسة: شاشة كاملة وبالعرض (أندرويد). وقت السكان بس بتوقف بالطول
   if (!camStream) setSession('playback');
   if (musicSetup()) syncMusic();
   initAudio();
@@ -456,16 +456,18 @@ const visit = { color: false, face: false };
 const skipVisit = () => store.get('skipSetup', false) || (() => { const lr = store.get('lastRoom', null); return lr && Date.now() - lr.t < 20 * 60000; })(); // راجع لنص مباراة: ما منعطّله
 function setupSteps(done) {
   if (skipVisit()) { visit.color = visit.face = true; }
-  if (!visit.color || !store.get('colorSet', false)) { store.set('colorSet', false); return openColorStep(() => { visit.color = true; setupSteps(done); }); }
+  if (!visit.color || !store.get('colorSet', false)) { store.set('colorSet', false); return openColorStep(() => { $('devModal').classList.remove('colorstep'); visit.color = true; setupSteps(done); }); }
   if (!visit.face) { store.set('faceAsked', true); return openFace(() => { visit.face = true; setupSteps(done); }, true); }
   done?.();
 }
 function openColorStep(then) {
   setTimeout(() => loadFace().catch(() => {}), 300); // منحمّل التعرّف عالوجه من هلق، عشان الخطوة 2 تكون فورية
   const list = $('dvList'), m = $('devModal');
+  m.classList.add('colorstep'); try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch {} // لون الأواعي: التلفون واقف
   m.querySelector('h2').textContent = 'الخطوة 1: لون ملابسك'; $('dvBack').hidden = true;
   $('dvSub').textContent = 'اختر لون الملابس التي تلبسها الآن، ليعرفك فريقك';
   $('dvSub').textContent = 'اختر لون أواعيك. إذا لونك مش موجود بالمربعات، صوّر أواعيك بالكاميرا 📸';
+  $('dvSub').insertAdjacentHTML('afterbegin', '<b class="upnote">📱 خلّي التلفون واقف (بالطول) لحد ما تخلص</b>');
   const cam = document.createElement('button'); cam.type = 'button'; cam.className = 'btn primary dv-cam'; cam.textContent = '📸 صوّر أواعيك (الأدق)';
   cam.onclick = () => { m.hidden = true; shirtDone = () => { if (store.get('colorSet', false)) { cam.remove(); list.onclick = null; m.querySelector('h2').textContent = 'ما نوع جهازك؟'; then?.(); } else m.hidden = false; }; $('pickShirt').click(); };
   document.querySelector('.dv-cam')?.remove(); list.before(cam);
@@ -998,8 +1000,9 @@ if (inApp) {
 // شاشة كاملة، وبنقفل التلفون على العرض (متل الفيلم) لو المتصفح بيسمح
 // شاشة كاملة + قفل بالعرض. بترجع وعد بيخلص لما الشاشة تخلص تكبر (أو بعد 700ms)،
 // عشان ما نشغّل الكاميرا والتصويب بنص حركة التكبير (هاد اللي كان يخلي الشاشة تبين نصها وتعلق)
-function goFull() {
-  const lock = () => { try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {} };
+function goFull(lockIt = true) {
+  // أندرويد: أول ما يفوت يلعب الشاشة بتلف لحالها بالعرض (متل ألعاب التلفون). القوائم والسكان بالطول عادي
+  const lock = () => { try { if (lockIt) screen.orientation?.lock?.('landscape').catch(() => {}); else screen.orientation?.unlock?.(); } catch {} };
   const el = document.documentElement;
   if (document.fullscreenElement || document.webkitFullscreenElement) { lock(); return Promise.resolve(); }
   return new Promise(res => {
@@ -1020,7 +1023,7 @@ function enterGame(title) {
   playing = true; streak = 0; marks.clear(); if (!room || (room.round || 1) <= 1) { bestStreak = 0; matchXp = 0; } nextRoundAt = 0; lastBeep = -1;
   $('feed').innerHTML = '';
   $('stage').appendChild(video);
-  show('game'); relayout();
+  show('game'); relayout(); goFull(); // بتلف لحالها بالعرض (أندرويد). الآيفون: «أدر الهاتف بالعرض»
   if (!store.get('coachDone', false)) setTimeout(startCoach, 900);
   if (room?.mode === 'teams' && !practice) {
     const mt = myTeam(), mates = room.players.filter(p => p.team === mt && p.id !== meId).map(p => p.name);
@@ -2092,6 +2095,7 @@ function trueShirt(c) {
   return k > 1 ? c.map(v => Math.round(Math.min(255, v * k))) : c;
 }
 $('pickShirt').onclick = async () => {
+  try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch {} // أندرويد: بيوقف لحاله للسكان
   openModal('shirtModal');
   try {
     const live = camStream && camStream.getVideoTracks().some(t => t.readyState === 'live');
@@ -2119,7 +2123,8 @@ async function openFace(then, required) {
   // أول مرة: لازم يصوّر (زر «لاحقًا» بيطلع بس إذا صار خطأ)
   $('faceClose').hidden = !!required; // إجباري كل دخلة. «لاحقًا» بيطلع بس إذا ما زبط خلال 15 ثانية (عشان ما يعلق)
   $('faceModal').querySelector('h2').textContent = required ? 'الخطوة 2: صوّر وجهك' : 'صوّر وجهك';
-  openModal('faceModal'); $('faceP').textContent = 'اتّبع الخطوات، وبيتصوّر وجهك لحاله:';
+  try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch {} // أندرويد: بيوقف لحاله للسكان
+  openModal('faceModal'); $('faceP').innerHTML = '<b class="upnote">📱 خلّي التلفون واقف (بالطول) لحد ما تخلص</b>اتّبع الخطوات، وبيتصوّر وجهك لحاله:';
   $('faceTake').disabled = false; delete $('faceTake').dataset.tries; delete $('faceTake').dataset.busy;
   loadFace().catch(() => {});
   try {
@@ -2169,7 +2174,7 @@ async function faceGuide() {
   faceGuideOn = false;
 }
 const sideways = () => matchMedia('(orientation:landscape) and (pointer:coarse) and (max-height:540px)').matches; // تلفون بالعرض
-function closeFace() { faceStream?.getTracks().forEach(t => t.stop()); faceStream = null; try { $('faceCam').srcObject = null; } catch {} $('faceModal').hidden = true; $('faceClose').hidden = false; const t = faceThen; faceThen = null; if (t) setTimeout(t, 0); }
+function closeFace() { try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {} faceStream?.getTracks().forEach(t => t.stop()); faceStream = null; try { $('faceCam').srcObject = null; } catch {} $('faceModal').hidden = true; $('faceClose').hidden = false; const t = faceThen; faceThen = null; if (t) setTimeout(t, 0); }
 $('faceBtn').onclick = () => { sfx.click?.(); openFace(); };
 $('faceClose').onclick = closeFace;
 $('faceTake').onclick = () => {
@@ -2191,7 +2196,7 @@ $('faceTake').onclick = () => {
     } catch (e) { console.warn(e); }
   })();
 };
-function closeShirt() { const d = shirtDone; shirtDone = null; setTimeout(() => d?.(), 0); clearInterval(shirtT); shirtStream = null; try { $('shirtCam').srcObject = null; } catch {} $('shirtModal').hidden = true; }
+function closeShirt() { try { if ($('devModal').hidden || !$('devModal').classList.contains('colorstep')) screen.orientation?.lock?.('landscape').catch(() => {}); } catch {} const d = shirtDone; shirtDone = null; setTimeout(() => d?.(), 0); clearInterval(shirtT); shirtStream = null; try { $('shirtCam').srcObject = null; } catch {} $('shirtModal').hidden = true; }
 $('shirtClose').onclick = closeShirt;
 $('shirtTake').onclick = () => { if (sideways()) return toast('📱 وقّف التلفون بالطول');
   if (shirtRgb) { prefs.color = rgbHex(shirtRgb); store.set('color', prefs.color); store.set('rawColor', shirtRaw ? rgbHex(shirtRaw) : null); store.set('colorSet', true); store.set('shirtAt', Date.now()); renderSwatches(); if (roomCode) send('profile', { color: prefs.color, raw: store.get('rawColor', null) }); toast('تم حفظ لون أواعيك ✅', 2200); }
