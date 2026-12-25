@@ -1217,8 +1217,10 @@ document.addEventListener('keyup', e => { if (e.code === 'Space') endHold(); });
 // التعبئة بالصورة: المخزن بيطلع من السلاح ويوقع، والإيد بتطلع بمخزن جديد وبتركّبه (الخرطوش: خرطوشات بتنحط)
 // المستطيل = مكان المخزن بصورة السلاح (نسبة من الصورة)
 // الإيد التانية مقصوصة كاملة (مع الأصابع) من صورة السلاح، وصورة السلاح بدونها
-const HANDS = { pistol: 1, rifle: 1, smg: 1 };
-for (const k in HANDS) for (const v of ['hand', 'nohand', 'mag']) { const im = new Image(); im.src = `img/fp/${k}-${v}.webp`; }
+const HANDS = { pistol: 1, rifle: 1, smg: 1, sniper: 1, shotgun: 1 };
+const HANDS_IMG = {}; // بنحمّلهم من أول، وما بنستعملهم إلا لما يكونوا جاهزين (عشان ما يختفي السلاح لحظة)
+for (const k in HANDS) HANDS_IMG[k] = (k === 'shotgun' ? ['hand', 'nohand'] : ['hand', 'nohand', 'mag']).map(v => { const im = new Image(); im.decoding = 'async'; im.src = `img/fp/${k}-${v}.webp`; return im; });
+const handsReady = k => HANDS_IMG[k]?.every(im => im.complete && im.naturalWidth);
 const MAG_AT = { pistol: [.38, .76, .12, .13], smg: [.30, .55, .115, .42], rifle: [.355, .6, .1, .35], sniper: [.35, .5, .1, .18] };
 let magT = 0;
 
@@ -1230,7 +1232,7 @@ function magFx(id, ms) {
   const d = document.createElement('div'); d.className = 'magfx'; d.style.setProperty('--dur', ms + 'ms');
   const src = gi.currentSrc || gi.src, base = src.replace(/-nohand(?=\.webp)/, '');
   const pos = `left:${gi.offsetLeft}px;top:${gi.offsetTop}px;width:${gi.offsetWidth}px`;
-  const m = MAG_AT[id], hd = HANDS[id];
+  const m = MAG_AT[id], hd = HANDS[id] && handsReady(id);
   if (m) {
     const [x, y, w, h] = m, clip = `clip-path:inset(${y * 100}% ${(1 - x - w) * 100}% ${(1 - y - h) * 100}% ${x * 100}%)`;
     const mag = hd ? `<img alt="" src="${base.replace(/\.webp$/, '-mag.webp')}" style="${pos}">` : `<img alt="" src="${base}" style="${pos};${clip}">`; // المخزن كله (مقصوص على شكله)
@@ -1241,6 +1243,11 @@ function magFx(id, ms) {
     gi.style.setProperty('--ms', `100% 100%,${w * 100}% ${h * 100}%`);
     gi.style.setProperty('--mpp', `0 0,${(x / (1 - w) * 100).toFixed(2)}% ${(y / (1 - h) * 100).toFixed(2)}%`);
     if (!hd) gi.classList.add('magout');
+  } else if (id === 'shotgun' && hd) {
+    // الخرطوش: الإيد بتترك المضخة، بتجيب طلقة وبتدفشها من تحت مرتين، بترجع للمضخة وبتشدها
+    gi.src = base.replace(/\.webp$/, '-nohand.webp'); d.classList.add('real', 'sgun');
+    d.innerHTML = `<b class="carry"><i class="shell"></i><img class="hImg" alt="" src="${base.replace(/\.webp$/, '-hand.webp')}" style="${pos}"></b>`;
+    d.querySelector('.shell').style.cssText = `left:${gi.offsetLeft + gi.offsetWidth * .255}px;top:${gi.offsetTop + gi.offsetHeight * .30}px;width:${gi.offsetWidth * .045}px;height:${gi.offsetWidth * .02}px`;
   } else if (id === 'shotgun') {
     d.classList.add('shells'); d.style.cssText += ';inset:auto!important;left:44%!important;top:48%!important;width:8%!important;height:16%!important';
     d.innerHTML = '<b class="sh1"></b><b class="sh2"></b><b class="sh3"></b>';
