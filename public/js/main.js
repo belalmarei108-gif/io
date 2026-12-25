@@ -1135,7 +1135,7 @@ function fireOnce() {
   if (Date.now() < me.reloadUntil) return false;
   if (!w.melee && (me.ammo[me.weapon] ?? 0) <= 0) { sfx.empty(); vibrate(10); renderHud(); return false; }
   lastFire = t;
-  if (!w.melee && !cfg.game.infiniteAmmo && !practice) me.ammo[me.weapon]--; // التدريب: طلق بلا حدود
+  if (!w.melee && !cfg.game.infiniteAmmo) me.ammo[me.weapon]--;
   sfx.shot(me.weapon);
   kick(w); vmFire();
   // نقاط الإصابة: الطلقة مع انحراف عشوائي (الشوزن عدة خردقات)
@@ -1242,8 +1242,9 @@ function doReload() {
   if (!me.alive) return;
   const w = W();
   if (w.melee || me.ammo[me.weapon] >= w.magazine || Date.now() < me.reloadUntil) return;
-  if (!mags[me.weapon]) { vibrate(30); toast('نفد الطلق — انتظر قليلًا وسيظهر طلق على الأرض'); return; }
-  mags[me.weapon]--;
+  // التدريب: لازم تعبّي، بس المخازن ما بتخلص أبداً (ما في استنى طلق عالأرض)
+  if (!practice && !mags[me.weapon]) { vibrate(30); toast('نفد الطلق — انتظر قليلًا وسيظهر طلق على الأرض'); return; }
+  if (!practice) mags[me.weapon]--;
   me.reloadUntil = Date.now() + w.reloadMs;
   sfx.reload(w.reloadMs, me.weapon); vmReload(w.reloadMs); magFx(me.weapon, w.reloadMs);
   send('reload');
@@ -1585,7 +1586,7 @@ function needOf(k) {
   if (!playing || !me.alive) return false;
   const w = W(); if (!w) return false;
   if (practice && k === 'med') return false;
-  if (k === 'ammo') return !w.melee && (me.ammo?.[me.weapon] ?? 1) <= 0 && Date.now() >= me.reloadUntil && !mags[me.weapon];
+  if (k === 'ammo') return !practice && !w.melee && (me.ammo?.[me.weapon] ?? 1) <= 0 && Date.now() >= me.reloadUntil && !mags[me.weapon];
   return !(me.medkits > 0) && me.hp < cfg.game.maxHp;
 }
 function showDrop(k) {
@@ -1753,7 +1754,7 @@ function renderHud() {
     [...segs.children].forEach((el, i) => el.classList.toggle('off', i >= cur));
   }
   if (mags[me.weapon] == null) mags[me.weapon] = MAGS;
-  $('magsLeft').textContent = w.melee ? '' : `× ${mags[me.weapon]}`;
+  $('magsLeft').textContent = w.melee ? '' : (practice ? '× ∞' : `× ${mags[me.weapon]}`);
   $('scanMsg').hidden = true;
   $('nadeN').textContent = me.grenades;
   $('nade').disabled = me.grenades <= 0;
