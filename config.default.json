@@ -10,7 +10,8 @@
     "regenDelaySec": 6,
     "regenPerSec": 10,
     "maxHitDamage": 100,
-    "headshotKills": true,
+    "headshotKills": false,
+    "headshotDamage": 50,
     "meleeMinSize": 0.8,
     "respawnSec": 2,
     "infiniteAmmo": false,
@@ -31,7 +32,7 @@
     "pistol": {
       "name": "مسدس 9مم",
       "enabled": true,
-      "damage": 28,
+      "damage": 25,
       "headMult": 1.4,
       "limbMult": 0.85,
       "fireIntervalMs": 250,

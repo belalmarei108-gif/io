@@ -181,9 +181,10 @@ export function hitAt(nx, ny) {
     let zone = null;
     // الإصابة لازم تكون على جسمه الظاهر بالكاميرا (القناع): إذا مخبّى ورا حيط أو طاولة ما بتنحسب،
     // بس إذا بيبيّن من فتحة (تحت الطاولة مثلاً) القناع بيكون موجود هناك فبتنحسب.
-    if (inHead && (noMask || mv > 35)) zone = 'head';
-    else if (inTorso && (noMask || mv > 35)) zone = 'body';
-    else if (nearLimb && (noMask || mv > 45)) zone = 'limb';
+    // لازم النقطة تكون فعلاً على جسم الإنسان (القناع): مش عالحيط أو الضو اللي وراه
+    if (inHead && (noMask || mv > 70)) zone = 'head';
+    else if (inTorso && (noMask || mv > 70)) zone = 'body';
+    else if (nearLimb && (noMask || mv > 90)) zone = 'limb';
     else if (mv >= 128) zone = inTorso ? 'body' : 'limb';
     if (!zone) return;
     const score = mv + p.size * 100 + (zone === 'head' ? 40 : zone === 'body' ? 30 : 0);

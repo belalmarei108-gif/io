@@ -463,11 +463,10 @@ function setupSteps(done) {
 function openColorStep(then) {
   setTimeout(() => loadFace().catch(() => {}), 300); // منحمّل التعرّف عالوجه من هلق، عشان الخطوة 2 تكون فورية
   const list = $('dvList'), m = $('devModal');
-  m.classList.add('colorstep'); try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch {} // لون الأواعي: التلفون واقف
+  m.classList.add('colorstep');
   m.querySelector('h2').textContent = 'الخطوة 1: لون ملابسك'; $('dvBack').hidden = true;
   $('dvSub').textContent = 'اختر لون الملابس التي تلبسها الآن، ليعرفك فريقك';
   $('dvSub').textContent = 'اختر لون أواعيك. إذا لونك مش موجود بالمربعات، صوّر أواعيك بالكاميرا 📸';
-  $('dvSub').insertAdjacentHTML('afterbegin', '<b class="upnote">📱 خلّي التلفون واقف (بالطول) لحد ما تخلص</b>');
   const cam = document.createElement('button'); cam.type = 'button'; cam.className = 'btn primary dv-cam'; cam.textContent = '📸 صوّر أواعيك (الأدق)';
   cam.onclick = () => { m.hidden = true; shirtDone = () => { if (store.get('colorSet', false)) { cam.remove(); list.onclick = null; m.querySelector('h2').textContent = 'ما نوع جهازك؟'; then?.(); } else m.hidden = false; }; $('pickShirt').click(); };
   document.querySelector('.dv-cam')?.remove(); list.before(cam);
@@ -836,7 +835,7 @@ function renderLobby() {
   const note = document.querySelector('.lb-note');
   if (note) {
     const modeRule = room.mode === 'duel' ? 'أول إصابة قاتلة تنهي الجولة' : 'تنتهي الجولة بانتهاء الوقت، ومن يُقتل يعود بعد 10 ثوانٍ';
-    note.innerHTML = `<b>📜 القوانين</b> ${modeRule} · ألوان ملابس واضحة ومختلفة (لا أسود مع كحلي) · <b class="lt">💡 مكان مضيء</b> · <b class="lt">⚠️ مكان واسع وآمن</b>`;
+    void modeRule; note.innerHTML = `<span class="lb-ic"><i>👕🎨</i>كل واحد لون</span><span class="lb-ic"><i>💡</i>ضو</span><span class="lb-ic"><i>🏞️</i>مكان واسع</span><span class="lb-ic"><i>🎯</i>صوّب وطخ</span>`;
   }
   const mkey = room.mode === 'teams' ? ({ 2: 'teams2', 4: 'teams4' }[room.teamSize] || 'teams') : room.mode;
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === mkey);
@@ -869,15 +868,15 @@ function renderLobby() {
   $('startBtn').hidden = !host;
   $('readyBtn').hidden = host; // صاحب الغرفة بس بيكبس «ابدأ»
   const chips = (el, list, cur, lbl) => { el.innerHTML = list.map(v => `<button type="button" data-v="${v}" aria-pressed="${v === cur}" ${host ? '' : 'disabled'}>${lbl(v)}</button>`).join(''); };
-  chips($('rounds'), [1, 3, 5, 7, 9], room.rounds || 1, v => v);
+  chips($('rounds'), [1, 3, 5, 7, 9].includes(room.rounds || 1) && ![7, 9].includes(room.rounds) ? [1, 3, 5] : [1, 3, 5, room.rounds], room.rounds || 1, v => v);
   // لما حدا يموت: يرجع بعد 5 ثواني، أو يطلع من الجولة ويتفرج على فريقه (مش للـ 1 ضد 1 والزومبي)
   $('deathRow').hidden = room.mode === 'duel' || room.mode === 'zombie';
-  chips($('deathSel'), ['respawn', 'out'], room.death || 'respawn', v => v === 'respawn' ? '🔄 يرجع بعد 5 ثواني' : '👁 يطلع ويتفرّج');
-  chips($('duration'), [3, 5, 10, 15, 20, 30, 45, 60, 90, 120], room.minutes || 10, v => v < 60 ? v + 'د' : v === 60 ? 'ساعة' : v === 90 ? 'ساعة ونص' : 'ساعتين');
+  chips($('deathSel'), ['respawn', 'out'], room.death || 'respawn', v => v === 'respawn' ? '🔄 يرجع' : '👁 يتفرّج');
+  chips($('duration'), [...new Set([5, 10, 20, 30, 60, room.minutes || 10])].sort((a, b) => a - b), room.minutes || 10, v => v < 60 ? v + 'د' : v === 60 ? 'ساعة' : v === 90 ? 'ساعة ونص' : 'ساعتين');
   { const n = room.rounds || 1, m = room.minutes || 10, per = Math.max(30, Math.round(m * 60 / n)), pm = Math.floor(per / 60), ps = per % 60;
     const each = lang === 'en' ? `${pm ? pm + ' min' : ''}${ps ? ' ' + ps + ' s' : ''}`.trim() : `${pm ? pm + ' دقيقة' : ''}${pm && ps ? ' و' : ''}${ps ? ps + ' ثانية' : ''}`;
     const tot = m < 60 ? (lang === 'en' ? m + ' min' : m + ' دقيقة') : m === 60 ? (lang === 'en' ? '1 hour' : 'ساعة') : m === 90 ? (lang === 'en' ? '1.5 hours' : 'ساعة ونص') : (lang === 'en' ? '2 hours' : 'ساعتين');
-    $('durTotal').textContent = lang === 'en' ? `⏱ ${tot} ÷ ${n} round${n === 1 ? '' : 's'} = each round ${each}` : `⏱ ${tot} ÷ ${n} ${n === 1 ? 'جولة' : n === 2 ? 'جولتين' : 'جولات'} = كل جولة ${each}`; }
+    $('durTotal').textContent = lang === 'en' ? `⏱ ${tot} · ${n} round${n === 1 ? '' : 's'}` : `⏱ ${tot} · ${n} ${n === 1 ? 'جولة' : n === 2 ? 'جولتين' : 'جولات'}${n > 1 ? ' (كل جولة ' + each + ')' : ''}`; }
   if (document.activeElement !== $('lobbyName')) $('lobbyName').value = mine?.name || prefs.name;
   const notReady = room.players.filter(p => !p.ready && !p.offline && p.id !== room.host);
   $('startBtn').disabled = room.players.length < 2 || notReady.length > 0;
@@ -1395,9 +1394,10 @@ function faceNeeded() {
   if (performance.now() - faceNeedT < 5000) return faceNeedV;
   faceNeedT = performance.now();
   const ps = (room?.players || []).filter(p => p.color && p.alive !== false);
-  faceNeedV = ps.some((a, i) => ps.some((b, j) => j > i && colorDist(hexRgb(a.color), b.color) < 25));
+  faceNeedV = ps.some((a, i) => ps.some((b, j) => j > i && colorDist(hexRgb(a.color), b.color) < 25)) || ps.some(p => p.id !== meId && Array.isArray(p.face) && chroma(p.raw || p.color) < 22);
   return faceNeedV;
 }
+const faceMiss = new Map(); // أشخاص قرينا وجههم وطلعوا مش من اللاعبين (حتى لو لابسين نفس اللون)
 const facePlayers = () => (room?.players || []).filter(p => p.id !== meId && Array.isArray(p.face));
 async function faceTick() {
   if (faceBusy || !playing || practice || !me.alive || !video.videoWidth || document.hidden) return;
@@ -1420,7 +1420,8 @@ async function faceTick() {
     if (!d) return;
     const sc = cands.map(p => ({ p, d: faceDist(d, p.face) })).sort((a, b) => a.d - b.d);
     const b = sc[0], s2 = sc[1];
-    if (b.d < 0.55 && (!s2 || s2.d - b.d > 0.06)) { faceHit.set(idx, { id: b.p.id, t: performance.now(), x: hx, y: hy }); idCache.delete(idx); }
+    if (b.d < 0.55 && (!s2 || s2.d - b.d > 0.06)) { faceHit.set(idx, { id: b.p.id, t: performance.now(), x: hx, y: hy }); faceMiss.delete(idx); idCache.delete(idx); }
+    else if (b.d > 0.62) { faceMiss.set(idx, { t: performance.now(), x: hx, y: hy }); faceHit.delete(idx); idCache.delete(idx); } // وجه غريب: مش من اللاعبين
   } catch (e) { console.warn('face', e); } finally { faceBusy = false; }
 }
 setInterval(() => { if (document.body.classList.contains('vweak') && performance.now() - (faceTick.lastW || 0) < 2500) return; faceTick.lastW = performance.now(); faceTick(); }, 900);
@@ -1454,19 +1455,23 @@ function identifyRaw(poseIdx) {
     const fp = room.players.find(p => p.id === fc.id && p.id !== meId);
     if (fp) { if (enemies.includes(fp)) return { ...fp, viaFace: true }; if (allies.includes(fp)) return { ally: true, ...fp, viaFace: true }; }
   }
+  const fm = faceMiss.get(poseIdx);
+  if (fm && performance.now() - fm.t < 3000 && pp?.head && Math.hypot(pp.head.x / vis.w - fm.x, pp.head.y / vis.h - fm.y) < 0.15) return { none: true }; // وجهه مش وجه حدا من اللاعبين
   const rgb = torsoColor(video, poseIdx);
   if (!rgb) return null; // ما شفنا التيشيرت منيح: ما منحسبها على حدا
   const scored = [...enemies.map(p => ({ p, ally: false })), ...allies.map(p => ({ p, ally: true }))]
     .map(o => ({ ...o, d: shirtDist(rgb, o.p.raw || o.p.color) })).sort((a, b) => a.d - b.d);
   const best = scored[0];
   if (!best) return null;
-  const thr = o => chroma(o.p.raw || o.p.color) < 18 ? 20 : (enemies.length === 1 ? 36 : 32);
+  const thr = o => chroma(o.p.raw || o.p.color) < 18 ? 17 : (enemies.length === 1 ? 30 : 27); // أدق: ناس برا اللعبة لابسين ألوان قريبة ما ينحسبوا
   if (best.d >= thr(best)) return { none: true }; // ما بيشبه حدا من اللاعبين
   // إذا في لاعب ثاني لونه قريب كثير من نفس القراءة: ما منخاطر نصيب الشخص الغلط (كان يموت زميلك بدالك)
   const second = scored[1];
   if (second && second.d - best.d < 10 && second.ally !== best.ally) return { unsure: true, ally: best.ally || second.ally, face: !!(best.p.face && second.p.face) };
   // نفس اللبس بين عدوين وعندهم وجوه محفوظة: ما منخمّن، منستنى الوجه
   if (second && second.d - best.d < 7 && best.p.face && second.p.face) return { unsure: true, face: true };
+  // أسود/أبيض/رمادي: لون كثير ناس لابسينه → لازم الوجه يأكّد إنه هو (إذا عنده وجه محفوظ)
+  if (chroma(best.p.raw || best.p.color) < 22 && Array.isArray(best.p.face) && !best.ally) { faceNeedV = true; faceNeedT = performance.now(); return { unsure: true, face: true }; }
   if (best.ally) return { ally: true, ...best.p };
   return best.p;
 }
@@ -2126,7 +2131,7 @@ function trueShirt(c) {
   return k > 1 ? c.map(v => Math.round(Math.min(255, v * k))) : c;
 }
 $('pickShirt').onclick = async () => {
-  try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch {} // أندرويد: بيوقف لحاله للسكان
+  try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {} // أندرويد: بيوقف لحاله للسكان
   openModal('shirtModal');
   try {
     const live = camStream && camStream.getVideoTracks().some(t => t.readyState === 'live');
@@ -2154,8 +2159,8 @@ async function openFace(then, required) {
   // أول مرة: لازم يصوّر (زر «لاحقًا» بيطلع بس إذا صار خطأ)
   $('faceClose').hidden = !!required; // إجباري كل دخلة. «لاحقًا» بيطلع بس إذا ما زبط خلال 15 ثانية (عشان ما يعلق)
   $('faceModal').querySelector('h2').textContent = required ? 'الخطوة 2: صوّر وجهك' : 'صوّر وجهك';
-  try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch {} // أندرويد: بيوقف لحاله للسكان
-  openModal('faceModal'); $('faceP').innerHTML = '<b class="upnote">📱 خلّي التلفون واقف (بالطول) لحد ما تخلص</b>اتّبع الخطوات، وبيتصوّر وجهك لحاله:';
+  try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {} // أندرويد: بيوقف لحاله للسكان
+  openModal('faceModal'); $('faceP').innerHTML = 'اتّبع الخطوات، وبيتصوّر وجهك لحاله:';
   $('faceTake').disabled = false; delete $('faceTake').dataset.tries; delete $('faceTake').dataset.busy;
   loadFace().catch(() => {});
   try {
@@ -2177,22 +2182,21 @@ async function faceGuide() {
   b.dataset.ready = '1'; faceSnap = null; set('wait', 'ضع وجهك داخل الدائرة'); // الزر شغّال من أول لحظة
   try { await loadFace(); } catch { set('bad', 'تعذّر التحميل — تأكد من الإنترنت'); $('faceClose').hidden = false; faceGuideOn = false; return; }
   // لازم يقرأ الوجه كامل مرتين ورا بعض (ونفس الشخص) قبل ما يحفظ — مش عين أو نص وجه
-  const t0 = performance.now(); const good = []; let skipShown = false;
+  const t0 = performance.now(); const good = []; let miss = 0; let skipShown = false;
   const MSG = { none: '📱 حط وجهك كله جوّا الدائرة (إذا قريب كتير بعّد شوي)', weak: '💡 روح لمكان فيه ضو', center: '🎯 خلّي وجهك بنص الدائرة', far: '⬆️ قرّب التلفون من وجهك', close: '⬇️ بعّد التلفون شوي', turn: '👀 طلّع قدّام عالكاميرا، لا تلف وجهك', partial: '📱 لازم يبيّن وجهك كله: الحواجب والتم والحنك' };
   const STEP = { none: 1, weak: 1, center: 2, far: 2, close: 2, partial: 2, turn: 3 };
   const mark = n => document.querySelectorAll('#faceSteps li').forEach((li, i) => { li.classList.toggle('on', i + 1 === n); li.classList.toggle('done', i + 1 < n); });
   while (!$('faceModal').hidden && faceStream) {
-    if (sideways()) { good.length = 0; set('bad', '📱 وقّف التلفون بالطول'); await new Promise(r => setTimeout(r, 400)); continue; } // السكان بس والتلفون واقف
     if (!skipShown && performance.now() - t0 > 15000) { skipShown = true; $('faceClose').hidden = false; } // بعد 15 ثانية: «لاحقًا» عشان ما يعلق
     try {
       // فحص خفيف أول (سريع)، والفحص الكامل التقيل بس لما الوجه يكون بمكانه — عشان ما يعلق التلفون
       const q = cam.videoWidth ? await faceBox(cam) : null;
-      const pre = !q ? 'none' : Math.abs(q.cx - 0.5) > 0.24 || Math.abs(q.cy - 0.5) > 0.27 ? 'center' : (q.w < 0.18 && q.h < 0.24) ? 'far' : (q.w > 0.75 || q.h > 0.92) ? 'close' : null;
+      const pre = !q ? 'none' : Math.abs(q.cx - 0.5) > 0.32 || Math.abs(q.cy - 0.5) > 0.34 ? 'center' : (q.w < 0.15 && q.h < 0.15) ? 'far' : (q.w > 0.7 && q.h > 0.9) ? 'close' : null;
       const r = pre ? { why: pre } : await faceFull(cam);
-      if (!r.d) { good.length = 0; set('bad', MSG[r.why] || MSG.none); mark(STEP[r.why] || 1); }
+      if (!r.d) { if (++miss >= 2) good.length = 0; set(good.length ? 'bad' : 'bad', good.length ? '👌 ممتاز، خليك ثابت…' : MSG[r.why] || MSG.none); if (!good.length) mark(STEP[r.why] || 1); } // قراءة وحدة غلط ما بترجّعه من الأول
       else {
         if (good.length && faceDist(good[good.length - 1], r.d) > 0.5) good.length = 0; // مش نفس الوجه: من الأول
-        good.push(r.d); mark(good.length >= 2 ? 4 : 3); set(good.length >= 2 ? 'ok' : 'bad', good.length >= 2 ? '✅ تم' : '👌 ممتاز، خليك ثابت…');
+        miss = 0; good.push(r.d); mark(good.length >= 2 ? 4 : 3); set(good.length >= 2 ? 'ok' : 'bad', good.length >= 2 ? '✅ تم' : '👌 ممتاز، خليك ثابت…');
         if (good.length >= 2) {
           const avg = good[0].map((_, k) => Math.round(good.reduce((a, d) => a + d[k], 0) / good.length * 1000) / 1000);
           store.set('face', avg); renderFaceBtn(); if (roomCode) send('profile', { face: avg });
@@ -2229,7 +2233,7 @@ $('faceTake').onclick = () => {
 };
 function closeShirt() { try { if ($('devModal').hidden || !$('devModal').classList.contains('colorstep')) screen.orientation?.lock?.('landscape').catch(() => {}); } catch {} const d = shirtDone; shirtDone = null; setTimeout(() => d?.(), 0); clearInterval(shirtT); shirtStream = null; try { $('shirtCam').srcObject = null; } catch {} $('shirtModal').hidden = true; }
 $('shirtClose').onclick = closeShirt;
-$('shirtTake').onclick = () => { if (sideways()) return toast('📱 وقّف التلفون بالطول');
+$('shirtTake').onclick = () => {
   if (shirtRgb) { prefs.color = rgbHex(shirtRgb); store.set('color', prefs.color); store.set('rawColor', shirtRaw ? rgbHex(shirtRaw) : null); store.set('colorSet', true); store.set('shirtAt', Date.now()); renderSwatches(); if (roomCode) send('profile', { color: prefs.color, raw: store.get('rawColor', null) }); toast('تم حفظ لون أواعيك ✅', 2200); }
   closeShirt();
 };
@@ -2412,7 +2416,7 @@ function practiceServer(ev, data) {
   if (ev === 'shoot' && data.target) {
     const mult = data.zone === 'head' ? w.headMult : data.zone === 'limb' ? w.limbMult : 1;
     let amount = Math.min(cfg.game.maxHitDamage, Math.round(w.damage * mult * (data.pellets || 1)));
-    if (data.zone === 'head' && cfg.game.headshotKills) amount = cfg.game.maxHitDamage;
+    if (data.zone === 'head' && !w.melee) amount = Math.min(cfg.game.maxHitDamage, Math.max(cfg.game.headshotDamage ?? 50, w.damage * 1.1));
     onHitConfirm({ target: 'dummy', amount, zone: data.zone, kind: me.weapon, kill: amount >= cfg.game.maxHitDamage });
   }
   if (ev === 'grenadeBoom') for (const h of data.hits) { const amount = Math.round(cfg.grenade.maxDamage * h.k); onHitConfirm({ target: h.target, amount, zone: 'blast', kind: 'grenade', kill: amount >= cfg.game.maxHitDamage }); }

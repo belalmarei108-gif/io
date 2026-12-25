@@ -61,3 +61,11 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
 - The camera stays on while in a room (not just in play), and enterGame restarts it if it's dead → no black screen at round start.
 - Shots: crosshair centre (hitAt(0.5,0.5)) decides the zone; head wins → headshot kill in every mode, including practice. The head zone includes the forehead.
 - Reopening the game within 20 min always rejoins lastRoom, even after quit.
+
+## Dec 25 notes
+- Orientation: landscape for EVERYTHING now, including the colour step and face/shirt scans (the upright requirement was removed; the flip-flopping annoyed users).
+- Hit filtering: pose confidence 0.5, poses without visible shoulders/face or with a tiny mask are dropped, and the hit point needs mask > 70. This stops lamps/objects counting.
+- Identity: tighter colour thresholds (30/27, dark 17). Dark/neutral colour (chroma < 22) + saved face → the face must confirm (faceNeeded is on). If a face is read and doesn't match any player (faceMiss), it's not a player.
+- Damage: head = 50 (max(headshotDamage, weapon dmg × 1.1), so the sniper still kills); pistol body = 25.
+- Face scan is more lenient (far/close by size only, edge landmarks no longer say "close", one bad read doesn't reset progress).
+- Lobby: time/rounds settings collapsed under a «⚙️ … تغيير» summary; rules are shown as picture tiles; mode buttons have emoji.

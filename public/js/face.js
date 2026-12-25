@@ -75,18 +75,18 @@ export async function faceFull(src) {
   const r = await m.detectSingleFace(c, new m.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })).withFaceLandmarks(true).withFaceDescriptor();
   if (!r) return { why: 'none' };
   const b = r.detection.box, sc = r.detection.score;
-  if (sc < 0.6) return { why: 'weak' };
+  if (sc < 0.5) return { why: 'weak' };
   const w = b.width / W, h = b.height / H, cx = (b.x + b.width / 2) / W, cy = (b.y + b.height / 2) / H;
-  if (Math.abs(cx - 0.5) > 0.22 || Math.abs(cy - 0.5) > 0.25) return { why: 'center' };
-  if (w < 0.2 && h < 0.26) return { why: 'far' };
-  if (w > 0.72 || h > 0.9) return { why: 'close' };
-  const ar = b.height / b.width; if (ar < 0.8 || ar > 1.7) return { why: 'partial' };
-  const pts = r.landmarks.positions, mg = 2;
-  if (pts.length < 68 || pts.some(p => p.x < mg || p.y < mg || p.x > W - mg || p.y > H - mg)) return { why: w > 0.45 || h > 0.6 ? 'close' : 'partial' };
+  // الحجم بالطول بس (بالعرض والطول نفس الشي) — كان يقول «قرّب» و«بعّد» عالفاضي
+  if (h < 0.17 && w < 0.17) return { why: 'far' };
+  if (h > 0.88 && w > 0.6) return { why: 'close' };
+  if (Math.abs(cx - 0.5) > 0.3 || Math.abs(cy - 0.5) > 0.32) return { why: 'center' };
+  const pts = r.landmarks.positions, mg = -W * 0.02; // مسموح شوي برا الإطار (الدقن/الجبين)
+  if (pts.length < 68 || pts.filter(p => p.x < mg || p.y < mg || p.x > W - mg || p.y > H - mg).length > 6) return { why: 'center' };
   // العيون والتم لازم يكونوا بمكانهم الطبيعي (مش وجه مقصوص أو مايل كتير)
   const eyeL = pts[36], eyeR = pts[45], mouth = pts[57], nose = pts[30];
   const eyeD = Math.hypot(eyeR.x - eyeL.x, eyeR.y - eyeL.y);
-  if (eyeD < b.width * 0.3 || Math.abs(nose.x - (eyeL.x + eyeR.x) / 2) > eyeD * 0.28) return { why: 'turn' }; // لافف وجهه
+  if (eyeD < b.width * 0.25 || Math.abs(nose.x - (eyeL.x + eyeR.x) / 2) > eyeD * 0.38) return { why: 'turn' }; // لافف وجهه
   if (mouth.y < nose.y || nose.y < Math.min(eyeL.y, eyeR.y)) return { why: 'partial' };
   return { d: Array.from(r.descriptor, v => Math.round(v * 1000) / 1000), score: sc };
 }

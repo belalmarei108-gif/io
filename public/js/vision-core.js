@@ -4,7 +4,7 @@ export const MODEL_URL = '/models/pose_landmarker_lite.task';
 export const WASM_URL = '/vendor/mediapipe/wasm';
 export const POSE_OPTS = {
   runningMode: 'VIDEO', numPoses: 4,
-  minPoseDetectionConfidence: 0.35, minPosePresenceConfidence: 0.35, minTrackingConfidence: 0.35,
+  minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.4, // أقل من هيك كان يشوف «إنسان» بضو أو كرسي
   outputSegmentationMasks: true,
 };
 // تحويل نتيجة الكشف (مع إغلاق الأقنعة)
@@ -20,7 +20,13 @@ export function toPoses(res, w, h) {
       mask = new Uint8Array(f.length);
       for (let k = 0; k < f.length; k++) { const v = f[k] * 255; mask[k] = v; if (v > 127) area++; }
     }
-    poses.push(describePose(res.landmarks[i].map(p => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility })), mask, mw, mh, area / (mw * mh || 1), w, h));
+    const lm = res.landmarks[i];
+    // إنسان حقيقي: لازم يبيّن راس أو كتفين بوضوح، وقناع الجسم مش فاضي (الأشياء الجامدة بتطلع بقناع صغير وأطراف مش واضحة)
+    const v = k => (lm[k]?.visibility ?? 1) > 0.5;
+    const body = (v(11) && v(12)) || (v(0) && (v(2) || v(5)));
+    const fr = area / (mw * mh || 1);
+    if (!body || (mask && fr < 0.004)) continue;
+    poses.push(describePose(lm.map(p => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility })), mask, mw, mh, fr, w, h));
   }
   for (const m of masks) m.close();
   return poses;

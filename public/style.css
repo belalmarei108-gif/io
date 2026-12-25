@@ -1687,11 +1687,11 @@ body:has(#game.on) .ss-fx{display:none}
 @media (orientation:portrait){#faceModal .face-cam{--fh:min(40svh,340px)}}
 #dead .joinwait{margin:0;background:rgba(0,0,0,.6);padding:8px 14px;border-radius:12px;font-weight:800;max-width:90vw;text-align:center}
 /* التلفون واقف (بالطول) بس وقت لون الأواعي وسكان الوجه والأواعي. غير هيك (القوائم واللعب): بالعرض */
-body:has(#faceModal:not([hidden])) #rotate,body:has(#shirtModal:not([hidden])) #rotate,body:has(#devModal.colorstep:not([hidden])) #rotate{display:none!important}
+
 /* السكان (الوجه والأواعي) بس والتلفون واقف: إذا بالعرض بيغطي ويطلب يوقّفه */
 .need-up{display:none}
 @media (orientation:landscape) and (pointer:coarse) and (max-height:540px){
-  #faceModal .need-up,#shirtModal .need-up,#devModal.colorstep .need-up{display:flex;position:fixed;inset:0;z-index:5;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(5,9,12,.95);color:#fff;text-align:center;border-radius:inherit}
+  #faceModal .need-up.x,#shirtModal .need-up.x{display:flex;position:fixed;inset:0;z-index:5;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(5,9,12,.95);color:#fff;text-align:center;border-radius:inherit}
   .need-up i{font-style:normal;font-size:54px;animation:needUp 1.6s ease-in-out infinite}
   .need-up b{font:900 22px/1.3 Cairo,system-ui,sans-serif}
   .need-up span{font:700 14px/1.4 Cairo,system-ui,sans-serif;color:#b9c6cf}
@@ -1708,3 +1708,15 @@ body:has(#faceModal:not([hidden])) #rotate,body:has(#shirtModal:not([hidden])) #
 @media (orientation:portrait){#home .ss-corner{display:none!important}}
 .upnote{display:block;margin:0 0 4px;color:#ffd34d;font-weight:900}
 /* بعد السكان (بالرئيسية والتلفون واقف): «رجّع التلفون بالعرض» */
+
+/* الردهة أبسط: إعدادات الوقت مخفية تحت زر، والقوانين صور */
+.lb1-more{margin-top:8px;border:1px solid #ffffff1f;border-radius:14px;background:#ffffff08}
+.lb1-more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 12px;font:800 15px/1.3 Cairo,system-ui,sans-serif;color:#fff}
+.lb1-more>summary::-webkit-details-marker{display:none}
+.lb1-more>summary em{margin-inline-start:auto;font-style:normal;font-size:13px;background:#ffffff1a;padding:4px 12px;border-radius:999px}
+.lb1-more[open]>summary em{background:#ff3b30}
+.lb1-more .lb1-row{padding:0 10px 8px}
+.lb1-gear{font-size:18px}
+.lb-note{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.lb-ic{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:70px;padding:6px 8px;border-radius:12px;background:#ffffff0d;font:700 12px/1.2 Cairo,system-ui,sans-serif;color:#cfd8de}
+.lb-ic i{font-style:normal;font-size:24px;line-height:1}

@@ -651,7 +651,7 @@ io.on('connection', socket => {
     // السكين: بس إذا الهدف قريب كثير (جسمه مالي الشاشة تقريباً)
     if (w.melee && !(Number(msg.size) >= config.game.meleeMinSize)) return;
     // الطلقة بالراس بتقتل من أول مرة
-    if (zone === 'head' && config.game.headshotKills && !w.melee) return applyDamage(r, p, target, config.game.maxHitDamage, p.weapon, zone);
+    if (zone === 'head' && !w.melee) return applyDamage(r, p, target, Math.max(config.game.headshotDamage ?? 50, w.damage * 1.1), p.weapon, zone); // الطلقة بالراس: 50 (نص الدم) — القنّاص بيضل يقتل
     const mult = zone === 'head' ? w.headMult : zone === 'limb' ? w.limbMult : 1;
     // المسافة تقريبية من طول جسم الهدف بالصورة (0..1)، وكل سلاح إله مدى.
     const size = Math.min(1, Math.max(0.02, Number(msg.size) || 0.3));
