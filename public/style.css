@@ -1780,3 +1780,8 @@ body:has(#game.on) .ss-fx{display:none}
 .lb1-more .lb1-row{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:6px!important;grid-template-columns:none!important}
 .lb1-more .lb1-row .lb1-h{font-size:14px;color:#fff}
 .lb1-more .lb1-chips{display:flex!important;flex-wrap:wrap;gap:6px;justify-content:flex-start;width:100%}
+
+/* بالإنجليزي: العنوان الصغير تحت (CREATE ROOM…) بيكرر نفس الكلمة → منخفيه */
+html[lang=en] .h2-t small{display:none}
+#home .h2-shirt>span{flex:none}
+#home #ver,#ver{position:absolute!important;top:calc(2px + env(safe-area-inset-top))!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);font-size:10px}

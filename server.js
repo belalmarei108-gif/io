@@ -161,7 +161,7 @@ const MAX_PLAYERS = 20; // لحد 20 لاعب بالغرفة
 const COLORS = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c00', '#212121', '#f5f5f5'];
 
 function newCode() {
-  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const abc = '0123456789'; // أرقام بس: أسهل للصغار يكتبوها
   let c;
   do { c = Array.from({ length: 4 }, () => abc[crypto.randomInt(abc.length)]).join(''); } while (rooms.has(c));
   return c;

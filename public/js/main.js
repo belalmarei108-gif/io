@@ -260,7 +260,7 @@ function renderRejoin() {
 $('rejoin').onclick = () => { const lr = store.get('lastRoom', null); if (!lr) return; $('code').value = lr.code; $('join').click(); };
 renderRejoin();
 $('code').addEventListener('input', e => {
-  e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  e.target.value = e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); // الأرقام العربية بتتحوّل
   // أول ما يكمّل الأربع أحرف: بنسكّر الكيبورد (والدخول هو بيكبسه)
   if (e.target.value.length === 4) e.target.blur();
 });
@@ -290,7 +290,7 @@ $('create').onclick = async () => {
 $('join').onclick = async () => {
   if (needName()) return;
   const code = $('code').value.trim();
-  if (code.length !== 4) return toast('الرمز من أربعة أحرف');
+  if (code.length !== 4) return toast('الرمز 4 أرقام');
   if (!(await preNotice())) return;
   if (!(await requirePerms())) return;
   if (!(await prepare())) return;
