@@ -2512,7 +2512,7 @@ function practiceServer(ev, data) {
   if (ev === 'shoot' && data.target) {
     const mult = data.zone === 'head' ? w.headMult : data.zone === 'limb' ? w.limbMult : 1;
     let amount = Math.min(cfg.game.maxHitDamage, Math.round(w.damage * mult * (data.pellets || 1)));
-    if (data.zone === 'head' && !w.melee) amount = Math.min(cfg.game.headshotMax ?? 90, Math.max(cfg.game.headshotDamage ?? 50, w.damage * (data.pellets || 1) * 2));
+    if (data.zone === 'head' && !w.melee) amount = w.headKill ? cfg.game.maxHitDamage : Math.min(cfg.game.headshotMax ?? 90, Math.max(cfg.game.headshotDamage ?? 50, w.damage * (data.pellets || 1) * 2));
     onHitConfirm({ target: 'dummy', amount, zone: data.zone, kind: me.weapon, kill: amount >= cfg.game.maxHitDamage });
   }
   if (ev === 'grenadeBoom') for (const h of data.hits) { const amount = Math.round(cfg.grenade.maxDamage * h.k); onHitConfirm({ target: h.target, amount, zone: 'blast', kind: 'grenade', kill: amount >= cfg.game.maxHitDamage }); }

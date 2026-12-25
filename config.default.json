@@ -113,7 +113,8 @@
       "minFalloff": 1,
       "zoom": 3.5,
       "spread": 0.0,
-      "melee": false
+      "melee": false,
+      "headKill": true
     },
     "knife": {
       "name": "سكين",

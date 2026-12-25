@@ -652,7 +652,7 @@ io.on('connection', socket => {
     if (w.melee && !(Number(msg.size) >= config.game.meleeMinSize)) return;
     // الطلقة بالراس بتقتل من أول مرة
     // الراس: ضعف الجسم (أقل شي 50، وأكثر شي 90) — ولا سلاح بيقتل من طلقة وحدة، عشان اللعبة تطول وتكون ممتعة
-    if (zone === 'head' && !w.melee) { const n = Math.max(1, Math.min(w.pellets || 1, Number(msg.pellets) || 1)); return applyDamage(r, p, target, Math.min(config.game.headshotMax ?? 90, Math.max(config.game.headshotDamage ?? 50, w.damage * n * 2)), p.weapon, zone); }
+    if (zone === 'head' && !w.melee) { const n = Math.max(1, Math.min(w.pellets || 1, Number(msg.pellets) || 1)); return applyDamage(r, p, target, w.headKill ? config.game.maxHp : Math.min(config.game.headshotMax ?? 90, Math.max(config.game.headshotDamage ?? 50, w.damage * n * 2)), p.weapon, zone); }
     const mult = zone === 'head' ? w.headMult : zone === 'limb' ? w.limbMult : 1;
     // المسافة تقريبية من طول جسم الهدف بالصورة (0..1)، وكل سلاح إله مدى.
     const size = Math.min(1, Math.max(0.02, Number(msg.size) || 0.3));

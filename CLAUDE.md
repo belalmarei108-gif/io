@@ -81,5 +81,5 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
 - Dec 25e:
   - Reload: magFx() in main.js cuts the magazine out of the gun photo (CSS mask hole, MAG_AT rects), drops it, and a gloved hand pushes a new one in. The shotgun shows shells going in instead.
   - Each gun racks its own way (pistol slide, smg/rifle charging handle, shotgun pump, sniper bolt): RK in fpanim.js plus per-gun clicks in sfx.reload(ms, id). The gun lifts and tilts during the reload so the magazine stays in view.
-  - Damage (no one-shot kills): pistol 20, smg 14, rifle 28, shotgun 9×8, sniper 60, knife 50. Head = clamp(body×pellets×2, 50, headshotMax 90).
+  - Damage (no one-shot kills except the sniper headshot): pistol 20, smg 14, rifle 28, shotgun 9×8, sniper 60 (body = 2 shots, headKill true), knife 50. Head = clamp(body×pellets×2, 50, headshotMax 90).
   - Time warning: #timeWarn banner plus sfx.alarm at 5/3/1 min and 30 s before the round/game ends (only if the round is long enough).
