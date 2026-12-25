@@ -78,3 +78,8 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
 - "Real human" gate (Dec 25c): describePose sets p.human (shoulders + nose/hips visibility > 0.6, mask actually under those points, area > 0.8%, head/shoulder ratio sane), and track() counts p.seen. hitAt ignores poses that aren't human or have seen < 3, so lamps and doors that flicker for a frame don't count.
 - Store prep: public/privacy.html (AR+EN, linked on the login screen), public/sw.js (pass-through, no caching) registered from main.js. Play Store via TWA/Bubblewrap still needs assetlinks.json (with the signing key fingerprint) and Render on an always-on plan.
 - Ground drop (Dec 25d): no box. #boxOpen .bx shows an SVG of a magazine and loose bullets (or a bandage) lying on the floor (DROP_ART in main.js, gradient ids prefixed dp-); tapping the art or the button picks it up.
+- Dec 25e:
+  - Reload: magFx() in main.js cuts the magazine out of the gun photo (CSS mask hole, MAG_AT rects), drops it, and a gloved hand pushes a new one in. The shotgun shows shells going in instead.
+  - Each gun racks its own way (pistol slide, smg/rifle charging handle, shotgun pump, sniper bolt): RK in fpanim.js plus per-gun clicks in sfx.reload(ms, id). The gun lifts and tilts during the reload so the magazine stays in view.
+  - Damage (no one-shot kills): pistol 20, smg 14, rifle 28, shotgun 9×8, sniper 60, knife 50. Head = clamp(body×pellets×2, 50, headshotMax 90).
+  - Time warning: #timeWarn banner plus sfx.alarm at 5/3/1 min and 30 s before the round/game ends (only if the round is long enough).

@@ -3,11 +3,11 @@
 
 // إعدادات كل سلاح: قديش بيتمايل، بيميل، قوة الارتداد، سرعة الرجوع، سرعة التصويب
 export const VM_CFG = {
-  pistol:  { swayAmount: 1.0, tilt: 1.0, recoilForce: 1.0, recoverySpeed: 16, adsSpeed: 12, kickRot: 5,  kickBack: 4,   weight: 0.7, reloadRot: 46, reloadX: -8, reloadY: 14, rack: 1 },
-  smg:     { swayAmount: 0.9, tilt: 0.9, recoilForce: 0.55, recoverySpeed: 20, adsSpeed: 10, kickRot: 2.5, kickBack: 2.5, weight: 0.9 },
-  rifle:   { swayAmount: 0.8, tilt: 0.8, recoilForce: 0.75, recoverySpeed: 15, adsSpeed: 9,  kickRot: 3,  kickBack: 3.5, weight: 1.1 },
-  shotgun: { swayAmount: 0.75, tilt: 0.85, recoilForce: 1.6, recoverySpeed: 9, adsSpeed: 8,  kickRot: 9,  kickBack: 7,   weight: 1.3 },
-  sniper:  { swayAmount: 0.6, tilt: 0.7, recoilForce: 1.8, recoverySpeed: 7,  adsSpeed: 6,  kickRot: 8,  kickBack: 8,   weight: 1.6 },
+  pistol:  { swayAmount: 1.0, tilt: 1.0, recoilForce: 1.0, recoverySpeed: 16, adsSpeed: 12, kickRot: 5,  kickBack: 4,   weight: 0.7, reloadRot: 22, reloadX: -6, reloadY: -30, rack: 1 },
+  smg:     { swayAmount: 0.9, tilt: 0.9, recoilForce: 0.55, recoverySpeed: 20, adsSpeed: 10, kickRot: 2.5, kickBack: 2.5, weight: 0.9, reloadRot: 14, reloadX: -4, reloadY: -26 },
+  rifle:   { swayAmount: 0.8, tilt: 0.8, recoilForce: 0.75, recoverySpeed: 15, adsSpeed: 9,  kickRot: 3,  kickBack: 3.5, weight: 1.1, reloadRot: 12, reloadX: -4, reloadY: -26 },
+  shotgun: { swayAmount: 0.75, tilt: 0.85, recoilForce: 1.6, recoverySpeed: 9, adsSpeed: 8,  kickRot: 9,  kickBack: 7,   weight: 1.3, reloadRot: 10, reloadX: -2, reloadY: -16 },
+  sniper:  { swayAmount: 0.6, tilt: 0.7, recoilForce: 1.8, recoverySpeed: 7,  adsSpeed: 6,  kickRot: 8,  kickBack: 8,   weight: 1.6, reloadRot: 12, reloadX: -4, reloadY: -22 },
   knife:   { swayAmount: 1.3, tilt: 1.3, recoilForce: 1.0, recoverySpeed: 14, adsSpeed: 12, kickRot: -16, kickBack: -9, weight: 0.5 },
 };
 
@@ -101,12 +101,22 @@ function loop(now) {
   st.draw = Math.max(0, st.draw - dt * 3.2); const dr = ease(st.draw);
   // التعبئة: بينزل ويميل وبيرجع
   let rl = 0;
-  if (st.reload > 0) { st.reload += dt / st.reloadDur; if (st.reload >= 1) st.reload = 0; else rl = Math.sin(Math.PI * Math.min(1, st.reload)); }
+  if (st.reload > 0) { st.reload += dt / st.reloadDur; if (st.reload >= 1) st.reload = 0; else { const q = st.reload; rl = q < 0.12 ? ease(q / 0.12) : q > 0.88 ? ease((1 - q) / 0.12) : 1; } }
   // سحب الأقسام بآخر التعبئة (المسدس): هزّة سريعة لورا
-  const rk = cfg.rack && st.reload > 0.78 && st.reload < 0.95 ? Math.sin(Math.PI * (st.reload - 0.78) / 0.17) : 0;
-  const X = st.sx + bx + st.rx - st.ads * 3 + dr * 8 + rl * (cfg.reloadX ?? 4);
-  const Y = st.sy + by + st.ry - st.ads * 4 + dr * 45 + rl * (cfg.reloadY ?? 22) + rk * 5;
-  const R = st.sr + st.rr + dr * 14 + rl * (cfg.reloadRot ?? -18) + Math.sin(st.bob) * st.walk * 1.2;
+  // الشدّة بآخر التعبئة: كل سلاح بطريقته (المسدس الأقسام، الرشاش والبندقية المقبض، الخرطوش المضخة، القناصة الترباس)
+  const RK = { pistol: [.72, .86], smg: [.68, .86], rifle: [.7, .88], shotgun: [.68, .9], sniper: [.62, .92] }[gun];
+  let kx = 0, ky = 0, kr = 0;
+  if (RK && st.reload > RK[0] && st.reload < RK[1]) {
+    const p = (st.reload - RK[0]) / (RK[1] - RK[0]), s1 = Math.sin(Math.PI * p), s2 = Math.sin(2 * Math.PI * p);
+    if (gun === 'pistol') { ky = s1 * 6; kx = -s1 * 2; kr = -s1 * 4; }           // سحب الأقسام لورا وفلتها: تك تك
+    else if (gun === 'smg') { kx = -s1 * 6; kr = -s1 * 7 + (p > .8 ? 6 : 0); }  // سحب المقبض لقدام وضربه
+    else if (gun === 'rifle') { ky = s1 * 6; kr = s1 * 5; }                     // سحب المقبض لورا وفلته
+    else if (gun === 'shotgun') { ky = s1 * 9; kx = -s1 * 5; }                  // المضخة: لورا ولقدام (تشك تشك)
+    else if (gun === 'sniper') { kr = s2 * 9; kx = -s1 * 4; ky = s1 * 3; }      // الترباس: لفوق، لورا، لقدام، لتحت
+  }
+  const X = st.sx + bx + st.rx - st.ads * 3 + dr * 8 + rl * (cfg.reloadX ?? 4) + kx;
+  const Y = st.sy + by + st.ry - st.ads * 4 + dr * 45 + rl * (cfg.reloadY ?? 22) + ky;
+  const R = st.sr + st.rr + dr * 14 + rl * (cfg.reloadRot ?? -18) + Math.sin(st.bob) * st.walk * 1.2 + kr;
   const S = 1 + st.ads * 0.04;
   el.style.transform = `translate(${X.toFixed(2)}%,${Y.toFixed(2)}%) rotate(${R.toFixed(2)}deg) scale(${S.toFixed(3)})`;
 }

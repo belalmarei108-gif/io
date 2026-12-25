@@ -68,11 +68,14 @@ export function describePose(lm, mask, mw, mh, area, w, h) {
   if (head) bx.y0 = Math.min(bx.y0, (head.y - head.r) / h);
   // هل هو إنسان فعلاً؟ (الأشياء الجامدة أحياناً بتطلع «إنسان» وهمي)
   const v6 = i => (lm[i]?.visibility ?? 1) > 0.6;
-  let human = (v6(L.shL) && v6(L.shR) && (v6(L.nose) || (v6(L.hipL) && v6(L.hipR))));
-  if (human && mask) { // القناع لازم يكون فعلاً على الكتفين والراس/الوركين
-    const mv = i => { const x = Math.round(lm[i].x * mw), y = Math.round(lm[i].y * mh); return x >= 0 && y >= 0 && x < mw && y < mh ? mask[y * mw + x] : 0; };
-    const pts = [L.shL, L.shR, v6(L.nose) ? L.nose : L.hipL];
-    human = pts.filter(i => mv(i) > 110).length >= 2 && area > 0.008;
+  // كتفين واضحين + (الراس أو ورك أو الكوعين) — هيك الطخ عالصدر من قريب (بدون راس ووركين بالصورة) بينحسب
+  let human = v6(L.shL) && v6(L.shR) && (v6(L.nose) || v6(L.hipL) || v6(L.hipR) || (v6(13) && v6(14)));
+  if (human && mask) { // القناع لازم يكون فعلاً على الجسم: الكتفين ونص الصدر
+    const mvAt = (fx, fy) => { const x = Math.round(fx * mw), y = Math.round(fy * mh); return x >= 0 && y >= 0 && x < mw && y < mh ? mask[y * mw + x] : 0; };
+    const a = lm[L.shL], b = lm[L.shR], sw = Math.hypot(a.x - b.x, a.y - b.y);
+    const chest = [(a.x + b.x) / 2, (a.y + b.y) / 2 + sw * 0.35];
+    const hits = [mvAt(a.x, a.y), mvAt(b.x, b.y), mvAt(chest[0], chest[1])].filter(v => v > 110).length;
+    human = hits >= 2 && area > 0.006;
   }
   if (human && head && shW > 0) { const k = head.r / shW; if (k < 0.2 || k > 1.6) human = false; } // راس وكتاف بنسبة إنسان
   return { lm, mask, mw, mh, area, head, torso, size, box: bx, headVis: headPts.length >= 2, human };

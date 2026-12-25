@@ -1044,7 +1044,7 @@ function goFull(lockIt = true) {
 function enterGame(title) {
   enterGame.t = performance.now();
   refillMags();
-  playing = true; streak = 0; marks.clear(); if (!room || (room.round || 1) <= 1) { bestStreak = 0; matchXp = 0; } nextRoundAt = 0; lastBeep = -1;
+  playing = true; streak = 0; marks.clear(); if (!room || (room.round || 1) <= 1) { bestStreak = 0; matchXp = 0; } nextRoundAt = 0; lastBeep = -1; warned = {};
   $('feed').innerHTML = '';
   $('stage').appendChild(video);
   // الكاميرا لازم تكون شغّالة من أول لحظة (كانت تطلع سودا كم ثانية): إذا انطفت منرجّع نشغّلها فورًا
@@ -1215,6 +1215,30 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keyup', e => { if (e.code === 'Space') endHold(); });
 
+// التعبئة بالصورة: المخزن بيطلع من السلاح ويوقع، والإيد بتطلع بمخزن جديد وبتركّبه (الخرطوش: خرطوشات بتنحط)
+// المستطيل = مكان المخزن بصورة السلاح (نسبة من الصورة)
+const MAG_AT = { pistol: [.38, .76, .12, .13], smg: [.30, .55, .115, .42], rifle: [.355, .6, .1, .35], sniper: [.35, .5, .1, .18] };
+let magT = 0;
+function magFx(id, ms) {
+  const vm = $('viewmodel'), gi = $('gunImg'); clearTimeout(magT);
+  vm.querySelectorAll('.magfx').forEach(e => e.remove()); gi.classList.remove('magout');
+  if (!document.body.classList.contains('fpimg') || document.body.classList.contains('vweak')) return;
+  const d = document.createElement('div'); d.className = 'magfx'; d.style.setProperty('--dur', ms + 'ms');
+  const m = MAG_AT[id];
+  if (m) {
+    const [x, y, w, h] = m, pos = `${(x / (1 - w) * 100).toFixed(2)}% ${(y / (1 - h) * 100).toFixed(2)}%`, size = `${(100 / w).toFixed(2)}% ${(100 / h).toFixed(2)}%`;
+    d.style.cssText += `;left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%`;
+    const piece = `<i style="background-image:url('${gi.currentSrc || gi.src}');background-size:${size};background-position:${pos}"></i>`;
+    d.innerHTML = `<b class="mOld">${piece}</b><b class="mNew">${piece}<s class="mHand"></s></b>`;
+    gi.style.setProperty('--mw', (w * 100) + '%'); gi.style.setProperty('--mh', (h * 100) + '%'); gi.style.setProperty('--mp', pos);
+    gi.classList.add('magout');
+  } else if (id === 'shotgun') {
+    d.classList.add('shells'); d.style.cssText += ';left:44%;top:48%;width:8%;height:16%';
+    d.innerHTML = '<b class="sh1"></b><b class="sh2"></b><b class="sh3"></b>';
+  } else return;
+  vm.appendChild(d);
+  magT = setTimeout(() => { d.remove(); gi.classList.remove('magout'); }, ms);
+}
 function doReload() {
   if (!me.alive) return;
   const w = W();
@@ -1222,7 +1246,7 @@ function doReload() {
   if (!mags[me.weapon]) { vibrate(30); toast('نفد الطلق — انتظر قليلًا وسيظهر طلق على الأرض'); return; }
   mags[me.weapon]--;
   me.reloadUntil = Date.now() + w.reloadMs;
-  sfx.reload(w.reloadMs); vmReload(w.reloadMs);
+  sfx.reload(w.reloadMs, me.weapon); vmReload(w.reloadMs); magFx(me.weapon, w.reloadMs);
   send('reload');
   renderHud();
   setTimeout(renderHud, w.reloadMs + 30);
@@ -1915,7 +1939,26 @@ function drawFx() {
 requestAnimationFrame(drawFx);
 
 // المؤقت
-let nextRoundAt = 0, lastBeep = -1;
+let nextRoundAt = 0, lastBeep = -1, warned = {};
+// تنبيه قبل ما تخلص اللعبة (أو الجولة): 5 دقايق، 3، دقيقة، 30 ثانية — شريط فوق + صوت إنذار
+function timeWarn(sec) {
+  if (practice || !room || !room.endsAt) return;
+  const len = Math.max(0.5, (room.minutes || 10) / (room.rounds || 1)) * 60; // طول الجولة
+  const last = (room.round || 1) >= (room.rounds || 1);
+  for (const th of [300, 180, 60, 30]) {
+    if (sec > th || sec <= th - 5 || warned[th] || len < th + 20) continue;
+    warned[th] = 1;
+    const t = th >= 60 ? (th === 60 ? 'دقيقة' : th / 60 + ' دقايق') : '30 ثانية';
+    showWarn(`⏰ ضايل ${t} وبتخلص ${last ? 'اللعبة' : 'الجولة'}!`, th <= 60);
+    break;
+  }
+}
+function showWarn(text, urgent) {
+  const el = $('timeWarn'); el.querySelector('b').textContent = T(text); el.classList.toggle('urgent', !!urgent);
+  el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  sfx.alarm(); vibrate([200, 100, 200]);
+  clearTimeout(showWarn.t); showWarn.t = setTimeout(() => { el.hidden = true; }, 4200);
+}
 let practiceT0 = 0;
 const mmss = sec => { const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60; return (h ? `${h}:${String(m).padStart(2, '0')}` : String(m).padStart(2, '0')) + `:${String(s).padStart(2, '0')}`; };
 setInterval(() => {
@@ -1938,6 +1981,7 @@ setInterval(() => {
   $('timer').textContent = mmss(sec);
   $('timer').classList.toggle('hurry', !practice && !between && sec <= 10);
   // آخر 10 ثواني بس: رقم كبير بالنص + صوت، وبعدها بيوقف
+  if (!between) timeWarn(sec);
   const endCd = $('endCd');
   if (!practice && !between && sec <= 10 && sec > 0) {
     if (sec !== lastBeep) { lastBeep = sec; sfx.beep(sec <= 3); endCd.textContent = sec; endCd.hidden = false; endCd.classList.remove('go'); void endCd.offsetWidth; endCd.classList.add('go'); }
@@ -2468,7 +2512,7 @@ function practiceServer(ev, data) {
   if (ev === 'shoot' && data.target) {
     const mult = data.zone === 'head' ? w.headMult : data.zone === 'limb' ? w.limbMult : 1;
     let amount = Math.min(cfg.game.maxHitDamage, Math.round(w.damage * mult * (data.pellets || 1)));
-    if (data.zone === 'head' && !w.melee) amount = Math.min(cfg.game.maxHitDamage, Math.max(cfg.game.headshotDamage ?? 50, w.damage * 1.1));
+    if (data.zone === 'head' && !w.melee) amount = Math.min(cfg.game.headshotMax ?? 90, Math.max(cfg.game.headshotDamage ?? 50, w.damage * (data.pellets || 1) * 2));
     onHitConfirm({ target: 'dummy', amount, zone: data.zone, kind: me.weapon, kill: amount >= cfg.game.maxHitDamage });
   }
   if (ev === 'grenadeBoom') for (const h of data.hits) { const amount = Math.round(cfg.grenade.maxDamage * h.k); onHitConfirm({ target: h.target, amount, zone: 'blast', kind: 'grenade', kill: amount >= cfg.game.maxHitDamage }); }

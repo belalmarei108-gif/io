@@ -1794,3 +1794,30 @@ html[lang=en] .h2-t small{display:none}
 #boxOpen #boxBtn{min-height:40px;padding:0 18px;font-size:15px;border-radius:999px;background:#ffc83de6}
 @keyframes dropGlow{50%{filter:drop-shadow(0 0 26px rgba(255,210,90,.95))}}
 @keyframes dropTake{to{transform:translateY(-60px) scale(.4);opacity:0}}
+
+/* التعبئة: المخزن بيطلع ويوقع، والإيد بتركّب واحد جديد بسرعة */
+#gunImg.magout{-webkit-mask-image:linear-gradient(#000,#000),linear-gradient(#000,#000);mask-image:linear-gradient(#000,#000),linear-gradient(#000,#000);-webkit-mask-size:100% 100%,var(--mw) var(--mh);mask-size:100% 100%,var(--mw) var(--mh);-webkit-mask-position:0 0,var(--mp);mask-position:0 0,var(--mp);-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-composite:xor;mask-composite:exclude}
+.magfx{position:absolute;pointer-events:none;z-index:2}
+.magfx>b{position:absolute;inset:0;display:block}
+.magfx>b>i{position:absolute;inset:0;background-repeat:no-repeat}
+.magfx .mOld{animation:magOut var(--dur) linear forwards}
+.magfx .mNew{opacity:0;animation:magIn var(--dur) linear forwards}
+.magfx .mHand{position:absolute;left:-35%;right:-35%;top:72%;height:70%;border-radius:40% 40% 30% 30%/50% 50% 40% 40%;background:radial-gradient(ellipse at 50% 20%,#3a3d40,#1c1e20 60%,#111 100%);box-shadow:inset 0 3px 6px #ffffff22,0 4px 10px #0008;animation:handOut var(--dur) linear forwards}
+.magfx .mHand::before{content:"";position:absolute;left:8%;right:8%;top:-18%;height:34%;border-radius:999px;background:repeating-linear-gradient(90deg,#26292c 0 22%,#151719 22% 25%)}
+@keyframes magOut{0%,6%{transform:none;opacity:1}30%{transform:translate(-25%,240%) rotate(-24deg);opacity:0}100%{opacity:0}}
+@keyframes magIn{0%,30%{opacity:0;transform:translateY(320%)}34%{opacity:1;transform:translateY(240%)}52%{transform:translateY(8%)}56%{transform:translateY(-5%)}60%,100%{opacity:1;transform:none}}
+@keyframes handOut{0%,58%{opacity:1;transform:none}72%,100%{opacity:0;transform:translateY(160%)}}
+.magfx.shells>b{inset:auto;left:20%;width:60%;height:55%;top:100%;opacity:0;border-radius:3px 3px 2px 2px;background:linear-gradient(180deg,#c62828 0 68%,#d4a237 68% 100%);box-shadow:0 2px 4px #0008}
+.magfx.shells .sh1{animation:shellIn var(--dur) linear forwards}
+.magfx.shells .sh2{animation:shellIn2 var(--dur) linear forwards}
+.magfx.shells .sh3{animation:shellIn3 var(--dur) linear forwards}
+@keyframes shellIn{0%,8%{opacity:0;transform:translateY(160%)}12%{opacity:1}20%{opacity:1;transform:translateY(-60%)}24%,100%{opacity:0;transform:translateY(-120%)}}
+@keyframes shellIn2{0%,22%{opacity:0;transform:translateY(160%)}26%{opacity:1}34%{opacity:1;transform:translateY(-60%)}38%,100%{opacity:0;transform:translateY(-120%)}}
+@keyframes shellIn3{0%,36%{opacity:0;transform:translateY(160%)}40%{opacity:1}48%{opacity:1;transform:translateY(-60%)}52%,100%{opacity:0;transform:translateY(-120%)}}
+
+/* تنبيه الوقت: شريط فوق تحت العدّاد، ما بيغطي النص */
+#timeWarn{position:absolute;left:50%;top:calc(52px + var(--safe-t,0px));transform:translateX(-50%);z-index:45;pointer-events:none;background:linear-gradient(180deg,#ffb300f2,#ff8f00f2);color:#1a0f00;border-radius:14px;padding:8px 18px;box-shadow:0 6px 20px #0008,0 0 0 2px #fff4 inset;white-space:nowrap}
+#timeWarn b{font:900 clamp(15px,4.2vw,20px)/1.2 var(--font)}
+#timeWarn.urgent{background:linear-gradient(180deg,#ff3d2ef2,#c62828f2);color:#fff}
+#timeWarn.go{animation:twIn 4.2s ease-out forwards}
+@keyframes twIn{0%{transform:translate(-50%,-30px);opacity:0}8%{transform:translate(-50%,4px);opacity:1}12%{transform:translate(-50%,0)}20%,40%,60%{filter:brightness(1.25)}30%,50%{filter:brightness(1)}88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-20px)}}

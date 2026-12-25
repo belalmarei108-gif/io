@@ -21,7 +21,8 @@
     "boxLifeSec": 30,
     "enemyPingSec": 8,
     "talkMaxSec": 20,
-    "talkCoolSec": 10
+    "talkCoolSec": 10,
+    "headshotMax": 90
   },
   "grenade": {
     "perLife": 2,
@@ -32,7 +33,7 @@
     "pistol": {
       "name": "مسدس 9مم",
       "enabled": true,
-      "damage": 25,
+      "damage": 20,
       "headMult": 1.4,
       "limbMult": 0.85,
       "fireIntervalMs": 250,
@@ -49,7 +50,7 @@
     "rifle": {
       "name": "بندقية هجومية 5.56",
       "enabled": true,
-      "damage": 25,
+      "damage": 28,
       "headMult": 1.3,
       "limbMult": 0.9,
       "fireIntervalMs": 100,
@@ -66,7 +67,7 @@
     "smg": {
       "name": "رشاش خفيف 9مم",
       "enabled": true,
-      "damage": 20,
+      "damage": 14,
       "headMult": 1.2,
       "limbMult": 0.9,
       "fireIntervalMs": 75,
@@ -83,7 +84,7 @@
     "shotgun": {
       "name": "خرطوش عيار 12",
       "enabled": true,
-      "damage": 16,
+      "damage": 9,
       "headMult": 1.2,
       "limbMult": 0.85,
       "fireIntervalMs": 850,
@@ -100,7 +101,7 @@
     "sniper": {
       "name": "قناصة 7.62",
       "enabled": true,
-      "damage": 90,
+      "damage": 60,
       "headMult": 1.5,
       "limbMult": 0.8,
       "fireIntervalMs": 1400,
@@ -117,7 +118,7 @@
     "knife": {
       "name": "سكين",
       "enabled": true,
-      "damage": 100,
+      "damage": 50,
       "headMult": 1,
       "limbMult": 1,
       "fireIntervalMs": 550,
