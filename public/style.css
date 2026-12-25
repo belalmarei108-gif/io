@@ -1837,3 +1837,4 @@ html[lang=en] .h2-t small{display:none}
 #shirtModal #shirtClose{grid-area:close}
 #shirtModal .shirt-box{width:26%}
 @media (orientation:portrait){#shirtModal .panel{grid-template-columns:1fr;grid-template-areas:"h" "p" "cam" "take" "close"}#shirtModal .shirt-cam{justify-self:center;height:auto;width:100%;aspect-ratio:3/4;max-height:45vh}}
+.lb1-more>summary{cursor:default;pointer-events:none}

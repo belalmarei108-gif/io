@@ -78,6 +78,24 @@ export function describePose(lm, mask, mw, mh, area, w, h) {
     human = hits >= 2 && area > 0.006;
   }
   if (human && head && shW > 0) { const k = head.r / shW; if (k < 0.2 || k > 1.6) human = false; } // راس وكتاف بنسبة إنسان
+  // فحص أشد (الضو/الباب/الصوبة كانت تطلع إنسان): شكل الجسم لازم يكون منطقي، والجذع مليان «إنسان» بالقناع
+  if (human) {
+    const v75 = i => (lm[i]?.visibility ?? 1) > 0.75;
+    const A = px(L.shL), B = px(L.shR), swp = Math.hypot(A.x - B.x, A.y - B.y), mid = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
+    if (!v75(L.shL) || !v75(L.shR) || swp < 8) human = false;
+    else if (Math.abs(A.y - B.y) > swp * 0.7) human = false;                       // الكتفين مايلين كتير: مش إنسان واقف
+    if (human && v6(L.nose)) { const N = px(L.nose); if (N.y > mid.y - swp * 0.12 || Math.abs(N.x - mid.x) > swp * 0.9) human = false; } // الراس فوق الكتفين وبالنص
+    if (human && v6(L.hipL) && v6(L.hipR)) { const C = px(L.hipL), D = px(L.hipR), hm = { y: (C.y + D.y) / 2 }, hw = Math.hypot(C.x - D.x, C.y - D.y); const dy = (hm.y - mid.y) / swp; if (dy < 0.6 || dy > 3.8 || hw < swp * 0.35 || hw > swp * 1.7) human = false; }
+    if (human && mask && torso) { // الجذع: شبكة نقاط جوّاته، لازم أغلبها «إنسان» بثقة عالية
+      const [p0, p1, p2, p3] = torso; let n = 0, good = 0;
+      for (let i = 1; i <= 4; i++) for (let j = 1; j <= 4; j++) {
+        const u = i / 5, v = j / 5, tx = p0.x + (p1.x - p0.x) * u, ty = p0.y + (p1.y - p0.y) * u, bx2 = p3.x + (p2.x - p3.x) * u, by2 = p3.y + (p2.y - p3.y) * u;
+        const X = Math.round((tx + (bx2 - tx) * v) / w * mw), Y = Math.round((ty + (by2 - ty) * v) / h * mh);
+        if (X < 0 || Y < 0 || X >= mw || Y >= mh) continue; n++; if (mask[Y * mw + X] > 150) good++;
+      }
+      if (n >= 6 && good / n < 0.6) human = false;
+    }
+  }
   return { lm, mask, mw, mh, area, head, torso, size, box: bx, headVis: headPts.length >= 2, human };
 }
 

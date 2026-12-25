@@ -96,3 +96,10 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
   - Full freeze audit (scratchpad audit.js, 4× CPU, real duel vs a socket bot): no frame over 300 ms in intro, home, settings, how-to, lobby, start, shooting, weapon switch, map, quick chat, pause, hit/respawn or idle.
   - The only stall is about 1.8 s on joining a room before the vision preload has finished (0 when preloaded).
   - Tests need a getUserMedia shim that drops facingMode (the fake camera has no 'environment').
+- Dec 25j: the lobby time/rounds/death settings are always open (details open, summary not clickable, no «تغيير»).
+  - Stricter human gate in describePose:
+    - shoulders visibility > 0.75 and roughly level;
+    - nose above the shoulder midpoint and centred;
+    - hips 0.6–3.8 shoulder-widths below, with a sane width;
+    - at least 60% of a 4×4 torso grid has mask > 150.
+  - hitAt also needs seen >= 4. Real person: head and chest still hit; empty room: 0 hits.

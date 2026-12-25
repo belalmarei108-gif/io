@@ -152,7 +152,7 @@ export function hitAt(nx, ny) {
   let best = null;
   poses.forEach((p, i) => {
     // لازم يكون إنسان حقيقي: جسمه منطقي، وشفناه ثابت 3 فحوصات ورا بعض (الضو/الباب بيطلع لحظة وبيختفي)
-    if (p.human === false || (p.seen || 1) < 3) return;
+    if (p.human === false || (p.seen || 1) < 4) return; // لازم يكون إنسان، وشفناه ثابت 4 فحوصات ورا بعض
     const [sx, sy] = predShift(p); nx = nx0 - sx; ny = ny0 - sy; // النقطة بالنسبة لمكانه وقت آخر فحص
     const pt = { x: nx * w, y: ny * h };
     let mv = 0;
