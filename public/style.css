@@ -1720,3 +1720,17 @@ body:has(#game.on) .ss-fx{display:none}
 .lb-note{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .lb-ic{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:70px;padding:6px 8px;border-radius:12px;background:#ffffff0d;font:700 12px/1.2 Cairo,system-ui,sans-serif;color:#cfd8de}
 .lb-ic i{font-style:normal;font-size:24px;line-height:1}
+
+/* رسومات أوضح: بدل النقط، ناس صغار (أزرق ضد أحمر) */
+#lobby .dots{gap:3px;flex-wrap:nowrap;overflow:visible;max-width:none;margin:4px 0 2px}
+#lobby .dots i{width:13px;height:21px;flex:none;min-width:0;border-radius:0;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 32'%3E%3Ccircle cx='10' cy='6' r='5.5'/%3E%3Cpath d='M2 15a8 8 0 0 1 16 0v8h-3.5v9h-9v-9H2z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 32'%3E%3Ccircle cx='10' cy='6' r='5.5'/%3E%3Cpath d='M2 15a8 8 0 0 1 16 0v8h-3.5v9h-9v-9H2z'/%3E%3C/svg%3E") center/contain no-repeat}
+#lobby .modes button[data-mode=duel] .dots i,#lobby .modes button[data-mode=teams2] .dots i{width:17px;height:27px}
+#lobby .dots em{font:900 12px var(--num);color:#fff;background:#ffffff26;border-radius:6px;padding:1px 5px;margin:0 5px}
+#lobby [aria-pressed=true] .dots em{background:#0004}
+.lb-ic svg{width:44px;height:36px;display:block}
+.lb-ic{min-width:84px;font-size:13px;color:#fff;gap:4px;padding:8px}
+#lobby .modes button[data-mode=teams4] .dots{gap:2px}
+#lobby .modes button[data-mode=teams4] .dots i{width:11px;height:18px}
+#lobby .modes button[data-mode=teams] .dots{gap:1px}
+#lobby .modes button[data-mode=teams] .dots i{width:9px;height:15px}
+#lobby .modes button[data-mode=teams] .dots em,#lobby .modes button[data-mode=teams4] .dots em{margin:0 3px;font-size:10px;padding:1px 4px}
