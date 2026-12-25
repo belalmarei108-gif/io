@@ -89,3 +89,6 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
   - sw.js has no fetch handler (a no-op handler slows requests).
   - Perf check at 4× CPU: game ~55 fps with no >200 ms freezes while shooting/reloading; home/lobby 60 fps.
 - Shirt scan modal (Dec 25g): same grid as the face modal (text and buttons on one side, 4:3 camera on the other); checked at 844x390, 667x375 and 1024x768 with no overlap.
+- Hang fix (Dec 25h): loadFace() no longer starts in afterGate/openColorStep. It ran with the shirt scan and froze the phone for 2.5 s at 4× CPU; now it only loads when the face step opens (measured: 0 long tasks during the shirt scan).
+  - The vision preload waits until no modal is open; the page-load preload was removed.
+  - In-game faceTick gap is 1.6 s (3.5 s on weak devices or when vis.ms > 120).

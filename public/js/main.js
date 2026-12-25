@@ -464,7 +464,7 @@ function setupSteps(done) {
   done?.();
 }
 function openColorStep(then) {
-  setTimeout(() => loadFace().catch(() => {}), 300); // منحمّل التعرّف عالوجه من هلق، عشان الخطوة 2 تكون فورية
+  // ما منحمّل التعرّف عالوجه هون: كان يتحمّل مع سكان الملابس بنفس اللحظة ويعلّق التلفون. بيتحمّل لما تفتح خطوة الوجه
   const list = $('dvList'), m = $('devModal');
   m.classList.add('colorstep');
   m.querySelector('h2').textContent = 'الخطوة 1: لون ملابسك'; $('dvBack').hidden = true;
@@ -477,14 +477,14 @@ function openColorStep(then) {
   list.onclick = e => { if (e.target.closest('[data-cam]')) return cam.onclick(); const c = e.target.closest('[data-c]')?.dataset.c; if (!c) return; sfx.click?.(); prefs.color = c; store.set('color', c); store.set('colorSet', true); renderSwatches(); list.onclick = null; document.querySelector('.dv-cam')?.remove(); m.querySelector('h2').textContent = 'ما نوع جهازك؟'; m.hidden = true; then?.(); };
   m.hidden = false;
 }
-setTimeout(() => { if (!vis.ready) initVision().catch(() => {}); }, 2500); // تحميل التصويب من أول ما تفتح اللعبة
 function afterGate() {
-  if (account && !skipVisit() && (!visit.color || !visit.face || !store.get('colorSet', false))) { loadFace().catch(() => {}); return setupSteps(afterGate); }
+  if (account && !skipVisit() && (!visit.color || !visit.face || !store.get('colorSet', false))) return setupSteps(afterGate);
   if (!account) showLogin();
   // إذا كان بنص غرفة وطلع: منرجّعه لنفس المكان لحاله
   else { const lr = store.get('lastRoom', null); if (lr && Date.now() - lr.t < 20 * 60000 && !qs) setTimeout(() => { toast('جارٍ إعادتك إلى غرفتك…'); $('rejoin').click(); }, 300); }
   // منحمّل نظام التصويب بالخلفية من هلق، عشان لما تفوت تلعب أو تتدرب تفتح فوراً
-  setTimeout(() => { if (!vis.ready) initVision().catch(() => {}); }, 1500);
+  const pre = () => { if (vis.ready) return; if (document.querySelector('.modal:not([hidden])') || document.hidden) return setTimeout(pre, 1500); initVision().catch(() => {}); };
+  setTimeout(pre, 2000); // التصويب بيتحمّل بالخلفية بس لما ما في إشي ثاني تقيل عالشاشة
   if (isIOS && account && !store.get('permTip', false)) setTimeout(() => { if (!playing) openModal('permTip'); }, 1200);
 }
 $('optPerm').onclick = () => { $('setModal').hidden = true; openModal('permTip'); };
@@ -1435,7 +1435,7 @@ async function faceTick() {
   const idx = lockInfo.pose;
   if (!(idx >= 0) || !vis.poses[idx] || performance.now() - lockInfo.t > 1500) return;
   const fh = faceHit.get(idx); if (fh && performance.now() - fh.t < 1800) return; // عرفناه من شوي
-  if (vis.ms > 200 && performance.now() - (faceTick.last || 0) < 3000) return; // التلفون مضغوط: مرة كل 3 ثواني بس
+  const gapF = document.body.classList.contains('vweak') || vis.ms > 120 ? 3500 : 1600; if (performance.now() - (faceTick.last || 0) < gapF) return; // الوجه تقيل: مش أكثر من مرة كل ثانية ونص (والضعيف كل 3.5)
   faceTick.last = performance.now();
   const box = headBox(idx); if (!box) return;
   const p0 = vis.poses[idx], hx = p0.head.x / vis.w, hy = p0.head.y / vis.h;
