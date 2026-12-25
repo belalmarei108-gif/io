@@ -21,7 +21,7 @@ export const EN = {
   'كبّر الشاشة': 'Full screen',
   'تسجيل خروج': 'Sign out',
   'خروج ⎋': 'Exit ⎋',
-  'كيف تلعب': 'How to play',
+  'طريقة اللعب': 'How to play',
   'الإعدادات': 'Settings',
   '↩ العودة إلى الغرفة': '↩ Back to the room',
   'إنشاء غرفة': 'Create room',

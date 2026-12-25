@@ -92,3 +92,7 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
 - Hang fix (Dec 25h): loadFace() no longer starts in afterGate/openColorStep. It ran with the shirt scan and froze the phone for 2.5 s at 4× CPU; now it only loads when the face step opens (measured: 0 long tasks during the shirt scan).
   - The vision preload waits until no modal is open; the page-load preload was removed.
   - In-game faceTick gap is 1.6 s (3.5 s on weak devices or when vis.ms > 120).
+- Dec 25i: «كيف تلعب» renamed to «طريقة اللعب».
+  - Full freeze audit (scratchpad audit.js, 4× CPU, real duel vs a socket bot): no frame over 300 ms in intro, home, settings, how-to, lobby, start, shooting, weapon switch, map, quick chat, pause, hit/respawn or idle.
+  - The only stall is about 1.8 s on joining a room before the vision preload has finished (0 when preloaded).
+  - Tests need a getUserMedia shim that drops facingMode (the fake camera has no 'environment').
