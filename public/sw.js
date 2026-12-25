@@ -1,5 +1,4 @@
-// Service worker بسيط: بيخلّي اللعبة «تطبيق» قابل للتثبيت (للبلاي ستور/الشاشة الرئيسية).
-// ما بيخزّن شي عشان دايمًا تجيك آخر نسخة.
+// Service worker بسيط: بس عشان اللعبة تنثبّت كتطبيق. ما في fetch handler أبداً
+// (معالج فاضي بيبطّئ كل طلب على بعض التلفونات).
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', () => {});

@@ -83,3 +83,8 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
   - Each gun racks its own way (pistol slide, smg/rifle charging handle, shotgun pump, sniper bolt): RK in fpanim.js plus per-gun clicks in sfx.reload(ms, id). The gun lifts and tilts during the reload so the magazine stays in view.
   - Damage (no one-shot kills except the sniper headshot): pistol 20, smg 14, rifle 28, shotgun 9×8, sniper 60 (body = 2 shots, headKill true), knife 50. Head = clamp(body×pellets×2, 50, headshotMax 90).
   - Time warning: #timeWarn banner plus sfx.alarm at 5/3/1 min and 30 s before the round/game ends (only if the round is long enough).
+- Dec 25f:
+  - Practice ammo is unlimited (no decrement when practice).
+  - No full-screen loader: prepare() no longer awaits initVision. The small #aimLoad chip shows until aim is ready, and the vision preload also starts 2.5 s after page load.
+  - sw.js has no fetch handler (a no-op handler slows requests).
+  - Perf check at 4× CPU: game ~55 fps with no >200 ms freezes while shooting/reloading; home/lobby 60 fps.

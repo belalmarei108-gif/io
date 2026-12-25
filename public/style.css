@@ -1821,3 +1821,9 @@ html[lang=en] .h2-t small{display:none}
 #timeWarn.urgent{background:linear-gradient(180deg,#ff3d2ef2,#c62828f2);color:#fff}
 #timeWarn.go{animation:twIn 4.2s ease-out forwards}
 @keyframes twIn{0%{transform:translate(-50%,-30px);opacity:0}8%{transform:translate(-50%,4px);opacity:1}12%{transform:translate(-50%,0)}20%,40%,60%{filter:brightness(1.25)}30%,50%{filter:brightness(1)}88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-20px)}}
+
+/* شارة صغيرة فوق بدل شاشة التحميل */
+#aimLoad{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;background:#000c;border:1px solid #fff3;border-radius:999px;padding:6px 14px 9px;pointer-events:none;overflow:hidden;min-width:170px;text-align:center}
+#aimLoad b{font:800 13px var(--font);color:#fff}
+#aimLoad i{position:absolute;left:0;bottom:0;height:3px;width:0;background:#ffc83d;transition:width .3s}
+#aimLoad[hidden]{display:none}

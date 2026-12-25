@@ -477,6 +477,7 @@ function openColorStep(then) {
   list.onclick = e => { if (e.target.closest('[data-cam]')) return cam.onclick(); const c = e.target.closest('[data-c]')?.dataset.c; if (!c) return; sfx.click?.(); prefs.color = c; store.set('color', c); store.set('colorSet', true); renderSwatches(); list.onclick = null; document.querySelector('.dv-cam')?.remove(); m.querySelector('h2').textContent = 'ما نوع جهازك؟'; m.hidden = true; then?.(); };
   m.hidden = false;
 }
+setTimeout(() => { if (!vis.ready) initVision().catch(() => {}); }, 2500); // تحميل التصويب من أول ما تفتح اللعبة
 function afterGate() {
   if (account && !skipVisit() && (!visit.color || !visit.face || !store.get('colorSet', false))) { loadFace().catch(() => {}); return setupSteps(afterGate); }
   if (!account) showLogin();
@@ -625,14 +626,12 @@ async function prepare() {
   try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch {}
   startCompass();
   if (!(await startCamera())) { store.set('camOK', false); requirePerms.ok = false; toast('الكاميرا غير مسموحة. اسمح بها وحاول مرة أخرى'); return false; }
+  // ما منوقّف اللاعب على شاشة تحميل: بيفوت فوراً، وشارة صغيرة فوق لحد ما يجهز التصويب
   if (!vis.ready) {
-    $('loader').hidden = false;
-    try {
-      await initVision(p => { $('loadBar').style.width = Math.round(p * 100) + '%'; $('loadTxt').textContent = Math.round(p * 100) + '%'; });
-    } catch (e) {
-      console.error(e); $('loader').hidden = true; toast('تعذّر تشغيل نظام التصويب على هذا الجهاز'); return false;
-    }
-    $('loader').hidden = true;
+    const chip = $('aimLoad'); chip.hidden = false;
+    initVision(p => { chip.querySelector('i').style.width = Math.round(p * 100) + '%'; })
+      .then(() => { chip.hidden = true; })
+      .catch(e => { console.error(e); chip.hidden = true; toast('تعذّر تشغيل نظام التصويب على هذا الجهاز'); });
   }
   startDetectLoop();
   return true;
@@ -1136,7 +1135,7 @@ function fireOnce() {
   if (Date.now() < me.reloadUntil) return false;
   if (!w.melee && (me.ammo[me.weapon] ?? 0) <= 0) { sfx.empty(); vibrate(10); renderHud(); return false; }
   lastFire = t;
-  if (!w.melee && !cfg.game.infiniteAmmo) me.ammo[me.weapon]--;
+  if (!w.melee && !cfg.game.infiniteAmmo && !practice) me.ammo[me.weapon]--; // التدريب: طلق بلا حدود
   sfx.shot(me.weapon);
   kick(w); vmFire();
   // نقاط الإصابة: الطلقة مع انحراف عشوائي (الشوزن عدة خردقات)
