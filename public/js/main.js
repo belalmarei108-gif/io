@@ -70,10 +70,13 @@ const socket = io({ transports: ['websocket'], reconnectionDelay: 500, reconnect
 socket.on('connect', () => {
   $('status').textContent = 'متصل بالسيرفر ✓';
   fetch('/api/version').then(r => r.json()).then(j => { $('status').textContent = `متصل بالسيرفر ✓ · نسخة ${j.v}`; $('ver').textContent = 'نسخة ' + j.v; }).catch(() => {});
-  if (roomCode && !practice) socket.emit('join', { code: roomCode, name: prefs.name, color: prefs.color, raw: store.get('rawColor', null), face: store.get('face', null), skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, r => {
+  rejoinRoom();
+});
+function rejoinRoom() {
+  if (roomCode && !practice && socket.connected) socket.emit('join', { code: roomCode, name: prefs.name, color: prefs.color, raw: store.get('rawColor', null), face: store.get('face', null), skin: prefs.skin, token, lvl: lvlOf(store.get('xp', 0)) }, r => {
     if (r?.error) { toast(r.error); goHome(); } else { meId = r.me; if (r.resumed) toast('عاد الاتصال ✓'); }
   });
-});
+}
 socket.on('disconnect', () => { $('status').textContent = 'انقطع الاتصال… جارٍ إعادة الاتصال'; if (roomCode) toast('انقطع الاتصال… جارٍ إعادة الاتصال'); });
 socket.on('connect_error', () => { $('status').textContent = 'ما قدرنا نتصل بالسيرفر'; });
 socket.on('config', c => { cfg = c; if (!$('login').hidden) setupGoogle(); buildWeapons(); if (c.maintenance) $('status').textContent = 'اللعبة تحت الصيانة'; });
@@ -981,15 +984,13 @@ addEventListener('pagehide', stopCamera);
 }, 5000); }
 // التطبيق راح عالخلفية (قفلت الشاشة أو طلعت): منطفي الكاميرا بعد 20 ثانية إذا مش عم تلعب
 { let hT = 0; document.addEventListener('visibilitychange', () => { clearTimeout(hT); if (document.hidden) hT = setTimeout(() => { if (document.hidden && !playing) stopCamera(); }, 20000); }); }
-// إذا طلع من اللعبة أو طفى الشاشة أكتر من 25 ثانية: السيرفر بيطلّعه، وهون منرجّعه عالرئيسية بشكل طبيعي
+// إذا طفى الشاشة: لما يرجع منرجّعه لنفس الغرفة
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
   const away = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0;
-  if (away > 25000 && roomCode && !practice) {
-    try { socket.emit('leave'); } catch {}
-    toast('خرجت من المباراة لأنك غبت أكثر من 25 ثانية'); goHome();
-  }
+  // طفى الشاشة أو طلع شوي: منرجّعه لنفس الغرفة واللعبة (مش عالقائمة)
+  if (away > 3000 && roomCode && !practice) { rejoinRoom(); if (away > 25000) toast('رجعناك للعبة ✓'); }
 });
 function goHome() {
  stopWinSong();  store.set('lastRoom', null); renderRejoin(); pauseCamera();

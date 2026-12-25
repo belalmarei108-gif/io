@@ -169,7 +169,7 @@ function newCode() {
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 const isHex = c => /^#[0-9a-f]{6}$/i.test(c);
 const SKINS = ['none', 'soldier', 'ninja', 'knight', 'king', 'astro', 'pirate'];
-const OFFLINE_MS = 25000;
+const OFFLINE_MS = 180000; // 3 دقايق: لو طفى شاشة التلفون بيضل بالغرفة ويرجع
 const TEAM_MAX = 10; // لحد 10 ضد 10
 const teamCap = r => r.mode === 'teams' ? (r.teamSize || TEAM_MAX) : TEAM_MAX;
 

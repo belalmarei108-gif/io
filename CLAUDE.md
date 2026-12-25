@@ -73,3 +73,4 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
 - In-game menu button = red door icon (keep the FIRST simple door; the user rejected the fancier one).
 - Radar/map markers: shirt-colour fill, blue ring = ally, red ring = enemy, initial letter. Map has a legend (إنت/معك/ضدك).
 - Walkie-talkie: one button. For a leader in teams it opens #talkPick (فريقي / العدو) → then the mic starts. Non-leaders talk to their team straight away.
+- Screen off / app in background: the server keeps the player 3 min (OFFLINE_MS); on return the client calls rejoinRoom() and stays in the game (it no longer goes home after 25s). #talkPick is small and semi-transparent.

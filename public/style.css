@@ -1763,3 +1763,9 @@ body:has(#game.on) .ss-fx{display:none}
 #talkPick button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:76px;padding:8px 10px;border-radius:12px;border:2px solid #39d0ff;background:#1a8fd633;color:#fff;font:800 15px Cairo,sans-serif}
 #talkPick button span{font-size:26px;line-height:1}
 #talkPick button[data-ch=enemy]{border-color:#ff3b2a;background:#d62a1c33}
+
+/* الاختيار أصغر وشفاف */
+#talkPick{gap:5px;padding:5px;border-radius:12px;background:#0b162080;border-color:#ffffff22;box-shadow:none;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#talkPick button{min-width:52px;padding:4px 6px;border-radius:9px;font-size:12px;border-width:1.5px;background:#1a8fd622}
+#talkPick button[data-ch=enemy]{background:#d62a1c22}
+#talkPick button span{font-size:17px}
