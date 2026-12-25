@@ -1216,8 +1216,9 @@ document.addEventListener('keyup', e => { if (e.code === 'Space') endHold(); });
 
 // التعبئة بالصورة: المخزن بيطلع من السلاح ويوقع، والإيد بتطلع بمخزن جديد وبتركّبه (الخرطوش: خرطوشات بتنحط)
 // المستطيل = مكان المخزن بصورة السلاح (نسبة من الصورة)
-// الإيد التانية (اللي بتجيب المخزن) من صورة السلاح نفسها
-const HAND_AT = { pistol: [.53, .38, .31, .62], rifle: [.2, .3, .17, .44], smg: [.12, .12, .19, .88] };
+// الإيد التانية مقصوصة كاملة (مع الأصابع) من صورة السلاح، وصورة السلاح بدونها
+const HANDS = { pistol: 1, rifle: 1, smg: 1 };
+for (const k in HANDS) for (const v of ['hand', 'nohand']) { const im = new Image(); im.src = `img/fp/${k}-${v}.webp`; }
 const MAG_AT = { pistol: [.38, .76, .12, .13], smg: [.30, .55, .115, .42], rifle: [.355, .6, .1, .35], sniper: [.35, .5, .1, .18] };
 let magT = 0;
 
@@ -1227,24 +1228,25 @@ function magFx(id, ms) {
   vm.querySelectorAll('.magfx').forEach(e => e.remove()); gi.classList.remove('magout');
   if (!document.body.classList.contains('fpimg') || document.body.classList.contains('vweak')) return;
   const d = document.createElement('div'); d.className = 'magfx'; d.style.setProperty('--dur', ms + 'ms');
-  const src = gi.currentSrc || gi.src;
-  const crop = r => { const [x, y, w, h] = r; return `<i style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%;background-image:url('${src}');background-size:${(100 / w).toFixed(2)}% ${(100 / h).toFixed(2)}%;background-position:${(x / (1 - w) * 100).toFixed(2)}% ${(y / (1 - h) * 100).toFixed(2)}%"></i>`; };
-  const hole = r => { const [x, y, w, h] = r; return [`${w * 100}% ${h * 100}%`, `${(x / (1 - w) * 100).toFixed(2)}% ${(y / (1 - h) * 100).toFixed(2)}%`]; };
-  const m = MAG_AT[id], hd = HAND_AT[id];
+  const src = gi.currentSrc || gi.src, base = src.replace(/-nohand(?=\.webp)/, '');
+  const pos = `left:${gi.offsetLeft}px;top:${gi.offsetTop}px;width:${gi.offsetWidth}px`;
+  const m = MAG_AT[id], hd = HANDS[id];
   if (m) {
-    // المخزن القديم بيوقع؛ الإيد التانية بتنزل، بترجع ماسكة مخزن جديد، بتدفشه لجوّا، وبترجع لمكانها
-    d.innerHTML = `<b class="mOld">${crop(m)}</b><b class="carry">${crop(m)}${hd ? crop(hd) : ''}</b>${hd ? `<b class="hBack">${crop(hd)}</b>` : ''}`;
-    const hs = [hole(m)].concat(hd ? [hole(hd)] : []);
-    gi.style.setProperty('--mk', ['linear-gradient(#000,#000)'].concat(hs.map(() => 'linear-gradient(#000,#000)')).join(','));
-    gi.style.setProperty('--ms', ['100% 100%'].concat(hs.map(h => h[0])).join(','));
-    gi.style.setProperty('--mpp', ['0 0'].concat(hs.map(h => h[1])).join(','));
+    const [x, y, w, h] = m, clip = `clip-path:inset(${y * 100}% ${(1 - x - w) * 100}% ${(1 - y - h) * 100}% ${x * 100}%)`;
+    const mag = `<img alt="" src="${base}" style="${pos};${clip}">`;
+    // المخزن القديم بيوقع؛ الإيد كلها بتنشال، بترجع ماسكة مخزن جديد، بتدفشه لجوّا، وبترجع لمكانها
+    d.innerHTML = `<b class="mOld">${mag}</b><b class="carry">${mag.replace('<img', '<img class="nMag"')}${hd ? `<img alt="" src="${base.replace(/\.webp$/, '-hand.webp')}" style="${pos}">` : ''}</b>`;
+    if (hd) gi.src = base.replace(/\.webp$/, '-nohand.webp');
+    gi.style.setProperty('--mk', 'linear-gradient(#000,#000),linear-gradient(#000,#000)');
+    gi.style.setProperty('--ms', `100% 100%,${w * 100}% ${h * 100}%`);
+    gi.style.setProperty('--mpp', `0 0,${(x / (1 - w) * 100).toFixed(2)}% ${(y / (1 - h) * 100).toFixed(2)}%`);
     gi.classList.add('magout');
   } else if (id === 'shotgun') {
-    d.classList.add('shells'); d.style.cssText += ';inset:auto;left:44%;top:48%;width:8%;height:16%';
+    d.classList.add('shells'); d.style.cssText += ';inset:auto!important;left:44%!important;top:48%!important;width:8%!important;height:16%!important';
     d.innerHTML = '<b class="sh1"></b><b class="sh2"></b><b class="sh3"></b>';
   } else return;
   vm.appendChild(d);
-  magT = setTimeout(() => { d.remove(); gi.classList.remove('magout'); }, ms);
+  magT = setTimeout(() => { if (hd) gi.src = base; d.remove(); gi.classList.remove('magout'); }, ms);
 }
 function doReload() {
   if (!me.alive) return;
