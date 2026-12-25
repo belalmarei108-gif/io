@@ -103,3 +103,4 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
     - hips 0.6–3.8 shoulder-widths below, with a sane width;
     - at least 60% of a 4×4 torso grid has mask > 150.
   - hitAt also needs seen >= 4. Real person: head and chest still hit; empty room: 0 hits.
+- Reload like the user's reference video (Dec 25k): body.reloading moves #viewmodel with the CSS translate property (the pistol's scale:-1 mirror doesn't flip it) to the centre and up; fpanim adds reloadS scale; the SVG glove (GLOVE in main.js) brings the new mag in from the top-left.

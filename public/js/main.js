@@ -1218,8 +1218,17 @@ document.addEventListener('keyup', e => { if (e.code === 'Space') endHold(); });
 // المستطيل = مكان المخزن بصورة السلاح (نسبة من الصورة)
 const MAG_AT = { pistol: [.38, .76, .12, .13], smg: [.30, .55, .115, .42], rifle: [.355, .6, .1, .35], sniper: [.35, .5, .1, .18] };
 let magT = 0;
+// إيد بكفوف سودا ماسكة المخزن من تحت (الأصابع لافّة عليه)
+const GLOVE = `<svg viewBox="0 0 120 150" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="gl-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4e53"/><stop offset=".45" stop-color="#25282b"/><stop offset="1" stop-color="#0e0f11"/></linearGradient><linearGradient id="gl-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c4045"/><stop offset="1" stop-color="#16181b"/></linearGradient></defs>
+  <path d="M8 150 C10 118 14 96 24 78 L96 70 C108 92 112 120 114 150 Z" fill="url(#gl-b)"/>
+  <path d="M14 70 C12 48 22 30 40 26 L84 24 C102 26 112 42 110 66 C108 84 96 94 60 96 C30 96 16 88 14 70 Z" fill="url(#gl-a)" stroke="#08090a" stroke-width="2"/>
+  <g fill="#2c2f33" stroke="#0a0b0c" stroke-width="2"><rect x="22" y="4" width="17" height="34" rx="8"/><rect x="41" y="0" width="17" height="36" rx="8"/><rect x="60" y="1" width="17" height="35" rx="8"/><rect x="79" y="6" width="15" height="31" rx="7"/></g>
+  <g fill="#5b6066" opacity=".55"><rect x="25" y="8" width="5" height="12" rx="2"/><rect x="44" y="4" width="5" height="12" rx="2"/><rect x="63" y="5" width="5" height="12" rx="2"/><rect x="81" y="10" width="4" height="10" rx="2"/></g>
+  <path d="M100 52 C114 44 120 30 116 18 C112 10 104 12 100 22 L94 40 Z" fill="#2a2d31" stroke="#0a0b0c" stroke-width="2"/>
+  <path d="M30 60 L92 58" stroke="#5b6066" stroke-width="3" opacity=".5" stroke-linecap="round"/><rect x="34" y="66" width="50" height="10" rx="4" fill="#191b1e"/></svg>`;
 function magFx(id, ms) {
   const vm = $('viewmodel'), gi = $('gunImg'); clearTimeout(magT);
+  document.body.classList.add('reloading'); setTimeout(() => document.body.classList.remove('reloading'), Math.max(300, ms - 160)); // السلاح بيقرب للنص وبيطلع لفوق
   vm.querySelectorAll('.magfx').forEach(e => e.remove()); gi.classList.remove('magout');
   if (!document.body.classList.contains('fpimg') || document.body.classList.contains('vweak')) return;
   const d = document.createElement('div'); d.className = 'magfx'; d.style.setProperty('--dur', ms + 'ms');
@@ -1228,7 +1237,7 @@ function magFx(id, ms) {
     const [x, y, w, h] = m, pos = `${(x / (1 - w) * 100).toFixed(2)}% ${(y / (1 - h) * 100).toFixed(2)}%`, size = `${(100 / w).toFixed(2)}% ${(100 / h).toFixed(2)}%`;
     d.style.cssText += `;left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%`;
     const piece = `<i style="background-image:url('${gi.currentSrc || gi.src}');background-size:${size};background-position:${pos}"></i>`;
-    d.innerHTML = `<b class="mOld">${piece}</b><b class="mNew">${piece}<s class="mHand"></s></b>`;
+    d.innerHTML = `<b class="mOld">${piece}</b><b class="mNew">${piece}<s class="mHand">${GLOVE}</s></b>`;
     gi.style.setProperty('--mw', (w * 100) + '%'); gi.style.setProperty('--mh', (h * 100) + '%'); gi.style.setProperty('--mp', pos);
     gi.classList.add('magout');
   } else if (id === 'shotgun') {

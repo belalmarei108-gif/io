@@ -1838,3 +1838,15 @@ html[lang=en] .h2-t small{display:none}
 #shirtModal .shirt-box{width:26%}
 @media (orientation:portrait){#shirtModal .panel{grid-template-columns:1fr;grid-template-areas:"h" "p" "cam" "take" "close"}#shirtModal .shirt-cam{justify-self:center;height:auto;width:100%;aspect-ratio:3/4;max-height:45vh}}
 .lb1-more>summary{cursor:default;pointer-events:none}
+
+/* التعبئة متل الفيديو: الإيد بتجي من فوق-يسار ماسكة المخزن، بتنزل لتحت السلاح وبتدفشه لجوّا، وبترجع */
+.magfx .mHand{background:none!important;box-shadow:none!important;border-radius:0!important;left:-55%!important;right:-55%!important;top:55%!important;height:120%!important;filter:drop-shadow(0 6px 10px #000a)}
+.magfx .mHand::before{display:none!important}
+.magfx .mHand svg{width:100%;height:100%;display:block}
+@keyframes magIn{0%,26%{opacity:0;transform:translate(-260%,-220%) rotate(-35deg)}32%{opacity:1;transform:translate(-160%,-60%) rotate(-25deg)}44%{transform:translate(-20%,140%) rotate(-6deg)}50%{transform:translate(0,40%) rotate(0)}55%{transform:translateY(-6%)}58%,100%{opacity:1;transform:none}}
+@keyframes handOut{0%,58%{opacity:1;transform:none}64%{opacity:1;transform:translate(-40%,40%) rotate(-10deg)}74%,100%{opacity:0;transform:translate(-180%,-160%) rotate(-30deg)}}
+@keyframes magOut{0%,8%{transform:none;opacity:1}26%{transform:translate(10%,260%) rotate(12deg);opacity:.9}30%,100%{transform:translate(14%,330%) rotate(16deg);opacity:0}}
+
+/* التعبئة: السلاح بيجي لنص الشاشة وبيطلع لفوق (متل الفيديو)، وبيرجع لمكانه */
+#game #viewmodel{translate:0 0;transition:translate .22s ease-out}
+body.fpimg.reloading #game #viewmodel{translate:-8vw calc(var(--pw) * -0.27)}
