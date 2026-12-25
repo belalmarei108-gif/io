@@ -1769,3 +1769,8 @@ body:has(#game.on) .ss-fx{display:none}
 #talkPick button{min-width:52px;padding:4px 6px;border-radius:9px;font-size:12px;border-width:1.5px;background:#1a8fd622}
 #talkPick button[data-ch=enemy]{background:#d62a1c22}
 #talkPick button span{font-size:17px}
+/* الناس الصغار ما ينقصّوا عالتلفونات الضيقة: بيصغروا ليفوتوا بالبطاقة */
+#lobby .modes button .dots{max-width:100%;min-width:0;overflow:hidden}
+#lobby .modes button[data-mode=teams4] .dots i,#lobby .modes button[data-mode=teams] .dots i{flex:0 1 auto;min-width:5px}
+#lobby .modes button .dots em{flex:none}
+#lobby .modes button .dots i{flex:0 1 auto!important;min-width:5px}
