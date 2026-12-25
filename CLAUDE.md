@@ -88,3 +88,4 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
   - No full-screen loader: prepare() no longer awaits initVision. The small #aimLoad chip shows until aim is ready, and the vision preload also starts 2.5 s after page load.
   - sw.js has no fetch handler (a no-op handler slows requests).
   - Perf check at 4× CPU: game ~55 fps with no >200 ms freezes while shooting/reloading; home/lobby 60 fps.
+- Shirt scan modal (Dec 25g): same grid as the face modal (text and buttons on one side, 4:3 camera on the other); checked at 844x390, 667x375 and 1024x768 with no overlap.

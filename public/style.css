@@ -1827,3 +1827,13 @@ html[lang=en] .h2-t small{display:none}
 #aimLoad b{font:800 13px var(--font);color:#fff}
 #aimLoad i{position:absolute;left:0;bottom:0;height:3px;width:0;background:#ffc83d;transition:width .3s}
 #aimLoad[hidden]{display:none}
+/* صورة الملابس بالعرض: الكلام والأزرار عجنب والكاميرا عجنب — ولا إشي فوق إشي */
+#shirtModal .panel{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h cam" "p cam" "take cam" "close cam";gap:10px;align-items:center;max-width:min(680px,96vw);max-height:calc(var(--app-h,100vh) - 16px);overflow:auto}
+#shirtModal #shirtH{grid-area:h;margin:0}
+#shirtModal #shirtP{grid-area:p;margin:0}
+#shirtModal .shirt-cam{grid-area:cam;height:min(calc(var(--app-h,100vh) - 60px),320px);max-height:none;aspect-ratio:4/3;width:auto;position:relative}
+#shirtModal .shirt-res{grid-area:take;grid-template-columns:44px minmax(0,1fr)}
+#shirtModal .shirt-res .btn{width:100%;position:relative;z-index:1}
+#shirtModal #shirtClose{grid-area:close}
+#shirtModal .shirt-box{width:26%}
+@media (orientation:portrait){#shirtModal .panel{grid-template-columns:1fr;grid-template-areas:"h" "p" "cam" "take" "close"}#shirtModal .shirt-cam{justify-self:center;height:auto;width:100%;aspect-ratio:3/4;max-height:45vh}}
