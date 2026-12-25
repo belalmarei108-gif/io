@@ -77,3 +77,4 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
 - Room codes: 6 digits now.
 - "Real human" gate (Dec 25c): describePose sets p.human (shoulders + nose/hips visibility > 0.6, mask actually under those points, area > 0.8%, head/shoulder ratio sane), and track() counts p.seen. hitAt ignores poses that aren't human or have seen < 3, so lamps and doors that flicker for a frame don't count.
 - Store prep: public/privacy.html (AR+EN, linked on the login screen), public/sw.js (pass-through, no caching) registered from main.js. Play Store via TWA/Bubblewrap still needs assetlinks.json (with the signing key fingerprint) and Render on an always-on plan.
+- Ground drop (Dec 25d): no box. #boxOpen .bx shows an SVG of a magazine and loose bullets (or a bandage) lying on the floor (DROP_ART in main.js, gradient ids prefixed dp-); tapping the art or the button picks it up.

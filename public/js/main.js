@@ -1545,7 +1545,18 @@ $('heal').addEventListener('click', () => {
 });
 // أغراض على الأرض: لما يخلص الطلق (أو الإسعاف والصحة ناقصة) بنستنى شوي، وبيطلع غرض على الأرض:
 // وجّه الكاميرا للأسفل لتلاقيه، واكبس لتاخذه. (ما في صناديق عشوائية)
-const DROP = { ammo: { wait: 4000, ico: '🔫', msg: 'طلق على الأرض!', btn: 'خذ الطلق' }, med: { wait: 9000, ico: '🩹', msg: 'ضمادة على الأرض!', btn: 'خذ الضمادة' } };
+const DROP = { ammo: { wait: 4000, ico: '🔫', msg: 'في طلق مرمي على الأرض!', btn: 'اكبس لتاخذ الطلق' }, med: { wait: 9000, ico: '🩹', msg: 'في ضمادة مرمية على الأرض!', btn: 'اكبس لتاخذ الضمادة' } };
+// رسمة الغرض وهو مرمي عالأرض (مخزن ورصاصات جنبه / ضمادة) — مش صندوق
+const bullet = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-13" y="-4.5" width="17" height="9" rx="1.5" fill="url(#dp-brass)"/><path d="M4 -4.5h6a6 4.5 0 0 1 0 9H4z" fill="url(#dp-lead)"/><rect x="-14" y="-5" width="2.5" height="10" rx="1" fill="#8a6a1e"/></g>`;
+const DROP_ART = {
+  ammo: `<svg viewBox="0 0 220 120" aria-hidden="true"><defs><linearGradient id="dp-brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".5" stop-color="#d4a237"/><stop offset="1" stop-color="#8a6a1e"/></linearGradient><linearGradient id="dp-lead" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6b07a"/><stop offset="1" stop-color="#9a5a2a"/></linearGradient><linearGradient id="dp-mag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5f66"/><stop offset=".5" stop-color="#2c3036"/><stop offset="1" stop-color="#15181c"/></linearGradient><radialGradient id="dp-sh"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="110" cy="92" rx="98" ry="20" fill="url(#dp-sh)"/>
+    <g transform="rotate(-8 100 70)"><rect x="46" y="54" width="108" height="30" rx="5" fill="url(#dp-mag)" stroke="#0c0e10" stroke-width="2"/><rect x="54" y="60" width="70" height="4" rx="2" fill="#7a8088" opacity=".6"/><rect x="146" y="50" width="16" height="38" rx="3" fill="#24282d"/><g transform="translate(150 52)">${bullet(0, 0, 0)}</g></g>
+    ${bullet(60, 98, 20)}${bullet(150, 100, -14)}${bullet(176, 82, 70)}</svg>`,
+  med: `<svg viewBox="0 0 220 120" aria-hidden="true"><defs><radialGradient id="dp-sh2"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><linearGradient id="dp-roll" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9dde0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#c7cbce"/></linearGradient></defs>
+    <ellipse cx="110" cy="92" rx="90" ry="18" fill="url(#dp-sh2)"/><path d="M118 80c30 4 60 2 84 8l-4 10c-26-5-54-3-84-8z" fill="#eef0f1" stroke="#c4c8cb"/>
+    <ellipse cx="96" cy="70" rx="40" ry="22" fill="url(#dp-roll)" stroke="#b9bec2" stroke-width="2"/><ellipse cx="96" cy="70" rx="14" ry="8" fill="#b9bec2"/><rect x="82" y="40" width="28" height="10" rx="2" fill="#e53935" transform="rotate(-6 96 45)"/><rect x="91" y="31" width="10" height="28" rx="2" fill="#e53935" transform="rotate(-6 96 45)"/></svg>`,
+};
 let drop = null, dropNeedSince = { ammo: 0, med: 0 }, boxT = 0;
 function needOf(k) {
   if (!playing || !me.alive) return false;
@@ -1558,7 +1569,7 @@ function showDrop(k) {
   // الغرض بيطلع بمكان واحد ثابت (باتجاه معيّن بالغرفة حسب البوصلة) وبيضل هناك لحد ما تاخذه
   drop = { k, until: Date.now() + 5 * 60000, w: me.weapon, dir: compassOk ? (heading + 90 + Math.random() * 180) % 360 : null }; boxT = 0;
   $('boxMsg').querySelector('b').textContent = `${DROP[k].ico} ${DROP[k].msg}`;
-  $('boxOpen').querySelector('.bx').textContent = DROP[k].ico; $('boxBtn').textContent = DROP[k].btn;
+  $('boxOpen').querySelector('.bx').innerHTML = DROP_ART[k]; $('boxBtn').textContent = DROP[k].btn;
   $('boxMsg').hidden = false; $('boxOpen').hidden = true;
   sfx.swap(); vibrate([30, 60, 30]);
 }
@@ -1590,6 +1601,7 @@ setInterval(() => {
     if (t - dropNeedSince[k] >= DROP[k].wait) { dropNeedSince[k] = 0; showDrop(k); break; }
   }
 }, 200);
+$('boxOpen').querySelector('.bx').addEventListener('click', () => $('boxBtn').click()); // كبسة عالطلق نفسه بتاخذه
 $('boxBtn').addEventListener('click', () => {
   if (!drop) return;
   const k = drop.k;

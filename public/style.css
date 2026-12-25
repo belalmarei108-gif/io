@@ -1785,3 +1785,12 @@ body:has(#game.on) .ss-fx{display:none}
 html[lang=en] .h2-t small{display:none}
 #home .h2-shirt>span{flex:none}
 #home #ver,#ver{position:absolute!important;top:calc(2px + env(safe-area-inset-top))!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);font-size:10px}
+
+/* الطلق مرمي عالأرض (مش صندوق): تحت بالشاشة، بيلمع شوي، بتكبس عليه */
+#boxOpen{top:66%!important}
+#boxOpen .bx{pointer-events:auto!important;cursor:pointer;font-size:0;width:min(48vw,240px);filter:drop-shadow(0 0 14px rgba(255,210,90,.55));animation:dropGlow 1.4s ease-in-out infinite}
+#boxOpen .bx svg{width:100%;height:auto;display:block}
+#boxOpen.opening .bx{animation:dropTake .35s ease-in forwards}
+#boxOpen #boxBtn{min-height:40px;padding:0 18px;font-size:15px;border-radius:999px;background:#ffc83de6}
+@keyframes dropGlow{50%{filter:drop-shadow(0 0 26px rgba(255,210,90,.95))}}
+@keyframes dropTake{to{transform:translateY(-60px) scale(.4);opacity:0}}
