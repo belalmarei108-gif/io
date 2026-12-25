@@ -1218,7 +1218,7 @@ document.addEventListener('keyup', e => { if (e.code === 'Space') endHold(); });
 // المستطيل = مكان المخزن بصورة السلاح (نسبة من الصورة)
 // الإيد التانية مقصوصة كاملة (مع الأصابع) من صورة السلاح، وصورة السلاح بدونها
 const HANDS = { pistol: 1, rifle: 1, smg: 1 };
-for (const k in HANDS) for (const v of ['hand', 'nohand']) { const im = new Image(); im.src = `img/fp/${k}-${v}.webp`; }
+for (const k in HANDS) for (const v of ['hand', 'nohand', 'mag']) { const im = new Image(); im.src = `img/fp/${k}-${v}.webp`; }
 const MAG_AT = { pistol: [.38, .76, .12, .13], smg: [.30, .55, .115, .42], rifle: [.355, .6, .1, .35], sniper: [.35, .5, .1, .18] };
 let magT = 0;
 
@@ -1233,14 +1233,14 @@ function magFx(id, ms) {
   const m = MAG_AT[id], hd = HANDS[id];
   if (m) {
     const [x, y, w, h] = m, clip = `clip-path:inset(${y * 100}% ${(1 - x - w) * 100}% ${(1 - y - h) * 100}% ${x * 100}%)`;
-    const mag = `<img alt="" src="${base}" style="${pos};${clip}">`;
+    const mag = hd ? `<img alt="" src="${base.replace(/\.webp$/, '-mag.webp')}" style="${pos}">` : `<img alt="" src="${base}" style="${pos};${clip}">`; // المخزن كله (مقصوص على شكله)
     // المخزن القديم بيوقع؛ الإيد كلها بتنشال، بترجع ماسكة مخزن جديد، بتدفشه لجوّا، وبترجع لمكانها
-    d.innerHTML = `<b class="mOld">${mag}</b><b class="carry">${mag.replace('<img', '<img class="nMag"')}${hd ? `<img alt="" src="${base.replace(/\.webp$/, '-hand.webp')}" style="${pos}">` : ''}</b>`;
-    if (hd) gi.src = base.replace(/\.webp$/, '-nohand.webp');
-    gi.style.setProperty('--mk', 'linear-gradient(#000,#000),linear-gradient(#000,#000)');
+    d.innerHTML = `<b class="mOld">${mag}</b><b class="carry">${mag.replace('<img', '<img class="nMag"')}${hd ? `<img class="hImg" alt="" src="${base.replace(/\.webp$/, '-hand.webp')}" style="${pos}">` : ''}</b>`;
+    if (hd) { gi.src = base.replace(/\.webp$/, '-nohand.webp'); d.classList.add('real'); }
+    if (!hd) gi.style.setProperty('--mk', 'linear-gradient(#000,#000),linear-gradient(#000,#000)');
     gi.style.setProperty('--ms', `100% 100%,${w * 100}% ${h * 100}%`);
     gi.style.setProperty('--mpp', `0 0,${(x / (1 - w) * 100).toFixed(2)}% ${(y / (1 - h) * 100).toFixed(2)}%`);
-    gi.classList.add('magout');
+    if (!hd) gi.classList.add('magout');
   } else if (id === 'shotgun') {
     d.classList.add('shells'); d.style.cssText += ';inset:auto!important;left:44%!important;top:48%!important;width:8%!important;height:16%!important';
     d.innerHTML = '<b class="sh1"></b><b class="sh2"></b><b class="sh3"></b>';

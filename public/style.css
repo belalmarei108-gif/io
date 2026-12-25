@@ -1856,3 +1856,9 @@ body.fpimg.reloading #game #viewmodel{translate:-8vw calc(var(--pw) * -0.27)}
 @keyframes rMagOut{0%,10%{transform:none;opacity:1}26%{transform:translate(1%,25%) rotate(6deg);opacity:1}32%,100%{transform:translate(2%,40%) rotate(10deg);opacity:0}}
 @keyframes rCarry{0%{transform:none}10%{transform:translate(4%,22%) rotate(6deg)}22%{transform:translate(10%,70%) rotate(14deg)}30%{transform:translate(8%,55%) rotate(10deg)}44%{transform:translate(1.5%,10%) rotate(2deg)}50%{transform:translate(0,1.5%)}53%{transform:translate(0,-1%)}57%,100%{transform:none}}
 @keyframes rNewMag{0%,20%{opacity:0}21%,100%{opacity:1}}
+
+/* الإيد بتشد وبترخي أصابعها وهي ماشية (حركة طبيعية)، والمخزن الجديد بيطلع مع الإيد */
+.magfx .hImg{transform-origin:70% 95%;animation:rFlex var(--dur) ease-in-out forwards}
+@keyframes rFlex{0%{transform:none}8%{transform:rotate(-3deg) scale(1.02,.98)}20%{transform:rotate(4deg) scale(.98,1.02)}34%{transform:rotate(-2deg) scale(1.03,.97)}46%{transform:rotate(1deg) scale(1.01,.99)}52%{transform:scale(1.04,.96)}58%,100%{transform:none}}
+.magfx.real .mOld{animation:rMagOutR var(--dur) cubic-bezier(.5,0,.9,.6) forwards}
+@keyframes rMagOutR{0%,6%{transform:none;opacity:1}12%{transform:translate(0,6%);opacity:1}30%{transform:translate(2%,55%) rotate(9deg);opacity:1}36%,100%{transform:translate(3%,75%) rotate(14deg);opacity:0}}
