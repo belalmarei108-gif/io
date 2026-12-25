@@ -96,6 +96,22 @@ export function describePose(lm, mask, mw, mh, area, w, h) {
       if (n >= 6 && good / n < 0.6) human = false;
     }
   }
+  // بالزوم (القناصة) أو من قريب: بيبيّن الراس بس بدون كتفين — منقبل وجه واضح بشكل إنسان (عينين وأنف بمكانهم، والقناع عالوجه)
+  if (!human) {
+    const v8 = i => (lm[i]?.visibility ?? 1) > 0.8;
+    if (v8(L.nose) && v8(L.eyeL) && v8(L.eyeR)) {
+      const N = px(L.nose), El = px(L.eyeL), Er = px(L.eyeR), ed = Math.hypot(El.x - Er.x, El.y - Er.y);
+      const eyeY = Math.min(El.y, Er.y), x0 = Math.min(El.x, Er.x), x1 = Math.max(El.x, Er.x);
+      let face = ed >= 6 && Math.abs(El.y - Er.y) < ed * 0.5 && N.y > eyeY - ed * 0.05 && N.y < eyeY + ed * 1.4 && N.x > x0 - ed * 0.6 && N.x < x1 + ed * 0.6;
+      if (face && vis(L.earL) && vis(L.earR)) { const ew = Math.hypot((lm[L.earL].x - lm[L.earR].x) * w, (lm[L.earL].y - lm[L.earR].y) * h); if (ew < ed * 1.1 || ew > ed * 4.5) face = false; }
+      if (face && mask) {
+        const mvAt = (p) => { const x = Math.round(p.x / w * mw), y = Math.round(p.y / h * mh); return x >= 0 && y >= 0 && x < mw && y < mh ? mask[y * mw + x] : 0; };
+        const fh = [mvAt(N), mvAt(El), mvAt(Er), mvAt({ x: (El.x + Er.x) / 2, y: eyeY - ed * 0.6 })].filter(v => v > 120).length;
+        face = fh >= 3 && area > 0.004;
+      }
+      if (face) human = true;
+    }
+  }
   return { lm, mask, mw, mh, area, head, torso, size, box: bx, headVis: headPts.length >= 2, human };
 }
 
