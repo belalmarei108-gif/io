@@ -74,3 +74,6 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
 - Radar/map markers: shirt-colour fill, blue ring = ally, red ring = enemy, initial letter. Map has a legend (إنت/معك/ضدك).
 - Walkie-talkie: one button. For a leader in teams it opens #talkPick (فريقي / العدو) → then the mic starts. Non-leaders talk to their team straight away.
 - Screen off / app in background: the server keeps the player 3 min (OFFLINE_MS); on return the client calls rejoinRoom() and stays in the game (it no longer goes home after 25s). #talkPick is small and semi-transparent.
+- Room codes: 6 digits now.
+- "Real human" gate (Dec 25c): describePose sets p.human (shoulders + nose/hips visibility > 0.6, mask actually under those points, area > 0.8%, head/shoulder ratio sane), and track() counts p.seen. hitAt ignores poses that aren't human or have seen < 3, so lamps and doors that flicker for a frame don't count.
+- Store prep: public/privacy.html (AR+EN, linked on the login screen), public/sw.js (pass-through, no caching) registered from main.js. Play Store via TWA/Bubblewrap still needs assetlinks.json (with the signing key fingerprint) and Render on an always-on plan.

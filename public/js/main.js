@@ -250,7 +250,7 @@ async function nameChanged(el) {
 }
 $('name').addEventListener('change', e => nameChanged(e.target));
 const qs = new URLSearchParams(location.search).get('room');
-if (qs) $('code').value = qs.toUpperCase().slice(0, 4);
+if (qs) $('code').value = qs.toUpperCase().slice(0, 6);
 // رجعت للعبة بعد ما طلعت (أو انقطع النت/سكّرت الصفحة): منعرض عليك ترجع لنفس الغرفة
 function renderRejoin() {
   const lr = store.get('lastRoom', null), b = $('rejoin'); if (!b) return;
@@ -260,7 +260,7 @@ function renderRejoin() {
 $('rejoin').onclick = () => { const lr = store.get('lastRoom', null); if (!lr) return; $('code').value = lr.code; $('join').click(); };
 renderRejoin();
 $('code').addEventListener('input', e => {
-  e.target.value = e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); // الأرقام العربية بتتحوّل
+  e.target.value = e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); // الأرقام العربية بتتحوّل
   // أول ما يكمّل الأربع أحرف: بنسكّر الكيبورد (والدخول هو بيكبسه)
   if (e.target.value.length === 4) e.target.blur();
 });
@@ -290,7 +290,7 @@ $('create').onclick = async () => {
 $('join').onclick = async () => {
   if (needName()) return;
   const code = $('code').value.trim();
-  if (code.length !== 4) return toast('الرمز 4 أرقام');
+  if (code.length !== 6) return toast('الرمز 6 أرقام');
   if (!(await preNotice())) return;
   if (!(await requirePerms())) return;
   if (!(await prepare())) return;
@@ -2071,6 +2071,7 @@ function drawRadar() {
   rg.fillStyle = '#fff'; rg.beginPath(); rg.moveTo(C, C - 16); rg.lineTo(C + 11, C + 12); rg.lineTo(C, C + 6); rg.lineTo(C - 11, C + 12); rg.closePath(); rg.fill();
 }
 drawRadar();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 
 /* البوصلة (مش ظاهرة بالتصميم الجديد) (بتلف مع اتجاه التلفون)
 const cc = $('compass'), cg = cc.getContext('2d');

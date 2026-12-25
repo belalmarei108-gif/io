@@ -163,7 +163,7 @@ const COLORS = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c00'
 function newCode() {
   const abc = '0123456789'; // أرقام بس: أسهل للصغار يكتبوها
   let c;
-  do { c = Array.from({ length: 4 }, () => abc[crypto.randomInt(abc.length)]).join(''); } while (rooms.has(c));
+  do { c = Array.from({ length: 6 }, () => abc[crypto.randomInt(abc.length)]).join(''); } while (rooms.has(c));
   return c;
 }
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
@@ -481,7 +481,7 @@ io.on('connection', socket => {
   socket.on('join', (msg, ack) => {
     if (typeof ack !== 'function' || !rateOk(socket, 5)) return;
     if (config.game.maintenance) return ack({ error: 'اللعبة تحت الصيانة حالياً' });
-    const r = rooms.get(clean(msg?.code, 4).toUpperCase());
+    const r = rooms.get(clean(msg?.code, 6).toUpperCase());
     if (!r) return ack({ error: 'ما في غرفة بهالرمز' });
     leave();
     join(r, msg, ack);

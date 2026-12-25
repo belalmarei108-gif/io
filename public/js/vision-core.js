@@ -66,6 +66,15 @@ export function describePose(lm, mask, mw, mh, area, w, h) {
   const size = Math.min(1, Math.max(spanY, torsoLen * 3.1, (head?.r || 0) * 2 / h * 7));
   const allY = lm.map(p => p.y), bx = { x0: Math.min(...xs, 1), x1: Math.max(...xs, 0), y0: Math.min(...allY), y1: Math.max(...allY) };
   if (head) bx.y0 = Math.min(bx.y0, (head.y - head.r) / h);
-  return { lm, mask, mw, mh, area, head, torso, size, box: bx, headVis: headPts.length >= 2 };
+  // هل هو إنسان فعلاً؟ (الأشياء الجامدة أحياناً بتطلع «إنسان» وهمي)
+  const v6 = i => (lm[i]?.visibility ?? 1) > 0.6;
+  let human = (v6(L.shL) && v6(L.shR) && (v6(L.nose) || (v6(L.hipL) && v6(L.hipR))));
+  if (human && mask) { // القناع لازم يكون فعلاً على الكتفين والراس/الوركين
+    const mv = i => { const x = Math.round(lm[i].x * mw), y = Math.round(lm[i].y * mh); return x >= 0 && y >= 0 && x < mw && y < mh ? mask[y * mw + x] : 0; };
+    const pts = [L.shL, L.shR, v6(L.nose) ? L.nose : L.hipL];
+    human = pts.filter(i => mv(i) > 110).length >= 2 && area > 0.008;
+  }
+  if (human && head && shW > 0) { const k = head.r / shW; if (k < 0.2 || k > 1.6) human = false; } // راس وكتاف بنسبة إنسان
+  return { lm, mask, mw, mh, area, head, torso, size, box: bx, headVis: headPts.length >= 2, human };
 }
 

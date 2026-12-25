@@ -18,12 +18,13 @@ export const state = { poses: [], w: 0, h: 0, crop: 1, ms: 0, ready: false, mode
 function track(np, tCap) {
   const old = state.poses, dtF = tCap - (state.tPose || 0);
   for (const p of np) {
-    p.vx = 0; p.vy = 0;
+    p.vx = 0; p.vy = 0; p.seen = 1;
     if (!p.box || !old.length || !(dtF > 0) || dtF > 600) continue;
     const cx = (p.box.x0 + p.box.x1) / 2, cy = (p.box.y0 + p.box.y1) / 2;
     let bo = null, bd = 0.25;
     for (const o of old) { if (!o.box) continue; const d = Math.hypot((o.box.x0 + o.box.x1) / 2 - cx, (o.box.y0 + o.box.y1) / 2 - cy); if (d < bd) { bd = d; bo = o; } }
     if (!bo) continue;
+    p.seen = Math.min(99, (bo.seen || 1) + 1); // كم فحص ورا بعض شفناه بنفس المكان
     const vx = (cx - (bo.box.x0 + bo.box.x1) / 2) / dtF, vy = (cy - (bo.box.y0 + bo.box.y1) / 2) / dtF;
     const cap = 0.002; // أقصى سرعة معقولة (عرض الشاشة بنص ثانية)
     p.vx = Math.max(-cap, Math.min(cap, (bo.vx || 0) * 0.4 + vx * 0.6));
@@ -150,6 +151,8 @@ export function hitAt(nx, ny) {
   const nx0 = nx, ny0 = ny;
   let best = null;
   poses.forEach((p, i) => {
+    // لازم يكون إنسان حقيقي: جسمه منطقي، وشفناه ثابت 3 فحوصات ورا بعض (الضو/الباب بيطلع لحظة وبيختفي)
+    if (p.human === false || (p.seen || 1) < 3) return;
     const [sx, sy] = predShift(p); nx = nx0 - sx; ny = ny0 - sy; // النقطة بالنسبة لمكانه وقت آخر فحص
     const pt = { x: nx * w, y: ny * h };
     let mv = 0;
