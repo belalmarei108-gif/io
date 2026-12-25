@@ -1167,7 +1167,7 @@ function fireOnce() {
   if (best && w.melee && best.size < cfg.game.meleeMinSize) { toast('اقترب أكثر لتضرب بالسكين'); best = null; }
   if (best) {
     const who = who0;
-    if (who?.unsure) { toast(who.face ? 'وجّه على وجهه لحظة حتى تعرفه اللعبة' : 'لونه قريب من لاعب ثاني — غيّروا الألوان أو صوّروا وجوهكم'); }
+    if (who?.unsure) { toast(who.same && !who.face ? '👕 لابسين نفس اللون — غيّروا الألوان أو صوّروا وجوهكم' : '🙂 وجّه على وجهه لحظة حتى تعرفه اللعبة'); }
     if (who?.ally) { toast('هذا من فريقك!'); }
     else if (who?.none) { notPlayerToast(); }
     else if (who) {
@@ -1394,9 +1394,10 @@ function faceNeeded() {
   if (performance.now() - faceNeedT < 5000) return faceNeedV;
   faceNeedT = performance.now();
   const ps = (room?.players || []).filter(p => p.color && p.alive !== false);
-  faceNeedV = ps.some((a, i) => ps.some((b, j) => j > i && colorDist(hexRgb(a.color), b.color) < 25)) || ps.some(p => p.id !== meId && Array.isArray(p.face) && chroma(p.raw || p.color) < 22);
+  faceNeedV = ps.some((a, i) => ps.some((b, j) => j > i && colorDist(hexRgb(a.color), b.color) < 25)) || ps.some(p => p.id !== meId && Array.isArray(p.face)); // أي لاعب عنده وجه محفوظ: الوجه بيأكّد مين هو
   return faceNeedV;
 }
+const faceAim = new Map(); // من إيمتى عم تصوّب على هالشخص (عشان الوجه يلحق ينقرى)
 const faceMiss = new Map(); // أشخاص قرينا وجههم وطلعوا مش من اللاعبين (حتى لو لابسين نفس اللون)
 const facePlayers = () => (room?.players || []).filter(p => p.id !== meId && Array.isArray(p.face));
 async function faceTick() {
@@ -1469,9 +1470,17 @@ function identifyRaw(poseIdx) {
   const second = scored[1];
   if (second && second.d - best.d < 10 && second.ally !== best.ally) return { unsure: true, ally: best.ally || second.ally, face: !!(best.p.face && second.p.face) };
   // نفس اللبس بين عدوين وعندهم وجوه محفوظة: ما منخمّن، منستنى الوجه
-  if (second && second.d - best.d < 7 && best.p.face && second.p.face) return { unsure: true, face: true };
+  // لاعبين لابسين نفس اللون تقريبًا: ما منخمّن أبدًا (كان يموت الثاني بدال اللي طخيته)
+  if (second && second.p !== best.p && second.d - best.d < 9) return { unsure: true, face: !!(best.p.face && second.p.face), same: true };
   // أسود/أبيض/رمادي: لون كثير ناس لابسينه → لازم الوجه يأكّد إنه هو (إذا عنده وجه محفوظ)
-  if (chroma(best.p.raw || best.p.color) < 22 && Array.isArray(best.p.face) && !best.ally) { faceNeedV = true; faceNeedT = performance.now(); return { unsure: true, face: true }; }
+  // إذا عنده وجه محفوظ: الوجه لازم يأكّد إنه هو (ناس برا اللعبة لابسين نفس اللون ما ينحسبوا)
+  if (Array.isArray(best.p.face) && !best.ally) {
+    const now = performance.now(), fa = faceAim.get(poseIdx);
+    const st = fa && now - fa.last < 1500 ? fa.start : now; faceAim.set(poseIdx, { start: st, last: now });
+    faceNeedV = true; faceNeedT = now;
+    // الأسود/الأبيض/الرمادي: دايمًا لازم الوجه. غيره: إذا الوجه ما انقرى بعد 2.5 ثانية (ضهره إلك مثلًا) منعتمد عاللون
+    if (chroma(best.p.raw || best.p.color) < 22 || now - st < 2500) return { unsure: true, face: true };
+  }
   if (best.ally) return { ally: true, ...best.p };
   return best.p;
 }
@@ -1991,6 +2000,19 @@ function startCompass() {
   addEventListener('deviceorientation', e => h(e, false));
 }
 const rc = $('radar'), rg = rc.getContext('2d');
+// علامة لاعب عالرادار: لون بلوزته من جوّا، وحلقة زرقا = معك، حمرا = ضدك، وأول حرف من اسمه
+function radarMark(x, y, id, ally, al, far) {
+  const p = room?.players.find(q => q.id === id), col = p?.color || (ally ? '#39d0ff' : '#ff4d2e');
+  const r = far ? 22 : 30;
+  rg.save(); rg.globalAlpha = al;
+  rg.fillStyle = ally ? '#39d0ff' : '#ff3b2a'; rg.beginPath(); rg.arc(x, y, r + 9, 0, Math.PI * 2); rg.fill();
+  rg.fillStyle = '#fff'; rg.beginPath(); rg.arc(x, y, r + 2.5, 0, Math.PI * 2); rg.fill();
+  rg.fillStyle = col; rg.beginPath(); rg.arc(x, y, r, 0, Math.PI * 2); rg.fill();
+  const [cr, cg2, cb] = hexRgb(col); const light = cr * 0.3 + cg2 * 0.59 + cb * 0.11 > 150;
+  rg.fillStyle = light ? '#111' : '#fff'; rg.font = `900 ${far ? 26 : 36}px Cairo,sans-serif`; rg.textAlign = 'center'; rg.textBaseline = 'middle';
+  rg.fillText(((p?.name || '?').trim()[0] || '?').toUpperCase(), x, y + 1);
+  rg.restore();
+}
 function drawRadar() {
   setTimeout(() => requestAnimationFrame(drawRadar), !playing || document.hidden ? 1000 : document.body.classList.contains('vweak') || devKind !== 'pc' ? 150 : 66);
   if (!playing || document.hidden) return;
@@ -2014,8 +2036,7 @@ function drawRadar() {
       const d = Math.hypot(dx, dy); const br = Math.atan2(dx, dy) - heading * Math.PI / 180;
       const rr = Math.min(1, d / RANGE) * (R - 10);
       const x = C + Math.sin(br) * rr, y = C - Math.cos(br) * rr;
-      rg.fillStyle = o.ally ? '#39d0ff' : '#ff4d2e';
-      rg.beginPath(); rg.arc(x, y, d > RANGE ? 7 : 11, 0, Math.PI * 2); rg.fill();
+      radarMark(x, y, o.id, true, 1, d > RANGE);
       if (o.marked) { rg.strokeStyle = '#fff'; rg.lineWidth = 3; rg.beginPath(); rg.arc(x, y, 16 + 4 * Math.sin(performance.now() / 150), 0, Math.PI * 2); rg.stroke(); }
     }
   }
@@ -2027,8 +2048,7 @@ function drawRadar() {
       const dx = (o.lon - myPos.lon) * 111320 * cosL, dy = (o.lat - myPos.lat) * 111320;
       const d = Math.hypot(dx, dy), br = Math.atan2(dx, dy) - heading * Math.PI / 180, rr = Math.min(1, d / RANGE) * (R - 10);
       const x = C + Math.sin(br) * rr, y = C - Math.cos(br) * rr, al = 1 - age / PING_MS;
-      rg.save(); rg.shadowColor = '#ff2a1a'; rg.shadowBlur = 24 * al;
-      rg.fillStyle = `rgba(255,60,40,${al})`; rg.beginPath(); rg.arc(x, y, d > RANGE ? 8 : 12, 0, Math.PI * 2); rg.fill(); rg.restore();
+      radarMark(x, y, id, false, Math.max(0.35, al), d > RANGE);
       if (age < 900) { const k = age / 900; rg.strokeStyle = `rgba(255,80,60,${1 - k})`; rg.lineWidth = 4; rg.beginPath(); rg.arc(x, y, 12 + k * 30, 0, Math.PI * 2); rg.stroke(); }
     }
   }
@@ -2082,7 +2102,7 @@ function updateMap() {
   $('mateList').innerHTML = mates.length ? mates.map(o => {
     const p = room?.players.find(x => x.id === o.id);
     const d = myPos ? Math.round(distM(myPos, o)) + ' م' : '';
-    return `<li style="color:${o.ally ? 'var(--ally)' : 'var(--hot)'}"><span>${o.ally ? '' : '⚠ عدو: '}${esc(p?.name || '؟')}</span><span dir="ltr">${d}</span></li>`;
+    return `<li class="ml-ally"><span><i style="background:${p?.color || '#39d0ff'}"></i>${esc(p?.name || '؟')}</span><span dir="ltr">${d}</span></li>`;
   }).join('') : '<li>لا يظهر أحد من فريقك الآن (يجب تفعيل الموقع عندهم)</li>';
   if (!window.L || !myPos) return;
   if (!lmap) {
@@ -2090,14 +2110,14 @@ function updateMap() {
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(lmap);
   }
   lmap.invalidateSize();
-  const pin = (color, name) => L.divIcon({ className: 'mate-pin', html: `<b style="background:${color}"></b><span>${esc(name)}</span>`, iconSize: [18, 18], iconAnchor: [9, 9] });
-  if (!myMarker) myMarker = L.marker([myPos.lat, myPos.lon], { icon: pin('#ffffff', 'أنت') }).addTo(lmap);
+  const pin = (color, name, kind = 'ally') => L.divIcon({ className: 'mate-pin ' + kind, html: `<b style="background:${color}">${kind === 'me' ? '' : esc(((name || '?').replace('⚠ ', '').trim()[0] || '?').toUpperCase())}</b><span>${esc(name)}</span>`, iconSize: [34, 34], iconAnchor: [17, 17] });
+  if (!myMarker) myMarker = L.marker([myPos.lat, myPos.lon], { icon: pin(prefs.color || '#ffffff', 'إنت', 'me') }).addTo(lmap);
   else myMarker.setLatLng([myPos.lat, myPos.lon]);
   const seen = new Set();
   for (const o of mates) {
     seen.add(o.id);
     const p = room?.players.find(x => x.id === o.id);
-    const icon = pin(o.ally ? (p?.color || '#39d0ff') : '#ff4d2e', p?.name || '؟');
+    const icon = pin(p?.color || '#39d0ff', p?.name || '؟', 'ally');
     let mk = mateMarkers.get(o.id);
     if (!mk) { mk = L.marker([o.lat, o.lon], { icon }).addTo(lmap); mateMarkers.set(o.id, mk); }
     else { mk.setLatLng([o.lat, o.lon]); mk.setIcon(icon); }
@@ -2106,7 +2126,7 @@ function updateMap() {
     if (performance.now() - o.t > PING_MS) continue;
     const key = 'e' + id; seen.add(key);
     const p = room?.players.find(x => x.id === id);
-    const icon = pin('#ff2a1a', '⚠ ' + (p?.name || 'عدو'));
+    const icon = pin(p?.color || '#ff2a1a', p?.name || 'عدو', 'enemy');
     let mk = mateMarkers.get(key);
     if (!mk) { mk = L.marker([o.lat, o.lon], { icon }).addTo(lmap); mateMarkers.set(key, mk); } else mk.setLatLng([o.lat, o.lon]);
   }
@@ -2331,7 +2351,8 @@ function bindTalk(btn, chFn) {
   // كبسة وحدة بتشغّل اللاسلكي، وكبسة ثانية بتطفيه (وبعد 20 ثانية بيطفي لحاله وبيستريح 10 ثواني)
   // كبسة وحدة بتشغّل وكبسة بتطفّي؛ الكبسات المتلاحقة (أقل من نص ثانية) منتجاهلها عشان ما يصير تشويش
   let lastTap = 0;
-  btn.addEventListener('pointerdown', e => { e.preventDefault(); const t = Date.now(); if (t - lastTap < 500) return; lastTap = t; if (holding) up(); else down(e); });
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); const t = Date.now(); if (t - lastTap < 500) return; lastTap = t; if (holding) up(); else if (btn.id === 'talkTeam' && talkNeedPick() && e.isTrusted) talkPick(); else down(e); });
+  btn.addEventListener('talkstart', () => { if (!holding) down({ preventDefault() {} }); });
   btn.addEventListener('talkoff', up);
   btn.addEventListener('contextmenu', e => e.preventDefault());
 }
@@ -2344,7 +2365,24 @@ bindTalk($('talkTeam'), talkCh);
   addEventListener('keydown', e => { if (kd || e.repeat || !playing || !/^(t|v|ف|ر)$/i.test(e.key) || e.target.closest?.('input,textarea')) return; kd = true; if (!tb.classList.contains('on')) tb.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 99, bubbles: true })); });
   addEventListener('keyup', e => { if (!kd || !/^(t|v|ف|ر)$/i.test(e.key)) return; kd = false; tb.dispatchEvent(new Event('talkoff')); });
 }
-$('talkLead').onclick = () => { if (!amLeader()) return; leadMode = !leadMode; $('talkLead').classList.remove('incoming'); renderComms(); sfx.click(); };
+$('talkLead').onclick = () => { if (!amLeader()) return; leadMode = true; $('talkLead').classList.remove('incoming'); renderComms(); sfx.click(); $('talkTeam').dispatchEvent(new Event('talkstart')); }; // العدو بيحكي: كبسة وبترد عليه
+// اللاسلكي: بتكبس عليه ← بيطلعلك تختار «فريقي» ولا «العدو» ← بعدها بيفتح المايك (القائد بس بيقدر يحكي مع العدو)
+const talkNeedPick = () => teamish() && room?.players.length > 2 && amLeader();
+function talkPick() {
+  let m = $('talkPick');
+  if (!m) {
+    m = document.createElement('div'); m.id = 'talkPick';
+    m.innerHTML = `<button type="button" data-ch="team"><span>👥</span>فريقي</button><button type="button" data-ch="enemy"><span>⚔️</span>العدو</button>`;
+    $('game').append(m);
+    m.addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (!b) return; leadMode = b.dataset.ch === 'enemy'; m.hidden = true; renderComms(); sfx.click(); $('talkTeam').dispatchEvent(new Event('talkstart')); });
+    addEventListener('pointerdown', e => { if (!m.hidden && !e.target.closest('#talkPick,#talkTeam')) m.hidden = true; }, true);
+  }
+  const r = $('talkTeam').getBoundingClientRect(), left = r.left < innerWidth / 2;
+  m.style.top = Math.max(8, r.top) + 'px';
+  m.style.left = left ? r.right + 8 + 'px' : 'auto'; m.style.right = left ? 'auto' : innerWidth - r.left + 8 + 'px';
+  m.hidden = false; sfx.click();
+  clearTimeout(talkPick.t); talkPick.t = setTimeout(() => { m.hidden = true; }, 5000);
+}
 // نجهز تشغيل اللاسلكي المستلم من أول كبسة
 document.addEventListener('pointerdown', () => initVoice(getCtx));
 // ممنوع الزوم بالغلط (الآيباد/الآيفون بيتجاهلوا user-scalable): منمنع حركة القرص والدبل تاب

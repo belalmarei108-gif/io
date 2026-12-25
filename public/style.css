@@ -1738,3 +1738,28 @@ body:has(#game.on) .ss-fx{display:none}
 /* زر الخروج: باب أحمر واضح بدل الثلاث نقاط */
 #game #menuBtn{background:#d63a2fcc!important;border-color:#ff8a80!important;color:#fff}
 #game #menuBtn svg{width:22px;height:22px}
+
+/* الخريطة: لون البلوزة جوّا، حلقة زرقا = معك، حمرا = ضدك */
+.mate-pin b{width:34px;height:34px;border:4px solid #fff;display:flex;align-items:center;justify-content:center;font:900 16px/1 Cairo,sans-serif;color:#fff;text-shadow:0 1px 2px #000;box-shadow:0 0 0 4px #39d0ff,0 3px 8px #000a;box-sizing:border-box}
+.mate-pin.enemy b{box-shadow:0 0 0 4px #ff3b2a,0 3px 8px #000a;animation:pinPulse 1s ease-in-out infinite}
+.mate-pin.me b{box-shadow:0 0 0 4px #fff,0 3px 8px #000a;border-color:#111}
+.mate-pin span{top:38px;padding:1px 8px;border-radius:999px;background:#1a8fd6;text-shadow:none}
+.mate-pin.enemy span{background:#d62a1c}
+.mate-pin.me span{background:#fff;color:#111}
+@keyframes pinPulse{50%{transform:scale(1.15)}}
+.map-legend{display:flex;gap:14px;justify-content:center;margin:2px 0 8px;font:800 14px Cairo,sans-serif;color:#fff}
+.map-legend span{display:flex;align-items:center;gap:6px}
+.map-legend b{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 3px #39d0ff;background:#888}
+.map-legend .lg-enemy b{box-shadow:0 0 0 3px #ff3b2a}
+.map-legend .lg-me b{box-shadow:0 0 0 3px #fff;border-color:#111}
+#mateList li i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-inline-end:6px;vertical-align:-2px;border:2px solid #fff;box-shadow:0 0 0 2px #39d0ff}
+#mateList li.ml-ally{color:#bfe9ff}
+
+/* اللاسلكي: زر واحد، والاختيار (فريقي/العدو) بيطلع بس لما تكبس */
+#game #talkLead{display:none!important}
+#game #talkLead.incoming{display:flex!important}
+#talkPick{position:fixed;z-index:30;display:flex;gap:8px;padding:8px;border-radius:16px;background:#0b1620e6;border:1px solid #ffffff33;box-shadow:0 6px 20px #0008}
+#talkPick[hidden]{display:none}
+#talkPick button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:76px;padding:8px 10px;border-radius:12px;border:2px solid #39d0ff;background:#1a8fd633;color:#fff;font:800 15px Cairo,sans-serif}
+#talkPick button span{font-size:26px;line-height:1}
+#talkPick button[data-ch=enemy]{border-color:#ff3b2a;background:#d62a1c33}

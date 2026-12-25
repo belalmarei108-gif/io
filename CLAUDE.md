@@ -69,3 +69,7 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
 - Damage: head = 50 (max(headshotDamage, weapon dmg × 1.1), so the sniper still kills); pistol body = 25.
 - Face scan is more lenient (far/close by size only, edge landmarks no longer say "close", one bad read doesn't reset progress).
 - Lobby: time/rounds settings collapsed under a «⚙️ … تغيير» summary; rules are shown as picture tiles; mode buttons have emoji.
+- Identity is stricter (Dec 25b): if the best match has a saved face, the face must confirm. Dark colours always need the face; other colours fall back to colour after 2.5s of aiming. Two players in near-identical colours (Δ < 9) → never guess (unsure).
+- In-game menu button = red door icon (keep the FIRST simple door; the user rejected the fancier one).
+- Radar/map markers: shirt-colour fill, blue ring = ally, red ring = enemy, initial letter. Map has a legend (إنت/معك/ضدك).
+- Walkie-talkie: one button. For a leader in teams it opens #talkPick (فريقي / العدو) → then the mic starts. Non-leaders talk to their team straight away.
