@@ -2262,14 +2262,50 @@ async function openFace(then, required) {
 let faceGuideOn = false, faceSnap = null;
 // نسخة من الصورة (رخيصة) عشان نقرأ الوجه منها بعدين بدون ما نوقّف الشاشة
 function snapFrame(v, c) { const w = v.videoWidth, h = v.videoHeight; if (!w) return c; const k = Math.min(1, 480 / Math.max(w, h)); c = c || document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c; }
+// صوت بيحكي التعليمات (للأطفال اللي ما بيقروا): من صوت التلفون نفسه، بدون ملفات
+let sayLast = '', sayT = 0;
+function faceSay(txt, force) {
+  try {
+    const ss = window.speechSynthesis; if (!ss || !txt) return Promise.resolve();
+    if (!force && (txt === sayLast || performance.now() - sayT < 2600 || ss.speaking)) return Promise.resolve();
+    sayLast = txt; sayT = performance.now();
+    const u = new SpeechSynthesisUtterance(T(txt)); u.lang = lang === 'en' ? 'en-US' : 'ar-SA'; u.rate = lang === 'en' ? 1 : 0.95;
+    const v = ss.getVoices().find(v => v.lang?.toLowerCase().startsWith(lang === 'en' ? 'en' : 'ar')); if (v) u.voice = v;
+    if (force) ss.cancel();
+    return new Promise(res => { u.onend = u.onerror = () => res(); ss.speak(u); setTimeout(res, 7000); });
+  } catch { return Promise.resolve(); }
+}
+addEventListener('pointerdown', () => { try { const ss = window.speechSynthesis; if (ss && !faceSay.unlocked) { faceSay.unlocked = 1; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; ss.speak(u); } } catch {} }, { capture: true, passive: true });
+// حلقة متل الآيفون: خطوط حوالين الوجه بتخضرّ وإنت ماشي
+function faceRing(p, arrow) {
+  const cam = document.querySelector('#faceModal .face-cam'); if (!cam) return;
+  let r = cam.querySelector('.face-ring');
+  if (!r) {
+    const N = 56; let ln = '';
+    for (let i = 0; i < N; i++) { const a = -Math.PI / 2 + i / N * Math.PI * 2, c = Math.cos(a), s2 = Math.sin(a); ln += `<line x1="${50 + 21 * c}" y1="${50 + 38 * s2}" x2="${50 + 25.5 * c}" y2="${50 + 44 * s2}"/>`; }
+    cam.insertAdjacentHTML('beforeend', `<svg class="face-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ln}</svg><b class="face-arrow" aria-hidden="true"></b>`);
+    r = cam.querySelector('.face-ring');
+  }
+  const ls = r.querySelectorAll('line'), on = Math.round(p * ls.length);
+  ls.forEach((l, i) => l.classList.toggle('on', i < on));
+  r.classList.toggle('done', p >= 1);
+  const ar = cam.querySelector('.face-arrow'); ar.textContent = arrow || ''; ar.dataset.dir = arrow ? '1' : '';
+}
 async function faceGuide() {
   if (faceGuideOn) return; faceGuideOn = true;
   const ov = document.querySelector('.face-oval'), b = $('faceTake'), cam = $('faceCam');
   const set = (st, txt) => { ov.dataset.st = st; const hn = $('faceHint'); hn.textContent = st === 'ok' ? '✅ تم' : st === 'try' ? 'حط وجهك بنص الدائرة' : txt; hn.dataset.st = st; if (!b.dataset.busy) { if (st === 'ok' || st === 'try') b.dataset.ready = '1'; b.disabled = !b.dataset.ready; b.textContent = b.dataset.ready ? '📸 اضغط الآن' : txt; } };
   b.dataset.ready = '1'; faceSnap = null; set('wait', 'ضع وجهك داخل الدائرة'); // الزر شغّال من أول لحظة
+  faceRing(0); let introDone = false;
+  faceSay('هلأ رح نصوّر وجهك. حط وجهك جوّا الدائرة، وطلّع عالكاميرا، وخليك ثابت.', true).then(() => { introDone = true; });
+  setTimeout(() => { introDone = true; }, 6500);
   try { await loadFace(); } catch { set('bad', 'تعذّر التحميل — تأكد من الإنترنت'); $('faceClose').hidden = false; faceGuideOn = false; return; }
   // لازم يقرأ الوجه كامل مرتين ورا بعض (ونفس الشخص) قبل ما يحفظ — مش عين أو نص وجه
   const t0 = performance.now(); const good = []; let miss = 0; let skipShown = false;
+  const VOICE = { none: 'حط وجهك جوّا الدائرة', weak: 'روح لمكان فيه ضو', far: 'قرّب التلفون من وجهك', close: 'بعّد التلفون شوي', turn: 'طلّع قدّام عالكاميرا', partial: 'خلّي وجهك كله يبيّن', left: 'زيح وجهك شوي لليسار', right: 'زيح وجهك شوي لليمين', up: 'ارفع التلفون شوي', down: 'نزّل التلفون شوي' };
+  const ARROW = { far: '⬆️', close: '⬇️', left: '⬅️', right: '➡️', up: '⬆️', down: '⬇️' };
+  // وين لازم يتحرّك (الصورة معكوسة متل المراية)
+  const where = q => { if (!q) return 'none'; const sx = 1 - q.cx; if (Math.abs(sx - 0.5) > Math.abs(q.cy - 0.5)) return sx > 0.5 ? 'left' : 'right'; return q.cy < 0.5 ? 'up' : 'down'; };
   const MSG = { none: '📱 حط وجهك كله جوّا الدائرة (إذا قريب كتير بعّد شوي)', weak: '💡 روح لمكان فيه ضو', center: '🎯 خلّي وجهك بنص الدائرة', far: '⬆️ قرّب التلفون من وجهك', close: '⬇️ بعّد التلفون شوي', turn: '👀 طلّع قدّام عالكاميرا، لا تلف وجهك', partial: '📱 لازم يبيّن وجهك كله: الحواجب والتم والحنك' };
   const STEP = { none: 1, weak: 1, center: 2, far: 2, close: 2, partial: 2, turn: 3 };
   const mark = n => document.querySelectorAll('#faceSteps li').forEach((li, i) => { li.classList.toggle('on', i + 1 === n); li.classList.toggle('done', i + 1 < n); });
@@ -2279,15 +2315,19 @@ async function faceGuide() {
       // فحص خفيف أول (سريع)، والفحص الكامل التقيل بس لما الوجه يكون بمكانه — عشان ما يعلق التلفون
       const q = cam.videoWidth ? await faceBox(cam) : null;
       const pre = !q ? 'none' : Math.abs(q.cx - 0.5) > 0.32 || Math.abs(q.cy - 0.5) > 0.34 ? 'center' : (q.w < 0.15 && q.h < 0.15) ? 'far' : (q.w > 0.7 && q.h > 0.9) ? 'close' : null;
-      const r = pre ? { why: pre } : await faceFull(cam);
+      let r = pre ? { why: pre } : await faceFull(cam);
+      if (r.why === 'center') r = { why: where(q) };
+      if (!r.d) { faceRing(q ? 0.3 : 0, ARROW[r.why]); if (introDone) faceSay(VOICE[r.why] || VOICE.none); }
       if (!r.d) { if (++miss >= 2) good.length = 0; set(good.length ? 'bad' : 'bad', good.length ? '👌 ممتاز، خليك ثابت…' : MSG[r.why] || MSG.none); if (!good.length) mark(STEP[r.why] || 1); } // قراءة وحدة غلط ما بترجّعه من الأول
       else {
         if (good.length && faceDist(good[good.length - 1], r.d) > 0.5) good.length = 0; // مش نفس الوجه: من الأول
-        miss = 0; good.push(r.d); mark(good.length >= 2 ? 4 : 3); set(good.length >= 2 ? 'ok' : 'bad', good.length >= 2 ? '✅ تم' : '👌 ممتاز، خليك ثابت…');
+        miss = 0; good.push(r.d); faceRing(good.length >= 2 ? 1 : 0.65); if (introDone && good.length < 2) faceSay('ممتاز، خليك ثابت');
+        if (good.length >= 2 && !introDone) { good.length = 1; await new Promise(r => setTimeout(r, 300)); continue; } // يسمع الشرح أول، بعدين بيحفظ
+        mark(good.length >= 2 ? 4 : 3); set(good.length >= 2 ? 'ok' : 'bad', good.length >= 2 ? '✅ تم' : '👌 ممتاز، خليك ثابت…');
         if (good.length >= 2) {
           const avg = good[0].map((_, k) => Math.round(good.reduce((a, d) => a + d[k], 0) / good.length * 1000) / 1000);
           store.set('face', avg); renderFaceBtn(); if (roomCode) send('profile', { face: avg });
-          vibrate?.(30); toast('تم حفظ وجهك ✅'); await new Promise(r => setTimeout(r, 500)); closeFace(); break;
+          vibrate?.(30); toast('تم حفظ وجهك ✅'); faceSay('تمام! حفظنا وجهك', true); await new Promise(r => setTimeout(r, 1400)); closeFace(); break;
         }
       }
     } catch (e) { console.warn(e); set('bad', MSG.none); }

@@ -1850,3 +1850,13 @@ html[lang=en] .h2-t small{display:none}
 /* التعبئة: السلاح بيجي لنص الشاشة وبيطلع لفوق (متل الفيديو)، وبيرجع لمكانه */
 #game #viewmodel{translate:0 0;transition:translate .22s ease-out}
 body.fpimg.reloading #game #viewmodel{translate:-8vw calc(var(--pw) * -0.27)}
+
+/* سكان الوجه متل الآيفون: حلقة خطوط بتخضرّ، وسهم وين تتحرّك */
+.face-ring{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.face-ring line{stroke:#ffffff55;stroke-width:1.1;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-width:3;transition:stroke .25s}
+.face-ring line.on{stroke:#34c759}
+.face-ring.done line{stroke:#34c759;filter:drop-shadow(0 0 3px #34c759)}
+#faceModal .face-oval{border-color:#ffffff30!important}
+.face-arrow{position:absolute;left:50%;top:8%;transform:translateX(-50%);font-size:34px;line-height:1;pointer-events:none;filter:drop-shadow(0 2px 4px #000);animation:faceArrow 1s ease-in-out infinite}
+.face-arrow:empty{display:none}
+@keyframes faceArrow{50%{transform:translate(-50%,6px)}}
