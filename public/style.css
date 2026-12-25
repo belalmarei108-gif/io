@@ -1734,3 +1734,7 @@ body:has(#game.on) .ss-fx{display:none}
 #lobby .modes button[data-mode=teams] .dots{gap:1px}
 #lobby .modes button[data-mode=teams] .dots i{width:9px;height:15px}
 #lobby .modes button[data-mode=teams] .dots em,#lobby .modes button[data-mode=teams4] .dots em{margin:0 3px;font-size:10px;padding:1px 4px}
+
+/* زر الخروج: باب أحمر واضح بدل الثلاث نقاط */
+#game #menuBtn{background:#d63a2fcc!important;border-color:#ff8a80!important;color:#fff}
+#game #menuBtn svg{width:22px;height:22px}
