@@ -1216,32 +1216,31 @@ document.addEventListener('keyup', e => { if (e.code === 'Space') endHold(); });
 
 // التعبئة بالصورة: المخزن بيطلع من السلاح ويوقع، والإيد بتطلع بمخزن جديد وبتركّبه (الخرطوش: خرطوشات بتنحط)
 // المستطيل = مكان المخزن بصورة السلاح (نسبة من الصورة)
+// الإيد التانية (اللي بتجيب المخزن) من صورة السلاح نفسها
+const HAND_AT = { pistol: [.53, .38, .31, .62], rifle: [.2, .3, .17, .44], smg: [.12, .12, .19, .88] };
 const MAG_AT = { pistol: [.38, .76, .12, .13], smg: [.30, .55, .115, .42], rifle: [.355, .6, .1, .35], sniper: [.35, .5, .1, .18] };
 let magT = 0;
-// إيد بكفوف سودا ماسكة المخزن من تحت (الأصابع لافّة عليه)
-const GLOVE = `<svg viewBox="0 0 120 150" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="gl-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4e53"/><stop offset=".45" stop-color="#25282b"/><stop offset="1" stop-color="#0e0f11"/></linearGradient><linearGradient id="gl-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c4045"/><stop offset="1" stop-color="#16181b"/></linearGradient></defs>
-  <path d="M8 150 C10 118 14 96 24 78 L96 70 C108 92 112 120 114 150 Z" fill="url(#gl-b)"/>
-  <path d="M14 70 C12 48 22 30 40 26 L84 24 C102 26 112 42 110 66 C108 84 96 94 60 96 C30 96 16 88 14 70 Z" fill="url(#gl-a)" stroke="#08090a" stroke-width="2"/>
-  <g fill="#2c2f33" stroke="#0a0b0c" stroke-width="2"><rect x="22" y="4" width="17" height="34" rx="8"/><rect x="41" y="0" width="17" height="36" rx="8"/><rect x="60" y="1" width="17" height="35" rx="8"/><rect x="79" y="6" width="15" height="31" rx="7"/></g>
-  <g fill="#5b6066" opacity=".55"><rect x="25" y="8" width="5" height="12" rx="2"/><rect x="44" y="4" width="5" height="12" rx="2"/><rect x="63" y="5" width="5" height="12" rx="2"/><rect x="81" y="10" width="4" height="10" rx="2"/></g>
-  <path d="M100 52 C114 44 120 30 116 18 C112 10 104 12 100 22 L94 40 Z" fill="#2a2d31" stroke="#0a0b0c" stroke-width="2"/>
-  <path d="M30 60 L92 58" stroke="#5b6066" stroke-width="3" opacity=".5" stroke-linecap="round"/><rect x="34" y="66" width="50" height="10" rx="4" fill="#191b1e"/></svg>`;
+
 function magFx(id, ms) {
   const vm = $('viewmodel'), gi = $('gunImg'); clearTimeout(magT);
   document.body.classList.add('reloading'); setTimeout(() => document.body.classList.remove('reloading'), Math.max(300, ms - 160)); // السلاح بيقرب للنص وبيطلع لفوق
   vm.querySelectorAll('.magfx').forEach(e => e.remove()); gi.classList.remove('magout');
   if (!document.body.classList.contains('fpimg') || document.body.classList.contains('vweak')) return;
   const d = document.createElement('div'); d.className = 'magfx'; d.style.setProperty('--dur', ms + 'ms');
-  const m = MAG_AT[id];
+  const src = gi.currentSrc || gi.src;
+  const crop = r => { const [x, y, w, h] = r; return `<i style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%;background-image:url('${src}');background-size:${(100 / w).toFixed(2)}% ${(100 / h).toFixed(2)}%;background-position:${(x / (1 - w) * 100).toFixed(2)}% ${(y / (1 - h) * 100).toFixed(2)}%"></i>`; };
+  const hole = r => { const [x, y, w, h] = r; return [`${w * 100}% ${h * 100}%`, `${(x / (1 - w) * 100).toFixed(2)}% ${(y / (1 - h) * 100).toFixed(2)}%`]; };
+  const m = MAG_AT[id], hd = HAND_AT[id];
   if (m) {
-    const [x, y, w, h] = m, pos = `${(x / (1 - w) * 100).toFixed(2)}% ${(y / (1 - h) * 100).toFixed(2)}%`, size = `${(100 / w).toFixed(2)}% ${(100 / h).toFixed(2)}%`;
-    d.style.cssText += `;left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%`;
-    const piece = `<i style="background-image:url('${gi.currentSrc || gi.src}');background-size:${size};background-position:${pos}"></i>`;
-    d.innerHTML = `<b class="mOld">${piece}</b><b class="mNew">${piece}<s class="mHand">${GLOVE}</s></b>`;
-    gi.style.setProperty('--mw', (w * 100) + '%'); gi.style.setProperty('--mh', (h * 100) + '%'); gi.style.setProperty('--mp', pos);
+    // المخزن القديم بيوقع؛ الإيد التانية بتنزل، بترجع ماسكة مخزن جديد، بتدفشه لجوّا، وبترجع لمكانها
+    d.innerHTML = `<b class="mOld">${crop(m)}</b><b class="carry">${crop(m)}${hd ? crop(hd) : ''}</b>${hd ? `<b class="hBack">${crop(hd)}</b>` : ''}`;
+    const hs = [hole(m)].concat(hd ? [hole(hd)] : []);
+    gi.style.setProperty('--mk', ['linear-gradient(#000,#000)'].concat(hs.map(() => 'linear-gradient(#000,#000)')).join(','));
+    gi.style.setProperty('--ms', ['100% 100%'].concat(hs.map(h => h[0])).join(','));
+    gi.style.setProperty('--mpp', ['0 0'].concat(hs.map(h => h[1])).join(','));
     gi.classList.add('magout');
   } else if (id === 'shotgun') {
-    d.classList.add('shells'); d.style.cssText += ';left:44%;top:48%;width:8%;height:16%';
+    d.classList.add('shells'); d.style.cssText += ';inset:auto;left:44%;top:48%;width:8%;height:16%';
     d.innerHTML = '<b class="sh1"></b><b class="sh2"></b><b class="sh3"></b>';
   } else return;
   vm.appendChild(d);
@@ -2276,37 +2275,19 @@ function faceSay(txt, force) {
   } catch { return Promise.resolve(); }
 }
 addEventListener('pointerdown', () => { try { const ss = window.speechSynthesis; if (ss && !faceSay.unlocked) { faceSay.unlocked = 1; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; ss.speak(u); } } catch {} }, { capture: true, passive: true });
-// حلقة متل الآيفون: خطوط حوالين الوجه بتخضرّ وإنت ماشي
-function faceRing(p, arrow) {
-  const cam = document.querySelector('#faceModal .face-cam'); if (!cam) return;
-  let r = cam.querySelector('.face-ring');
-  if (!r) {
-    const N = 56; let ln = '';
-    for (let i = 0; i < N; i++) { const a = -Math.PI / 2 + i / N * Math.PI * 2, c = Math.cos(a), s2 = Math.sin(a); ln += `<line x1="${50 + 21 * c}" y1="${50 + 38 * s2}" x2="${50 + 25.5 * c}" y2="${50 + 44 * s2}"/>`; }
-    cam.insertAdjacentHTML('beforeend', `<svg class="face-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ln}</svg><b class="face-arrow" aria-hidden="true"></b>`);
-    r = cam.querySelector('.face-ring');
-  }
-  const ls = r.querySelectorAll('line'), on = Math.round(p * ls.length);
-  ls.forEach((l, i) => l.classList.toggle('on', i < on));
-  r.classList.toggle('done', p >= 1);
-  const ar = cam.querySelector('.face-arrow'); ar.textContent = arrow || ''; ar.dataset.dir = arrow ? '1' : '';
-}
 async function faceGuide() {
   if (faceGuideOn) return; faceGuideOn = true;
   const ov = document.querySelector('.face-oval'), b = $('faceTake'), cam = $('faceCam');
   const set = (st, txt) => { ov.dataset.st = st; const hn = $('faceHint'); hn.textContent = st === 'ok' ? '✅ تم' : st === 'try' ? 'حط وجهك بنص الدائرة' : txt; hn.dataset.st = st; if (!b.dataset.busy) { if (st === 'ok' || st === 'try') b.dataset.ready = '1'; b.disabled = !b.dataset.ready; b.textContent = b.dataset.ready ? '📸 اضغط الآن' : txt; } };
   b.dataset.ready = '1'; faceSnap = null; set('wait', 'ضع وجهك داخل الدائرة'); // الزر شغّال من أول لحظة
-  faceRing(0); let introDone = false;
-  faceSay('هلأ رح نصوّر وجهك. حط وجهك جوّا الدائرة، وطلّع عالكاميرا، وخليك ثابت.', true).then(() => { introDone = true; });
-  setTimeout(() => { introDone = true; }, 6500);
+  faceSay('قرّب أو بعّد التلفون، لحد ما وجهك كله يعبّي الدائرة', true);
   try { await loadFace(); } catch { set('bad', 'تعذّر التحميل — تأكد من الإنترنت'); $('faceClose').hidden = false; faceGuideOn = false; return; }
   // لازم يقرأ الوجه كامل مرتين ورا بعض (ونفس الشخص) قبل ما يحفظ — مش عين أو نص وجه
   const t0 = performance.now(); const good = []; let miss = 0; let skipShown = false;
   const VOICE = { none: 'حط وجهك جوّا الدائرة', weak: 'روح لمكان فيه ضو', far: 'قرّب التلفون من وجهك', close: 'بعّد التلفون شوي', turn: 'طلّع قدّام عالكاميرا', partial: 'خلّي وجهك كله يبيّن', left: 'زيح وجهك شوي لليسار', right: 'زيح وجهك شوي لليمين', up: 'ارفع التلفون شوي', down: 'نزّل التلفون شوي' };
-  const ARROW = { far: '⬆️', close: '⬇️', left: '⬅️', right: '➡️', up: '⬆️', down: '⬇️' };
   // وين لازم يتحرّك (الصورة معكوسة متل المراية)
   const where = q => { if (!q) return 'none'; const sx = 1 - q.cx; if (Math.abs(sx - 0.5) > Math.abs(q.cy - 0.5)) return sx > 0.5 ? 'left' : 'right'; return q.cy < 0.5 ? 'up' : 'down'; };
-  const MSG = { none: '📱 حط وجهك كله جوّا الدائرة (إذا قريب كتير بعّد شوي)', weak: '💡 روح لمكان فيه ضو', center: '🎯 خلّي وجهك بنص الدائرة', far: '⬆️ قرّب التلفون من وجهك', close: '⬇️ بعّد التلفون شوي', turn: '👀 طلّع قدّام عالكاميرا، لا تلف وجهك', partial: '📱 لازم يبيّن وجهك كله: الحواجب والتم والحنك' };
+  const MSG = { left: '⬅️ زيح وجهك شوي لليسار', right: '➡️ زيح وجهك شوي لليمين', up: '⬆️ ارفع التلفون شوي', down: '⬇️ نزّل التلفون شوي', none: '📱 حط وجهك كله جوّا الدائرة (إذا قريب كتير بعّد شوي)', weak: '💡 روح لمكان فيه ضو', center: '🎯 خلّي وجهك بنص الدائرة', far: '⬆️ قرّب التلفون من وجهك', close: '⬇️ بعّد التلفون شوي', turn: '👀 طلّع قدّام عالكاميرا، لا تلف وجهك', partial: '📱 لازم يبيّن وجهك كله: الحواجب والتم والحنك' };
   const STEP = { none: 1, weak: 1, center: 2, far: 2, close: 2, partial: 2, turn: 3 };
   const mark = n => document.querySelectorAll('#faceSteps li').forEach((li, i) => { li.classList.toggle('on', i + 1 === n); li.classList.toggle('done', i + 1 < n); });
   while (!$('faceModal').hidden && faceStream) {
@@ -2317,17 +2298,16 @@ async function faceGuide() {
       const pre = !q ? 'none' : Math.abs(q.cx - 0.5) > 0.32 || Math.abs(q.cy - 0.5) > 0.34 ? 'center' : (q.w < 0.15 && q.h < 0.15) ? 'far' : (q.w > 0.7 && q.h > 0.9) ? 'close' : null;
       let r = pre ? { why: pre } : await faceFull(cam);
       if (r.why === 'center') r = { why: where(q) };
-      if (!r.d) { faceRing(q ? 0.3 : 0, ARROW[r.why]); if (introDone) faceSay(VOICE[r.why] || VOICE.none); }
+      if (!r.d) faceSay(VOICE[r.why] || VOICE.none);
       if (!r.d) { if (++miss >= 2) good.length = 0; set(good.length ? 'bad' : 'bad', good.length ? '👌 ممتاز، خليك ثابت…' : MSG[r.why] || MSG.none); if (!good.length) mark(STEP[r.why] || 1); } // قراءة وحدة غلط ما بترجّعه من الأول
       else {
         if (good.length && faceDist(good[good.length - 1], r.d) > 0.5) good.length = 0; // مش نفس الوجه: من الأول
-        miss = 0; good.push(r.d); faceRing(good.length >= 2 ? 1 : 0.65); if (introDone && good.length < 2) faceSay('ممتاز، خليك ثابت');
-        if (good.length >= 2 && !introDone) { good.length = 1; await new Promise(r => setTimeout(r, 300)); continue; } // يسمع الشرح أول، بعدين بيحفظ
+        miss = 0; good.push(r.d); if (good.length < 2) faceSay('ممتاز، خليك ثابت');
         mark(good.length >= 2 ? 4 : 3); set(good.length >= 2 ? 'ok' : 'bad', good.length >= 2 ? '✅ تم' : '👌 ممتاز، خليك ثابت…');
         if (good.length >= 2) {
           const avg = good[0].map((_, k) => Math.round(good.reduce((a, d) => a + d[k], 0) / good.length * 1000) / 1000);
           store.set('face', avg); renderFaceBtn(); if (roomCode) send('profile', { face: avg });
-          vibrate?.(30); toast('تم حفظ وجهك ✅'); faceSay('تمام! حفظنا وجهك', true); await new Promise(r => setTimeout(r, 1400)); closeFace(); break;
+          vibrate?.(30); toast('تم حفظ وجهك ✅'); faceSay('تمام! حفظنا وجهك', true); await new Promise(r => setTimeout(r, 900)); closeFace(); break;
         }
       }
     } catch (e) { console.warn(e); set('bad', MSG.none); }
