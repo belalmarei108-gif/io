@@ -121,3 +121,4 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
 - CSS `body.g3`: bigger box bottom-right (`min(74vw,132vh)`), muzzle `--mx/--my` from the 3D projection.
 - Sniper stays on the old frames until its 3D model is made (scheduled task tomorrow when the free HF quota is back).
 - Grenade: the landing spot is anchored to the world (compass heading + camera elevation from beta/gamma), so turning or tilting the phone moves it on screen instead of it following the camera; the blast uses its current screen spot.
+- Dec 26d: face scan black screen on iPhone: front camera opens after a 350 ms pause once the rear camera is released, is checked for real (non-black) frames and retried once; the face models load only after the camera shows; «later» appears after 12 s no matter what. RL frames load one after another and other guns' frames are dropped from memory.

@@ -1231,7 +1231,11 @@ const RL = { pistol: [39, []], rifle: [40, []], smg: [40, []], shotgun: [39, []]
 const RL_IMG = {};
 function loadRL(id) {
   if (!RL[id] || RL_IMG[id]) return;
-  RL_IMG[id] = Array.from({ length: RL[id][0] }, (_, n) => { const im = new Image(); im.decoding = 'async'; im.src = `img/rl/${id}-${n}.webp`; im.decode?.().catch(() => {}); return im; });
+  // وحدة ورا وحدة (مش كلهم مرة وحدة) عشان ما يعلق التلفون؛ وصور الأسلحة التانية بتنمسح من الذاكرة
+  for (const k in RL_IMG) if (k !== id) delete RL_IMG[k];
+  const ims = RL_IMG[id] = Array.from({ length: RL[id][0] }, () => new Image());
+  let n = 0; const next = () => { if (RL_IMG[id] !== ims || n >= ims.length) return; const im = ims[n]; im.decoding = 'async'; im.onload = im.onerror = () => setTimeout(next, 30); im.src = `img/rl/${id}-${n++}.webp`; };
+  next(); next();
 }
 const rlReady = id => RL_IMG[id]?.every(im => im.complete && im.naturalWidth);
 let rlRaf = 0, rlT = 0;
@@ -2303,6 +2307,17 @@ function releaseRearCam() { if (!camStream) return; camStream.getVideoTracks().f
 function renderFaceBtn() { const b = $('faceBtn'); if (!b) return; const ok = !!store.get('face', null); b.classList.toggle('done', ok); b.textContent = ok ? '✅ وجهك محفوظ — إعادة' : '🙂 صوّر وجهك'; }
 renderFaceBtn();
 let faceThen = null;
+// هل الكاميرا عم تعطي صورة فعلاً (مش سودا)؟
+async function camLive(v, ms) {
+  const c = document.createElement('canvas'); c.width = c.height = 16; const g2 = c.getContext('2d', { willReadFrequently: true }); const t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    if (v.videoWidth && v.readyState >= 2) {
+      try { g2.drawImage(v, 0, 0, 16, 16); const d = g2.getImageData(0, 0, 16, 16).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2]; if (sum / (d.length / 4) > 12) return true; } catch { return true; }
+    }
+    await new Promise(r => setTimeout(r, 150));
+  }
+  return false;
+}
 async function openFace(then, required) {
   faceThen = then || null;
   // أول مرة: لازم يصوّر (زر «لاحقًا» بيطلع بس إذا صار خطأ)
@@ -2311,13 +2326,21 @@ async function openFace(then, required) {
   try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {} // أندرويد: بيوقف لحاله للسكان
   openModal('faceModal'); $('faceP').innerHTML = 'اتّبع الخطوات، وبيتصوّر وجهك لحاله:';
   $('faceTake').disabled = false; delete $('faceTake').dataset.tries; delete $('faceTake').dataset.busy;
-  loadFace().catch(() => {});
+  // زر «لاحقًا» بيطلع بعد 12 ثانية مهما صار (حتى لو الكاميرا علقت أو ضلت سودا)
+  clearTimeout(openFace.t); openFace.t = setTimeout(() => { if (!$('faceModal').hidden) $('faceClose').hidden = false; }, 12000);
   try {
-    // الآيفون ما بيقدر يشغّل كاميرتين مع بعض: منسكّر الخلفية أول (بترجع لحالها لما تلعب) — كانت تعلق وتطلع خضرا
+    // الآيفون ما بيقدر يشغّل كاميرتين مع بعض: منسكّر الخلفية أول ومنستنى شوي لحد ما تتسكّر فعلاً (كانت الأمامية تطلع سودا)
     releaseRearCam();
-    faceStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', height: { ideal: 480 } }, audio: false });
-    $('faceCam').srcObject = faceStream; await $('faceCam').play();
-    faceGuide();
+    const cam = $('faceCam'), wait = ms => new Promise(r => setTimeout(r, ms));
+    for (let tryN = 0; tryN < 2; tryN++) {
+      await wait(tryN ? 700 : 350);
+      faceStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', height: { ideal: 480 } }, audio: false });
+      cam.srcObject = faceStream; await cam.play().catch(() => {});
+      if (await camLive(cam, 2500)) break;
+      if (tryN === 0) { faceStream.getTracks().forEach(t => t.stop()); faceStream = null; cam.srcObject = null; } // سودا: منسكّرها ومنجرّب كمان مرة
+    }
+    if ($('faceModal').hidden) return;
+    faceGuide(); // التعرّف عالوجه بيتحمّل بس بعد ما الكاميرا تشتغل (مش بنفس اللحظة، عشان ما يعلق التلفون)
   } catch { toast('تعذّر فتح الكاميرا الأمامية'); $('faceClose').hidden = false; closeFace(); }
 }
 // الدائرة: بيضا لحد ما يكون وجهك جوّاها وقريب، بعدين بتصير خضرا وزر «اضغط» بيشتغل
