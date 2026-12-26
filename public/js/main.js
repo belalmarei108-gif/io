@@ -1348,6 +1348,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const nb = $('nade');
 nb.addEventListener('pointerdown', e => {
   e.preventDefault();
+  // الآيفون: إذا حساس الحركة مش واصل، منطلب الإذن هون (لازم يكون من ضغطة زر)
+  if (oriA == null) try { DeviceOrientationEvent?.requestPermission?.().catch(() => {}); } catch {}
   if (!canShoot() || nadeBusy || me.grenades <= 0) { if (me.grenades <= 0) toast('نفدت القنابل'); return; }
   try { nb.setPointerCapture(e.pointerId); } catch {}
   nadeAim = { t0: performance.now(), y0: e.clientY, x0: e.clientX, power: 0.55, dx: 0 };
@@ -1396,6 +1398,7 @@ function snapLanding(l) {
   return best ? { x: best.x, y: best.y, on: true } : l;
 }
 function drawNade(now) {
+  if (nadeFly) flowStep();
   if (nadeAim) {
     // دائرة حمرا على كل شخص: إذا القوس نازل عليه بتصير خضرا (على الهدف)
     const s = aimStart(), l0 = aimLanding(nadeAim), l = snapLanding(l0);
@@ -1415,7 +1418,6 @@ function drawNade(now) {
   if (nadeFly) {
     const t = Math.min(1, (now - nadeFly.t0) / 650);
     const L = nadeNow(nadeFly.l), p = arcAt(nadeFly.s, L, t);
-    if (t >= 1 && oriA == null) return; // ما في حساس حركة: بعد ما توقع ما منرسمها عالشاشة (عشان ما تلحق الكاميرا)
     if (t >= 1 && (L.x < -60 || L.x > innerWidth + 60 || L.y < -60 || L.y > innerHeight + 60)) return; // لفّيت عنها: برا الشاشة
     g.fillStyle = '#3d4a2e'; g.strokeStyle = '#111'; g.lineWidth = 2;
     g.beginPath(); g.arc(p.x, p.y, 9 - t * 3, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -1440,9 +1442,29 @@ function camLook() {
   return { h: Math.atan2(dx, dy) / r, el: Math.asin(clamp(dz, -1, 1)) / r, ok: true };
 }
 function nadePxPerDeg() { return Math.max(innerWidth, innerHeight) / 62; }
-function nadeAnchor(l) { const c = camLook(); return { x: l.x, y: l.y, h: c.h, el: c.el, on: l.on }; }
+// بدون حساس: منتابع حركة صورة الكاميرا نفسها (قديش انزاحت الصورة يمين/شمال/فوق/تحت) — صورة صغيرة 96×54، رخيصة
+const flow = { x: 0, y: 0, prev: null, c: null, t: 0 };
+function flowStep() {
+  const now = performance.now(); if (now - flow.t < 45 || !video.videoWidth) return; flow.t = now;
+  const W = 96, H = 54;
+  if (!flow.c) { flow.c = document.createElement('canvas'); flow.c.width = W; flow.c.height = H; flow.g = flow.c.getContext('2d', { willReadFrequently: true }); }
+  flow.g.drawImage(video, 0, 0, W, H);
+  const d = flow.g.getImageData(0, 0, W, H).data, cur = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) cur[i] = (d[i * 4] + d[i * 4 + 1] * 2 + d[i * 4 + 2]) >> 2;
+  const pv = flow.prev; flow.prev = cur; if (!pv) return;
+  let best = 0, bx = 0, by = 0, M = 12, MY = 8;
+  for (let sy = -MY; sy <= MY; sy++) for (let sx = -M; sx <= M; sx++) {
+    let sad = 0, n = 0;
+    for (let y = MY; y < H - MY; y += 2) { const r0 = y * W, r1 = (y + sy) * W + sx; for (let x = M; x < W - M; x += 2) { sad += Math.abs(cur[r1 + x] - pv[r0 + x]); n++; } }
+    sad /= n; if (sx === -M && sy === -MY || sad < best) { best = sad; bx = sx; by = sy; }
+  }
+  const k = (video.videoWidth * coverScale()) / W; // من بكسل الصورة الصغيرة لبكسل الشاشة
+  flow.x += bx * k; flow.y += by * k; // الصورة انزاحت: النقطة بالعالم بتنزاح معها
+}
+function nadeAnchor(l) { const c = camLook(); return { x: l.x, y: l.y, h: c.h, el: c.el, on: l.on, fx: flow.x, fy: flow.y }; }
 function nadeNow(a) {
   const c = camLook(), k = nadePxPerDeg();
+  if (!c.ok || oriA == null) return { x: a.x + flow.x - (a.fx || 0), y: a.y + flow.y - (a.fy || 0) }; // ما في حساس: من حركة الصورة
   const dh = c.ok ? ((c.h - a.h + 540) % 360) - 180 : 0;
   return { x: a.x - dh * k, y: a.y + (c.el - a.el) * k };
 }
@@ -1452,6 +1474,7 @@ function throwNade(land) {
   nadeBusy = true; me.grenades--; renderHud();
   send('grenadeThrow');
   sfx.swap(); vibrate(25);
+  flow.prev = null; flow.t = 0; flowStep(); // صورة جديدة كبداية
   land = nadeAnchor(land);
   nadeFly = { s: aimStart(), l: land, t0: performance.now() };
   setTimeout(() => sfx.land?.(), 650);
