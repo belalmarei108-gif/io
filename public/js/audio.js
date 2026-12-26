@@ -6,7 +6,7 @@ let cur; const bus = {};
 const BOOST = 2.2;
 const busVol = { weapons: 1, voices: 1, fx: 1, music: 1 };
 let muted = false;
-const SAMPLES = ['pistol', 'shotgun', 'rifle', 'sniper', 'bolt', 'smg', 'lqm', 'draw', 'slash', 'pin', 'boom', 'alarm', 'sonar', 'fart', 'meme', 'arab', 'vrun', 'vwin', 'vlose', 'winsong', 'tbeep', 'heart', 'killc', 'cdbeep', 'cdgo'];
+const SAMPLES = ['pistol', 'shotgun', 'rifle', 'sniper', 'bolt', 'smg', 'lqm', 'draw', 'slash', 'pin', 'boom', 'alarm', 'sonar', 'fart', 'meme', 'arab', 'vrun', 'vwin', 'vlose', 'winsong', 'tbeep', 'heart', 'killc', 'cdbeep', 'cdgo', 'rl_pistol', 'rl_smg', 'rl_rifle', 'rl_shotgun', 'rl_sniper'];
 const buf = {};
 
 export function initAudio() {
@@ -177,6 +177,9 @@ export const sfx = {
   empty() { if (!ctx) return; on('weapons', () => clack(now(), 5000, 0.35)); },
   reload(ms = 1500, id) {
     if (!ctx) return; const t = now(), s = ms / 1000;
+    // أصوات حقيقية مسجّلة (CC0) لكل سلاح، مركّبة على وقت حركة التعبئة. إذا ما تحمّلت لسا: الأصوات المركّبة تحت
+    const RL_MS = { pistol: 2300, smg: 2400, rifle: 2400, shotgun: 2400, sniper: 3000 };
+    if (RL_MS[id] && buf['rl_' + id]) { const rate = Math.min(1.25, Math.max(0.8, RL_MS[id] / ms)); on('weapons', () => play('rl_' + id, { t, gain: 1, rate })); return; }
     // كل سلاح بصوت شدّته: طلعة المخزن، دخوله، وبعدين الشدّة (تك تك)
     const RS = {
       // الـ3D: نفس لحظات الحركة بالضبط (طلعة المخزن، دخوله «تك»، الشدّة لورا، ورجعتها لقدّام)
