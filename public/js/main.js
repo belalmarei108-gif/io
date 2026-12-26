@@ -1231,18 +1231,21 @@ const RL = { pistol: [39, []], rifle: [40, []], smg: [40, []], shotgun: [39, []]
 const RL_IMG = {};
 function loadRL(id) {
   if (!RL[id] || RL_IMG[id]) return;
-  // وحدة ورا وحدة (مش كلهم مرة وحدة) عشان ما يعلق التلفون؛ وصور الأسلحة التانية بتنمسح من الذاكرة
-  for (const k in RL_IMG) if (k !== id) delete RL_IMG[k];
+  // وحدة ورا وحدة (مش كلهم مرة وحدة) عشان ما يعلق التلفون. بعد السلاح اللي بإيدك منحمّل باقي الأسلحة الـ3D
+  // عشان أول تعبئة لما تبدّل سلاح تشتغل من أول مرة
   const ims = RL_IMG[id] = Array.from({ length: RL[id][0] }, () => new Image());
-  let n = 0; const next = () => { if (RL_IMG[id] !== ims || n >= ims.length) return; const im = ims[n]; im.decoding = 'async'; im.onload = im.onerror = () => setTimeout(next, 30); im.src = `img/rl/${id}-${n++}.webp`; };
+  const ord = [0, 1, 2, 3].flatMap(r => ims.map((_, i) => i).filter(i => i % 4 === r)); // كل رابع صورة أول: إذا تعبّى قبل ما يخلص بتطلع التعبئة كاملة بس أقل نعومة
+  let n = 0, live = 2; const next = () => { if (n >= ims.length) { if (--live === 0) { const o = [...G3].find(g => !RL_IMG[g]); if (o) setTimeout(() => loadRL(o), 300); } return; } const im2 = ims[ord[n]]; im2.decoding = 'async'; im2.onload = im2.onerror = () => setTimeout(next, 30); im2.src = `img/rl/${id}-${ord[n++]}.webp`; };
   next(); next();
 }
 const rlReady = id => RL_IMG[id]?.every(im => im.complete && im.naturalWidth);
 let rlRaf = 0, rlT = 0;
 function rlStop() { cancelAnimationFrame(rlRaf); clearTimeout(rlT); document.body.classList.remove('rlvid', 'rlon'); const v = $('rlv'); if (v) { v.hidden = true; v.classList.remove('g3'); } }
-function rlPlay(id, ms) {
+function rlPlay(id, ms, partial) {
   rlStop();
-  const v = $('rlv'), a = v.querySelector('.a'), b = v.querySelector('.b'), ims = RL_IMG[id], [n, keys] = RL[id];
+  const v = $('rlv'), a = v.querySelector('.a'), b = v.querySelector('.b');
+  let ims = RL_IMG[id], [n, keys] = RL[id];
+  if (partial) { ims = ims.filter(im => im.complete && im.naturalWidth); n = ims.length; keys = []; }
   // كل صورة بتدوب بالصورة اللي بعدها (بدون قفزات)، والصور الأساسية بتطوّل شوي بس
   const wt = ims.map((_, i) => keys.includes(i) ? 1.6 : 1), sum = wt.reduce((x, y) => x + y, 0);
   const IN = 130, play = Math.max(300, ms - IN * 2), at = []; let acc = 0;
@@ -1268,7 +1271,7 @@ function magFx(id, ms) {
   const vm = $('viewmodel'), gi = $('gunImg'); clearTimeout(magT);
   if (document.body.classList.contains('fpimg') && rlReady(id)) { vm.querySelectorAll('.magfx').forEach(e => e.remove()); rlPlay(id, ms); return; }
   loadRL(id);
-  if (G3.has(id)) return; // صور الـ3D لسا بتتحمّل: ما منعرض القصّ القديم لأنه شكله غير
+  if (G3.has(id)) { const got = RL_IMG[id].filter(im => im.complete && im.naturalWidth).length; if (got >= 6) { vm.querySelectorAll('.magfx').forEach(e => e.remove()); rlPlay(id, ms, true); } return; } // لسا بتتحمّل: منشغّل اللي جاهز منها // صور الـ3D لسا بتتحمّل: ما منعرض القصّ القديم لأنه شكله غير
   document.body.classList.add('reloading'); setTimeout(() => document.body.classList.remove('reloading'), Math.max(300, ms - 160)); // السلاح بيقرب للنص وبيطلع لفوق
   vm.querySelectorAll('.magfx').forEach(e => e.remove()); gi.classList.remove('magout');
   if (!document.body.classList.contains('fpimg') || document.body.classList.contains('vweak')) return;
@@ -1306,7 +1309,7 @@ function doReload() {
   if (!practice && !mags[me.weapon]) { vibrate(30); toast('نفد الطلق — انتظر قليلًا وسيظهر طلق على الأرض'); return; }
   if (!practice) mags[me.weapon]--;
   me.reloadUntil = Date.now() + w.reloadMs;
-  sfx.reload(w.reloadMs, me.weapon); vmReload(w.reloadMs); magFx(me.weapon, w.reloadMs);
+  sfx.reload(w.reloadMs, me.weapon); if (!G3.has(me.weapon)) vmReload(w.reloadMs); magFx(me.weapon, w.reloadMs); // الـ3D: التعبئة كلها بالصور، بدون حركة السلاح القديمة فوقها
   send('reload');
   renderHud();
   setTimeout(renderHud, w.reloadMs + 30);
