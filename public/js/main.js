@@ -1093,7 +1093,7 @@ function fitBox(inner, vb0 = '0 0 300 160') {
 $('weapons').addEventListener('click', e => { const id = e.target.closest('[data-w]')?.dataset.w; if (id && id !== me.weapon) setGun(id); });
 // مكان فوهة كل سلاح بالصورة (نسبة من العرض والطول) عشان ضو الطلقة يطلع منها
 // كل الأسلحة متل القناصة: السلاح ظاهر بالجنب، ولما تقرّب بتطلع العدسة
-const GUN_IMG = { pistol: { mx: .3, my: .12 }, rifle: { mx: .13, my: .17 }, smg: { mx: .14, my: .2 }, shotgun: { mx: .11, my: .12 }, sniper: { mx: .01, my: .176 }, knife: { mx: .3, my: .1 } };
+const GUN_IMG = { pistol: { mx: .523, my: .56 }, rifle: { mx: .483, my: .65 }, smg: { mx: .511, my: .643 }, shotgun: { mx: .474, my: .576 }, sniper: { mx: .01, my: .176 }, knife: { mx: .3, my: .1 } };
 // نحمّل الصور من البداية عشان ما يصير تأخير لما يبدّل
 // لما تصوّب (غير القناصة): بيرجع شكل التصويب القديم (السلاح من ورا بالإيدين مع العدسة الصغيرة)
 const GUN_ADS = { pistol: '/img/fp/pistol-sight.svg', rifle: '/img/fp/rifle-sight.svg', smg: '/img/fp/smg-sight.svg', shotgun: '/img/fp/shotgun-sight.svg' };
@@ -1119,7 +1119,7 @@ function setGun(id, silent) {
   gi.onload = () => document.body.classList.add('fpimg');
   gi.onerror = () => document.body.classList.remove('fpimg');
   void m; gunLook(false); // عادي: كل الأسلحة بالجنب متل القناصة
-  document.body.dataset.weapon = id; vmSetGun(id); rlStop(); loadRL(id);
+  document.body.dataset.weapon = id; document.body.classList.toggle('g3', G3.has(id)); vmSetGun(id); rlStop(); loadRL(id);
   for (const b of $('weapons').children) b.setAttribute('aria-pressed', b.dataset.w === id);
   renderHud();
 }
@@ -1225,7 +1225,9 @@ const MAG_AT = { pistol: [.38, .76, .12, .13], smg: [.30, .55, .115, .42], rifle
 let magT = 0;
 
 // التعبئة الواقعية: صور متتالية للإيدين والسلاح (img/rl) بتتشغّل مكان السلاح، بتتحمّل بس للسلاح اللي بإيدك
-const RL = { pistol: [40, [0, 8, 16, 24, 32]], rifle: [32, [0, 8, 16, 24]], smg: [32, [0, 8, 16, 24]], shotgun: [40, [0, 8, 16, 24, 32]], sniper: [40, [0, 8, 16, 24, 32]] };
+// الأسلحة الـ3D: صورة السلاح العادية هي أول صورة من التعبئة (نفس الشكل والمكان)، فالتعبئة بتبلّش وبتخلص بدون أي قفزة
+const G3 = new Set(['pistol', 'smg', 'rifle', 'shotgun']);
+const RL = { pistol: [39, []], rifle: [40, []], smg: [40, []], shotgun: [39, []], sniper: [40, [0, 8, 16, 24, 32]] };
 const RL_IMG = {};
 function loadRL(id) {
   if (!RL[id] || RL_IMG[id]) return;
@@ -1233,7 +1235,7 @@ function loadRL(id) {
 }
 const rlReady = id => RL_IMG[id]?.every(im => im.complete && im.naturalWidth);
 let rlRaf = 0, rlT = 0;
-function rlStop() { cancelAnimationFrame(rlRaf); clearTimeout(rlT); document.body.classList.remove('rlvid', 'rlon'); const v = $('rlv'); if (v) v.hidden = true; }
+function rlStop() { cancelAnimationFrame(rlRaf); clearTimeout(rlT); document.body.classList.remove('rlvid', 'rlon'); const v = $('rlv'); if (v) { v.hidden = true; v.classList.remove('g3'); } }
 function rlPlay(id, ms) {
   rlStop();
   const v = $('rlv'), a = v.querySelector('.a'), b = v.querySelector('.b'), ims = RL_IMG[id], [n, keys] = RL[id];
@@ -1242,7 +1244,10 @@ function rlPlay(id, ms) {
   const IN = 130, play = Math.max(300, ms - IN * 2), at = []; let acc = 0;
   for (const x of wt) { at.push(acc); acc += x / sum * play; } at.push(play);
   v.dataset.gun = id; a.src = ims[0].src; b.src = ims[1 % n].src; b.style.opacity = 0; v.hidden = false;
-  document.body.classList.add('rlvid'); requestAnimationFrame(() => document.body.classList.add('rlon'));
+  // 3D: الصور جوّا نفس صندوق السلاح (بتتحرك معه)، وبتغطي صورته بالضبط
+  const g3 = G3.has(id), vm = $('viewmodel'); v.classList.toggle('g3', g3);
+  if (g3 && v.parentNode !== vm) vm.appendChild(v); else if (!g3 && v.parentNode === vm) vm.after(v);
+  document.body.classList.add('rlvid'); if (g3) document.body.classList.add('rlon'); else requestAnimationFrame(() => document.body.classList.add('rlon'));
   const t0 = performance.now() + IN; let cur = 0;
   const tick = now => {
     const t = Math.max(0, now - t0); let k = 0; while (k + 1 < n && at[k + 1] <= t) k++;
@@ -1259,6 +1264,7 @@ function magFx(id, ms) {
   const vm = $('viewmodel'), gi = $('gunImg'); clearTimeout(magT);
   if (document.body.classList.contains('fpimg') && rlReady(id)) { vm.querySelectorAll('.magfx').forEach(e => e.remove()); rlPlay(id, ms); return; }
   loadRL(id);
+  if (G3.has(id)) return; // صور الـ3D لسا بتتحمّل: ما منعرض القصّ القديم لأنه شكله غير
   document.body.classList.add('reloading'); setTimeout(() => document.body.classList.remove('reloading'), Math.max(300, ms - 160)); // السلاح بيقرب للنص وبيطلع لفوق
   vm.querySelectorAll('.magfx').forEach(e => e.remove()); gi.classList.remove('magout');
   if (!document.body.classList.contains('fpimg') || document.body.classList.contains('vweak')) return;
@@ -1396,10 +1402,10 @@ function drawNade(now) {
   }
   if (nadeFly) {
     const t = Math.min(1, (now - nadeFly.t0) / 650);
-    const p = arcAt(nadeFly.s, nadeFly.l, t);
+    const L = nadeNow(nadeFly.l), p = arcAt(nadeFly.s, L, t);
     g.fillStyle = '#3d4a2e'; g.strokeStyle = '#111'; g.lineWidth = 2;
     g.beginPath(); g.arc(p.x, p.y, 9 - t * 3, 0, Math.PI * 2); g.fill(); g.stroke();
-    if (t >= 1) { g.strokeStyle = `rgba(255,77,46,${0.5 + 0.4 * Math.sin(now / 90)})`; g.beginPath(); g.ellipse(nadeFly.l.x, nadeFly.l.y, 26, 11, 0, 0, Math.PI * 2); g.stroke(); }
+    if (t >= 1) { g.strokeStyle = `rgba(255,77,46,${0.5 + 0.4 * Math.sin(now / 90)})`; g.beginPath(); g.ellipse(L.x, L.y, 26, 11, 0, 0, Math.PI * 2); g.stroke(); }
   }
   if (nadeBoomFx) {
     const age = now - nadeBoomFx.t; if (age > 700) { nadeBoomFx = null; return; }
@@ -1409,12 +1415,26 @@ function drawNade(now) {
     g.fillStyle = gr; g.beginPath(); g.arc(nadeBoomFx.x, nadeBoomFx.y, R, 0, Math.PI * 2); g.fill();
   }
 }
+// القنبلة بتضل بمكانها بالعالم: لما تلف أو ترفع/تنزّل التلفون، مكانها عالشاشة بيتحرك بعكس الحركة (ما بتلحقك)
+function camLook() {
+  const b = (lastBeta ?? 90) * Math.PI / 180, gm = (lastGamma ?? 0) * Math.PI / 180;
+  const el = Math.asin(clamp(-Math.cos(b) * Math.cos(gm), -1, 1)) * 180 / Math.PI;
+  return { h: heading, el };
+}
+function nadePxPerDeg() { return Math.max(innerWidth, innerHeight) / 62; }
+function nadeAnchor(l) { const c = camLook(); return { x: l.x, y: l.y, h: c.h, el: c.el, on: l.on }; }
+function nadeNow(a) {
+  const c = camLook(), k = nadePxPerDeg();
+  const dh = compassOk ? ((c.h - a.h + 540) % 360) - 180 : 0;
+  return { x: a.x - dh * k, y: a.y + (c.el - a.el) * k };
+}
 function throwNade(land) {
   if (!canShoot() || nadeBusy || me.grenades <= 0) return;
   land = land || aimLanding({ power: 0.55, dx: 0 });
   nadeBusy = true; me.grenades--; renderHud();
   send('grenadeThrow');
   sfx.swap(); vibrate(25);
+  land = nadeAnchor(land);
   nadeFly = { s: aimStart(), l: land, t0: performance.now() };
   setTimeout(() => sfx.land?.(), 650);
   const fuse = cfg.grenade.fuseMs, t0 = performance.now();
@@ -1432,6 +1452,7 @@ function throwNade(land) {
   tick();
 }
 function boom(land) {
+  if (land.h != null) land = nadeNow(land); // مكانها الحالي بالشاشة (إذا لفّيت عنها ما بتصيب اللي قدامك)
   sfx.boom(); vibrate([60, 40, 120]);
   nadeBoomFx = { x: land.x, y: land.y, t: performance.now() };
   const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 0.6; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; });

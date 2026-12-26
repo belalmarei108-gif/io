@@ -1886,5 +1886,12 @@ body.fpimg.reloading #game #viewmodel{translate:-8vw calc(var(--pw) * -0.27)}
   transform:translateY(60%);opacity:0;transition:transform .14s ease-out,opacity .14s ease-out;filter:drop-shadow(0 10px 18px rgba(0,0,0,.5));z-index:3}
 #rlv[data-gun=pistol]{width:min(46vw,92vh)}
 body.rlon #rlv{transform:none;opacity:1}
-body.rlvid #viewmodel{transition:transform .14s ease-in,opacity .14s ease-in!important;transform:translateY(60%)!important;opacity:0!important}
+body.rlvid:not(.g3) #viewmodel{transition:transform .14s ease-in,opacity .14s ease-in!important;transform:translateY(60%)!important;opacity:0!important}
 body.scoped #rlv,body.dead #rlv,#rlv[hidden]{display:none}
+
+/* الأسلحة الـ3D (مسدس، رشاشين، شوتغن): صندوق أكبر تحت يمين، والسلاح بنفس مكانه بصورة التعبئة؛ التعبئة بتطلع فوق صورته بالضبط */
+body.g3.fpimg:not(.ads) #game #viewmodel{left:auto!important;top:auto!important;right:calc(-1vw + var(--safe-r))!important;bottom:-1%!important;width:min(74vw,132vh)!important;height:auto!important;transform-origin:72% 78%!important;scale:none!important;translate:none!important;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+#viewmodel>#rlv.g3{position:absolute;left:0;top:0;right:auto;bottom:auto;width:100%;transform:none;transition:none;opacity:0;filter:none;z-index:2}
+body.rlon #viewmodel>#rlv.g3{opacity:1}
+body.g3.rlvid #gunImg{visibility:hidden}
+body.g3.reloading #game #viewmodel{translate:none!important}
