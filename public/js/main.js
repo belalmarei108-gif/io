@@ -1119,7 +1119,7 @@ function setGun(id, silent) {
   gi.onload = () => document.body.classList.add('fpimg');
   gi.onerror = () => document.body.classList.remove('fpimg');
   void m; gunLook(false); // عادي: كل الأسلحة بالجنب متل القناصة
-  document.body.dataset.weapon = id; vmSetGun(id);
+  document.body.dataset.weapon = id; vmSetGun(id); rlStop(); loadRL(id);
   for (const b of $('weapons').children) b.setAttribute('aria-pressed', b.dataset.w === id);
   renderHud();
 }
@@ -1224,8 +1224,39 @@ const handsReady = k => HANDS_IMG[k]?.every(im => im.complete && im.naturalWidth
 const MAG_AT = { pistol: [.38, .76, .12, .13], smg: [.30, .55, .115, .42], rifle: [.355, .6, .1, .35], sniper: [.35, .5, .1, .18] };
 let magT = 0;
 
+// التعبئة الواقعية: صور متتالية للإيدين والسلاح (img/rl) بتتشغّل مكان السلاح، بتتحمّل بس للسلاح اللي بإيدك
+const RL = { pistol: [20, [0, 4, 8, 12, 16]], rifle: [16, [0, 4, 8, 12]], smg: [16, [0, 4, 8, 12]], shotgun: [20, [0, 4, 8, 12, 16]], sniper: [20, [0, 4, 8, 12, 16]] };
+const RL_IMG = {};
+function loadRL(id) {
+  if (!RL[id] || RL_IMG[id]) return;
+  RL_IMG[id] = Array.from({ length: RL[id][0] }, (_, n) => { const im = new Image(); im.decoding = 'async'; im.src = `img/rl/${id}-${n}.webp`; im.decode?.().catch(() => {}); return im; });
+}
+const rlReady = id => RL_IMG[id]?.every(im => im.complete && im.naturalWidth);
+let rlRaf = 0, rlT = 0;
+function rlStop() { cancelAnimationFrame(rlRaf); clearTimeout(rlT); document.body.classList.remove('rlvid', 'rlon'); const v = $('rlv'); if (v) v.hidden = true; }
+function rlPlay(id, ms) {
+  rlStop();
+  const v = $('rlv'), ims = RL_IMG[id], [n, keys] = RL[id];
+  // الصور الأساسية بتطوّل أكتر (3 أضعاف)، والصور اللي بيناتهم بتمشي بسرعة عشان الحركة تكون ناعمة
+  const wt = ims.map((_, i) => keys.includes(i) ? 3 : 1), sum = wt.reduce((a, b) => a + b, 0);
+  const IN = 140, play = Math.max(300, ms - IN * 2), at = []; let acc = 0;
+  for (const x of wt) { at.push(acc); acc += x / sum * play; }
+  v.dataset.gun = id; v.src = ims[0].src; v.hidden = false;
+  document.body.classList.add('rlvid'); requestAnimationFrame(() => document.body.classList.add('rlon'));
+  const t0 = performance.now() + IN; let cur = 0;
+  const tick = now => {
+    const t = now - t0; let k = 0; while (k + 1 < n && at[k + 1] <= t) k++;
+    if (k !== cur) { cur = k; v.src = ims[k].src; }
+    if (t < play) rlRaf = requestAnimationFrame(tick);
+    else { document.body.classList.remove('rlon'); rlT = setTimeout(rlStop, IN); }
+  };
+  rlRaf = requestAnimationFrame(tick);
+}
+
 function magFx(id, ms) {
   const vm = $('viewmodel'), gi = $('gunImg'); clearTimeout(magT);
+  if (document.body.classList.contains('fpimg') && rlReady(id)) { vm.querySelectorAll('.magfx').forEach(e => e.remove()); rlPlay(id, ms); return; }
+  loadRL(id);
   document.body.classList.add('reloading'); setTimeout(() => document.body.classList.remove('reloading'), Math.max(300, ms - 160)); // السلاح بيقرب للنص وبيطلع لفوق
   vm.querySelectorAll('.magfx').forEach(e => e.remove()); gi.classList.remove('magout');
   if (!document.body.classList.contains('fpimg') || document.body.classList.contains('vweak')) return;
