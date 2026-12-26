@@ -1227,7 +1227,10 @@ let magT = 0;
 // التعبئة الواقعية: صور متتالية للإيدين والسلاح (img/rl) بتتشغّل مكان السلاح، بتتحمّل بس للسلاح اللي بإيدك
 // الأسلحة الـ3D: صورة السلاح العادية هي أول صورة من التعبئة (نفس الشكل والمكان)، فالتعبئة بتبلّش وبتخلص بدون أي قفزة
 const G3 = new Set(['pistol', 'smg', 'rifle', 'shotgun']);
-const RL = { pistol: [39, []], rifle: [40, []], smg: [40, []], shotgun: [39, []], sniper: [40, [0, 8, 16, 24, 32]] };
+// وقت التعبئة الطبيعي للحركة الـ3D (أسرع شوي من الفيديو): ما منضغطها بوقت أقصر عشان ما تقطّع
+const G3_MS = { pistol: 2800, smg: 2900, rifle: 2900, shotgun: 2900 };
+const reloadMsOf = id => Math.max(cfg?.weapons[id]?.reloadMs || 0, G3_MS[id] || 0);
+const RL = { pistol: [58, []], rifle: [60, []], smg: [60, []], shotgun: [59, []], sniper: [40, [0, 8, 16, 24, 32]] };
 const RL_IMG = {};
 function loadRL(id) {
   if (!RL[id] || RL_IMG[id]) return;
@@ -1308,11 +1311,12 @@ function doReload() {
   // التدريب: لازم تعبّي، بس المخازن ما بتخلص أبداً (ما في استنى طلق عالأرض)
   if (!practice && !mags[me.weapon]) { vibrate(30); toast('نفد الطلق — انتظر قليلًا وسيظهر طلق على الأرض'); return; }
   if (!practice) mags[me.weapon]--;
-  me.reloadUntil = Date.now() + w.reloadMs;
-  sfx.reload(w.reloadMs, me.weapon); if (!G3.has(me.weapon)) vmReload(w.reloadMs); magFx(me.weapon, w.reloadMs); // الـ3D: التعبئة كلها بالصور، بدون حركة السلاح القديمة فوقها
+  const rms = reloadMsOf(me.weapon);
+  me.reloadUntil = Date.now() + rms;
+  sfx.reload(rms, me.weapon); if (!G3.has(me.weapon)) vmReload(rms); magFx(me.weapon, rms); // الـ3D: التعبئة كلها بالصور، بدون حركة السلاح القديمة فوقها
   send('reload');
   renderHud();
-  setTimeout(renderHud, w.reloadMs + 30);
+  setTimeout(renderHud, rms + 30);
 }
 $('reload').onclick = doReload;
 
@@ -2627,7 +2631,7 @@ function startCoach() {
 // ---------- وضع التدريب (بدون سيرفر) ----------
 function practiceServer(ev, data) {
   const w = W();
-  if (ev === 'reload') setTimeout(() => { me.ammo[me.weapon] = w.magazine; me.reloadUntil = 0; renderHud(); }, w.reloadMs);
+  if (ev === 'reload') setTimeout(() => { me.ammo[me.weapon] = w.magazine; me.reloadUntil = 0; renderHud(); }, reloadMsOf(me.weapon));
   if (ev === 'shoot' && data.target) {
     const mult = data.zone === 'head' ? w.headMult : data.zone === 'limb' ? w.limbMult : 1;
     let amount = Math.min(cfg.game.maxHitDamage, Math.round(w.damage * mult * (data.pellets || 1)));
