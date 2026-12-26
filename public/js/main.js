@@ -1415,6 +1415,8 @@ function drawNade(now) {
   if (nadeFly) {
     const t = Math.min(1, (now - nadeFly.t0) / 650);
     const L = nadeNow(nadeFly.l), p = arcAt(nadeFly.s, L, t);
+    if (t >= 1 && oriA == null) return; // ما في حساس حركة: بعد ما توقع ما منرسمها عالشاشة (عشان ما تلحق الكاميرا)
+    if (t >= 1 && (L.x < -60 || L.x > innerWidth + 60 || L.y < -60 || L.y > innerHeight + 60)) return; // لفّيت عنها: برا الشاشة
     g.fillStyle = '#3d4a2e'; g.strokeStyle = '#111'; g.lineWidth = 2;
     g.beginPath(); g.arc(p.x, p.y, 9 - t * 3, 0, Math.PI * 2); g.fill(); g.stroke();
     if (t >= 1) { g.strokeStyle = `rgba(255,77,46,${0.5 + 0.4 * Math.sin(now / 90)})`; g.beginPath(); g.ellipse(L.x, L.y, 26, 11, 0, 0, Math.PI * 2); g.stroke(); }

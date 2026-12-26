@@ -1895,3 +1895,7 @@ body.g3.fpimg:not(.ads) #game #viewmodel{left:auto!important;top:auto!important;
 body.rlon #viewmodel>#rlv.g3{opacity:1}
 body.g3.rlvid #gunImg{visibility:hidden}
 body.g3.reloading #game #viewmodel{translate:none!important}
+
+/* عدّاد القنبلة: صغير جنب زر القنبلة (مش بنص الشاشة) — القنبلة نفسها بمكانها بالعالم، مش لاحقتك */
+#nadeTimer{left:auto!important;top:auto!important;right:calc(12px + var(--safe-r));bottom:calc(50% + 70px);transform:none!important;width:40px!important;height:40px!important;opacity:.9}
+#nadeTimer b{font-size:17px!important}

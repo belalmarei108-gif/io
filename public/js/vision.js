@@ -15,11 +15,14 @@ export function setBoost(on) { boost = !!on; }
 export const state = { poses: [], w: 0, h: 0, crop: 1, ms: 0, ready: false, mode: '', tPose: 0 };
 // متابعة الحركة: منحسب سرعة كل شخص بين فحص والثاني، ومنتوقّع وينه هلق
 // (الفحص بياخذ وقت، فبدون هيك الإطار والإصابة بيضلوا ورا الشخص لما يتحرك)
+// آخر ناس شفناهم (حتى لو فحص واحد ما شافهم): عشان عدّاد «شفناه كم مرة» ما يرجع للصفر من فحص ضايع
+let lastSeen = [], lastSeenT = 0;
 function track(np, tCap) {
-  const old = state.poses, dtF = tCap - (state.tPose || 0);
+  const useOld = state.poses.length ? state.poses : (tCap - lastSeenT < 1500 ? lastSeen : []);
+  const old = useOld, dtF = tCap - (state.poses.length ? (state.tPose || 0) : lastSeenT);
   for (const p of np) {
     p.vx = 0; p.vy = 0; p.seen = 1;
-    if (!p.box || !old.length || !(dtF > 0) || dtF > 600) continue;
+    if (!p.box || !old.length || !(dtF > 0) || dtF > 1500) continue; // التلفون البطيء: فحص كل ثانية تقريباً لازم يضل ماشي
     const cx = (p.box.x0 + p.box.x1) / 2, cy = (p.box.y0 + p.box.y1) / 2;
     let bo = null, bd = 0.25;
     for (const o of old) { if (!o.box) continue; const d = Math.hypot((o.box.x0 + o.box.x1) / 2 - cx, (o.box.y0 + o.box.y1) / 2 - cy); if (d < bd) { bd = d; bo = o; } }
@@ -31,6 +34,7 @@ function track(np, tCap) {
     p.vy = Math.max(-cap, Math.min(cap, (bo.vy || 0) * 0.4 + vy * 0.6));
   }
   state.tPose = tCap;
+  if (np.length) { lastSeen = np; lastSeenT = tCap; }
   return np;
 }
 // قديش لازم نزيح كل شخص لقدّام (بالوقت من آخر فحص، لحد 180ms)
@@ -152,7 +156,7 @@ export function hitAt(nx, ny) {
   let best = null;
   poses.forEach((p, i) => {
     // لازم يكون إنسان حقيقي: جسمه منطقي، وشفناه ثابت 3 فحوصات ورا بعض (الضو/الباب بيطلع لحظة وبيختفي)
-    if (p.human === false || (p.seen || 1) < 4) return; // لازم يكون إنسان، وشفناه ثابت 4 فحوصات ورا بعض
+    if (p.human === false || (p.seen || 1) < 2) return; // لازم يكون إنسان، وشفناه مرتين ورا بعض على الأقل (الضو/الباب بيطلع لحظة وبيختفي)
     const [sx, sy] = predShift(p); nx = nx0 - sx; ny = ny0 - sy; // النقطة بالنسبة لمكانه وقت آخر فحص
     const pt = { x: nx * w, y: ny * h };
     let mv = 0;
