@@ -1225,7 +1225,7 @@ const MAG_AT = { pistol: [.38, .76, .12, .13], smg: [.30, .55, .115, .42], rifle
 let magT = 0;
 
 // التعبئة الواقعية: صور متتالية للإيدين والسلاح (img/rl) بتتشغّل مكان السلاح، بتتحمّل بس للسلاح اللي بإيدك
-const RL = { pistol: [20, [0, 4, 8, 12, 16]], rifle: [16, [0, 4, 8, 12]], smg: [16, [0, 4, 8, 12]], shotgun: [20, [0, 4, 8, 12, 16]], sniper: [20, [0, 4, 8, 12, 16]] };
+const RL = { pistol: [40, [0, 8, 16, 24, 32]], rifle: [32, [0, 8, 16, 24]], smg: [32, [0, 8, 16, 24]], shotgun: [40, [0, 8, 16, 24, 32]], sniper: [40, [0, 8, 16, 24, 32]] };
 const RL_IMG = {};
 function loadRL(id) {
   if (!RL[id] || RL_IMG[id]) return;
@@ -1236,19 +1236,21 @@ let rlRaf = 0, rlT = 0;
 function rlStop() { cancelAnimationFrame(rlRaf); clearTimeout(rlT); document.body.classList.remove('rlvid', 'rlon'); const v = $('rlv'); if (v) v.hidden = true; }
 function rlPlay(id, ms) {
   rlStop();
-  const v = $('rlv'), ims = RL_IMG[id], [n, keys] = RL[id];
-  // الصور الأساسية بتطوّل أكتر (3 أضعاف)، والصور اللي بيناتهم بتمشي بسرعة عشان الحركة تكون ناعمة
-  const wt = ims.map((_, i) => keys.includes(i) ? 3 : 1), sum = wt.reduce((a, b) => a + b, 0);
-  const IN = 140, play = Math.max(300, ms - IN * 2), at = []; let acc = 0;
-  for (const x of wt) { at.push(acc); acc += x / sum * play; }
-  v.dataset.gun = id; v.src = ims[0].src; v.hidden = false;
+  const v = $('rlv'), a = v.querySelector('.a'), b = v.querySelector('.b'), ims = RL_IMG[id], [n, keys] = RL[id];
+  // كل صورة بتدوب بالصورة اللي بعدها (بدون قفزات)، والصور الأساسية بتطوّل شوي بس
+  const wt = ims.map((_, i) => keys.includes(i) ? 1.6 : 1), sum = wt.reduce((x, y) => x + y, 0);
+  const IN = 130, play = Math.max(300, ms - IN * 2), at = []; let acc = 0;
+  for (const x of wt) { at.push(acc); acc += x / sum * play; } at.push(play);
+  v.dataset.gun = id; a.src = ims[0].src; b.src = ims[1 % n].src; b.style.opacity = 0; v.hidden = false;
   document.body.classList.add('rlvid'); requestAnimationFrame(() => document.body.classList.add('rlon'));
   const t0 = performance.now() + IN; let cur = 0;
   const tick = now => {
-    const t = now - t0; let k = 0; while (k + 1 < n && at[k + 1] <= t) k++;
-    if (k !== cur) { cur = k; v.src = ims[k].src; }
+    const t = Math.max(0, now - t0); let k = 0; while (k + 1 < n && at[k + 1] <= t) k++;
+    if (k !== cur) { cur = k; a.src = ims[k].src; b.src = ims[(k + 1) % n].src; }
+    const f = Math.min(1, Math.max(0, (t - at[k]) / (at[k + 1] - at[k] || 1)));
+    b.style.opacity = f.toFixed(3);
     if (t < play) rlRaf = requestAnimationFrame(tick);
-    else { document.body.classList.remove('rlon'); rlT = setTimeout(rlStop, IN); }
+    else { b.style.opacity = 0; a.src = ims[0].src; document.body.classList.remove('rlon', 'rlvid'); rlT = setTimeout(rlStop, IN); }
   };
   rlRaf = requestAnimationFrame(tick);
 }

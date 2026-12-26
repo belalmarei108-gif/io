@@ -1880,9 +1880,11 @@ body.fpimg.reloading #game #viewmodel{translate:-8vw calc(var(--pw) * -0.27)}
 .magfx.sgun .hImg{animation:none}
 
 /* التعبئة الواقعية (صور متتالية): السلاح بينزل، صور التعبئة بتطلع بنفس الزاوية تحت يمين، وبعدين السلاح برجع */
+#rlv>img{display:block;width:100%;height:auto;pointer-events:none;user-select:none;-webkit-user-drag:none}
+#rlv>.b{position:absolute;left:0;top:0;opacity:0}
 #rlv{position:absolute;right:calc(1vw + var(--safe-r));bottom:-2%;width:min(52vw,104vh);height:auto;pointer-events:none;user-select:none;-webkit-user-drag:none;
   transform:translateY(60%);opacity:0;transition:transform .14s ease-out,opacity .14s ease-out;filter:drop-shadow(0 10px 18px rgba(0,0,0,.5));z-index:3}
 #rlv[data-gun=pistol]{width:min(46vw,92vh)}
 body.rlon #rlv{transform:none;opacity:1}
 body.rlvid #viewmodel{transition:transform .14s ease-in,opacity .14s ease-in!important;transform:translateY(60%)!important;opacity:0!important}
-body.scoped #rlv,body.dead #rlv{display:none}
+body.scoped #rlv,body.dead #rlv,#rlv[hidden]{display:none}
