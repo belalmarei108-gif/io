@@ -1228,12 +1228,12 @@ let magT = 0;
 // الأسلحة الـ3D: صورة السلاح العادية هي أول صورة من التعبئة (نفس الشكل والمكان)، فالتعبئة بتبلّش وبتخلص بدون أي قفزة
 const G3 = new Set(['pistol', 'smg', 'rifle', 'shotgun']);
 // وقت التعبئة الطبيعي للحركة الـ3D (أسرع شوي من الفيديو): ما منضغطها بوقت أقصر عشان ما تقطّع
-const G3_MS = { pistol: 2800, smg: 2900, rifle: 2900, shotgun: 2900 };
-const reloadMsOf = id => Math.max(cfg?.weapons[id]?.reloadMs || 0, G3_MS[id] || 0);
+const G3_MS = { pistol: 2300, smg: 2400, rifle: 2400, shotgun: 2400 };
+const reloadMsOf = id => G3_MS[id] || cfg?.weapons[id]?.reloadMs || 0;
 const RL = { pistol: [58, []], rifle: [60, []], smg: [60, []], shotgun: [59, []], sniper: [40, [0, 8, 16, 24, 32]] };
 const RL_IMG = {};
 function loadRL(id) {
-  if (!RL[id] || RL_IMG[id]) return;
+  if (!RL[id] || RL_IMG[id] || !G3.has(id)) return;
   // وحدة ورا وحدة (مش كلهم مرة وحدة) عشان ما يعلق التلفون. بعد السلاح اللي بإيدك منحمّل باقي الأسلحة الـ3D
   // عشان أول تعبئة لما تبدّل سلاح تشتغل من أول مرة
   const ims = RL_IMG[id] = Array.from({ length: RL[id][0] }, () => new Image());
@@ -1272,6 +1272,7 @@ function rlPlay(id, ms, partial) {
 
 function magFx(id, ms) {
   const vm = $('viewmodel'), gi = $('gunImg'); clearTimeout(magT);
+  if (id === 'sniper') { vm.querySelectorAll('.magfx').forEach(e => e.remove()); rlStop(); return; } // القناصة لحد ما تصير 3D: حركة وحدة ناعمة للسلاح نفسه (بدون صور بتتبدّل وتقطّع)
   if (document.body.classList.contains('fpimg') && rlReady(id)) { vm.querySelectorAll('.magfx').forEach(e => e.remove()); rlPlay(id, ms); return; }
   loadRL(id);
   if (G3.has(id)) { const got = RL_IMG[id].filter(im => im.complete && im.naturalWidth).length; if (got >= 6) { vm.querySelectorAll('.magfx').forEach(e => e.remove()); rlPlay(id, ms, true); } return; } // لسا بتتحمّل: منشغّل اللي جاهز منها // صور الـ3D لسا بتتحمّل: ما منعرض القصّ القديم لأنه شكله غير
@@ -1427,16 +1428,20 @@ function drawNade(now) {
   }
 }
 // القنبلة بتضل بمكانها بالعالم: لما تلف أو ترفع/تنزّل التلفون، مكانها عالشاشة بيتحرك بعكس الحركة (ما بتلحقك)
+// وين الكاميرا الخلفية متجهة (يمين/شمال وفوق/تحت) من حساس التلفون نفسه — ما بدها بوصلة، فبتشتغل عالآيفون دايماً
+let oriA = null, oriB = null, oriG = null;
+addEventListener('deviceorientation', e => { if (e.alpha != null) { oriA = e.alpha; oriB = e.beta; oriG = e.gamma; } }, { passive: true });
 function camLook() {
-  const b = (lastBeta ?? 90) * Math.PI / 180, gm = (lastGamma ?? 0) * Math.PI / 180;
-  const el = Math.asin(clamp(-Math.cos(b) * Math.cos(gm), -1, 1)) * 180 / Math.PI;
-  return { h: heading, el };
+  if (oriA == null) return { h: heading, el: 0, ok: compassOk };
+  const r = Math.PI / 180, sA = Math.sin(oriA * r), cA = Math.cos(oriA * r), sB = Math.sin(oriB * r), cB = Math.cos(oriB * r), sG = Math.sin(oriG * r), cG = Math.cos(oriG * r);
+  const dx = -(cG * sA * sB + cA * sG), dy = -(sA * sG - cA * cG * sB), dz = -cB * cG; // اتجاه الكاميرا بالعالم
+  return { h: Math.atan2(dx, dy) / r, el: Math.asin(clamp(dz, -1, 1)) / r, ok: true };
 }
 function nadePxPerDeg() { return Math.max(innerWidth, innerHeight) / 62; }
 function nadeAnchor(l) { const c = camLook(); return { x: l.x, y: l.y, h: c.h, el: c.el, on: l.on }; }
 function nadeNow(a) {
   const c = camLook(), k = nadePxPerDeg();
-  const dh = compassOk ? ((c.h - a.h + 540) % 360) - 180 : 0;
+  const dh = c.ok ? ((c.h - a.h + 540) % 360) - 180 : 0;
   return { x: a.x - dh * k, y: a.y + (c.el - a.el) * k };
 }
 function throwNade(land) {
