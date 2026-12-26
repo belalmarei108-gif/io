@@ -2306,6 +2306,8 @@ let faceStream = null;
 function releaseRearCam() { if (!camStream) return; camStream.getVideoTracks().forEach(t => t.stop()); try { if (video.srcObject === camStream) video.srcObject = null; } catch {} camStream = null; camTrack = null; torchOn = false; }
 function renderFaceBtn() { const b = $('faceBtn'); if (!b) return; const ok = !!store.get('face', null); b.classList.toggle('done', ok); b.textContent = ok ? '✅ وجهك محفوظ — إعادة' : '🙂 صوّر وجهك'; }
 renderFaceBtn();
+// ننزّل ملفات قارئ الوجه بالخلفية أول ما تفتح اللعبة (تنزيل بس، بدون تشغيل، فما بيعلّق) — بتصير جاهزة لخطوة الوجه
+setTimeout(() => { for (const f of ['face-api.esm.js', 'tiny_face_detector_model.bin', 'face_landmark_68_tiny_model.bin', 'face_recognition_model.bin']) fetch('/vendor/face/' + f, { priority: 'low' }).catch(() => {}); }, 1500);
 let faceThen = null;
 // هل الكاميرا عم تعطي صورة فعلاً (مش سودا)؟
 async function camLive(v, ms) {
@@ -2380,24 +2382,23 @@ async function faceGuide() {
     if (!skipShown && performance.now() - t0 > 15000) { skipShown = true; $('faceClose').hidden = false; } // بعد 15 ثانية: «لاحقًا» عشان ما يعلق
     try {
       // فحص خفيف أول (سريع)، والفحص الكامل التقيل بس لما الوجه يكون بمكانه — عشان ما يعلق التلفون
-      const q = cam.videoWidth ? await faceBox(cam) : null;
-      const pre = !q ? 'none' : Math.abs(q.cx - 0.5) > 0.32 || Math.abs(q.cy - 0.5) > 0.34 ? 'center' : (q.w < 0.15 && q.h < 0.15) ? 'far' : (q.w > 0.7 && q.h > 0.9) ? 'close' : null;
-      let r = pre ? { why: pre } : await faceFull(cam);
-      if (r.why === 'center') r = { why: where(q) };
+      // فحص واحد بس كل مرة (كان فحصين ورا بعض وبطّأ كتير)
+      let r = cam.videoWidth ? await faceFull(cam) : { why: 'none' };
+      if (r.why === 'center') r = { why: where(r) };
       if (!r.d) faceSay(VOICE[r.why] || VOICE.none);
       if (!r.d) { if (++miss >= 2) good.length = 0; set(good.length ? 'bad' : 'bad', good.length ? '👌 ممتاز، خليك ثابت…' : MSG[r.why] || MSG.none); if (!good.length) mark(STEP[r.why] || 1); } // قراءة وحدة غلط ما بترجّعه من الأول
       else {
         if (good.length && faceDist(good[good.length - 1], r.d) > 0.5) good.length = 0; // مش نفس الوجه: من الأول
         miss = 0; good.push(r.d); if (good.length < 2) faceSay('ممتاز، خليك ثابت');
         mark(good.length >= 2 ? 4 : 3); set(good.length >= 2 ? 'ok' : 'bad', good.length >= 2 ? '✅ تم' : '👌 ممتاز، خليك ثابت…');
-        if (good.length >= 2) {
+        if (good.length >= 2 || r.score >= 0.7) { // وجه واضح: قراءة وحدة بتكفي
           const avg = good[0].map((_, k) => Math.round(good.reduce((a, d) => a + d[k], 0) / good.length * 1000) / 1000);
           store.set('face', avg); renderFaceBtn(); if (roomCode) send('profile', { face: avg });
-          vibrate?.(30); toast('تم حفظ وجهك ✅'); faceSay('تمام! حفظنا وجهك', true); await new Promise(r => setTimeout(r, 900)); closeFace(); break;
+          vibrate?.(30); toast('تم حفظ وجهك ✅'); faceSay('تمام! حفظنا وجهك', true); await new Promise(r => setTimeout(r, 450)); closeFace(); break;
         }
       }
     } catch (e) { console.warn(e); set('bad', MSG.none); }
-    await new Promise(r => setTimeout(r, 200));
+    await new Promise(r => setTimeout(r, 60));
   }
   faceGuideOn = false;
 }

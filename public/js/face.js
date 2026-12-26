@@ -72,21 +72,21 @@ export async function faceFull(src) {
   const m = await loadFace();
   const c = src instanceof HTMLVideoElement ? frame(src, 480) : src; if (!c) return { why: 'none' };
   const W = c.width, H = c.height;
-  const r = await m.detectSingleFace(c, new m.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })).withFaceLandmarks(true).withFaceDescriptor();
+  const r = await m.detectSingleFace(c, new m.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.35 })).withFaceLandmarks(true).withFaceDescriptor();
   if (!r) return { why: 'none' };
   const b = r.detection.box, sc = r.detection.score;
-  if (sc < 0.5) return { why: 'weak' };
+  if (sc < 0.4) return { why: 'weak' };
   const w = b.width / W, h = b.height / H, cx = (b.x + b.width / 2) / W, cy = (b.y + b.height / 2) / H;
   // الحجم بالطول بس (بالعرض والطول نفس الشي) — كان يقول «قرّب» و«بعّد» عالفاضي
-  if (h < 0.17 && w < 0.17) return { why: 'far' };
-  if (h > 0.88 && w > 0.6) return { why: 'close' };
-  if (Math.abs(cx - 0.5) > 0.3 || Math.abs(cy - 0.5) > 0.32) return { why: 'center' };
-  const pts = r.landmarks.positions, mg = -W * 0.02; // مسموح شوي برا الإطار (الدقن/الجبين)
-  if (pts.length < 68 || pts.filter(p => p.x < mg || p.y < mg || p.x > W - mg || p.y > H - mg).length > 6) return { why: 'center' };
+  if (h < 0.12 && w < 0.12) return { why: 'far' };
+  if (h > 0.95 && w > 0.75) return { why: 'close' };
+  if (Math.abs(cx - 0.5) > 0.36 || Math.abs(cy - 0.5) > 0.38) return { why: 'center', cx, cy };
+  const pts = r.landmarks.positions, mg = -W * 0.06; // مسموح شوي برا الإطار (الدقن/الجبين)
+  if (pts.length < 68 || pts.filter(p => p.x < mg || p.y < mg || p.x > W - mg || p.y > H - mg).length > 12) return { why: 'center', cx, cy };
   // العيون والتم لازم يكونوا بمكانهم الطبيعي (مش وجه مقصوص أو مايل كتير)
   const eyeL = pts[36], eyeR = pts[45], mouth = pts[57], nose = pts[30];
   const eyeD = Math.hypot(eyeR.x - eyeL.x, eyeR.y - eyeL.y);
-  if (eyeD < b.width * 0.25 || Math.abs(nose.x - (eyeL.x + eyeR.x) / 2) > eyeD * 0.38) return { why: 'turn' }; // لافف وجهه
+  if (eyeD < b.width * 0.25 || Math.abs(nose.x - (eyeL.x + eyeR.x) / 2) > eyeD * 0.55) return { why: 'turn' }; // لافف وجهه
   if (mouth.y < nose.y || nose.y < Math.min(eyeL.y, eyeR.y)) return { why: 'partial' };
   return { d: Array.from(r.descriptor, v => Math.round(v * 1000) / 1000), score: sc };
 }
