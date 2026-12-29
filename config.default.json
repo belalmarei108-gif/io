@@ -106,7 +106,7 @@
       "limbMult": 0.8,
       "fireIntervalMs": 1400,
       "magazine": 5,
-      "reloadMs": 3000,
+      "reloadMs": 2600,
       "auto": false,
       "pellets": 1,
       "rangeM": 150,

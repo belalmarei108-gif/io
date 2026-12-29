@@ -4,7 +4,7 @@
 cd "$(dirname "$0")"; T=$(dirname "$0"); W=$(mktemp -d); cp *.js "$W/"
 for f in person face_full red pan; do ffmpeg -loglevel error -y -i media/$f.mp4 -pix_fmt yuv420p "$W/$f.y4m"; done
 (cd .. && PORT=3000 setsid nohup node server.js >/dev/null 2>&1 & echo $! > "$W/srv.pid"); sleep 3
-export NODE_PATH="$(cd .. && pwd)/node_modules"; cd "$W"; fail=0
+export NODE_PATH="$(cd .. && pwd)/node_modules:/opt/node-tools/node_modules:${NODE_PATH}"; cd "$W"; fail=0
 chk() { if echo "$2" | grep -q "$3"; then echo "PASS  $1"; else echo "FAIL  $1"; echo "$2" | tail -3; fail=1; fi; }
 chk "face scan saves"            "$(timeout 200 node facet.js 2>&1)"        "saved after"
 chk "shoot person 7+/8"          "$(timeout 300 node shoot.js person.y4m)"  "hits [78] /8"

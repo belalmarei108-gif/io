@@ -1093,7 +1093,7 @@ function fitBox(inner, vb0 = '0 0 300 160') {
 $('weapons').addEventListener('click', e => { const id = e.target.closest('[data-w]')?.dataset.w; if (id && id !== me.weapon) setGun(id); });
 // مكان فوهة كل سلاح بالصورة (نسبة من العرض والطول) عشان ضو الطلقة يطلع منها
 // كل الأسلحة متل القناصة: السلاح ظاهر بالجنب، ولما تقرّب بتطلع العدسة
-const GUN_IMG = { pistol: { mx: .523, my: .56 }, rifle: { mx: .483, my: .65 }, smg: { mx: .511, my: .643 }, shotgun: { mx: .474, my: .576 }, sniper: { mx: .01, my: .176 }, knife: { mx: .3, my: .1 } };
+const GUN_IMG = { pistol: { mx: .523, my: .56 }, rifle: { mx: .483, my: .65 }, smg: { mx: .511, my: .643 }, shotgun: { mx: .474, my: .576 }, sniper: { mx: .468, my: .579 }, knife: { mx: .3, my: .1 } };
 // نحمّل الصور من البداية عشان ما يصير تأخير لما يبدّل
 // لما تصوّب (غير القناصة): بيرجع شكل التصويب القديم (السلاح من ورا بالإيدين مع العدسة الصغيرة)
 const GUN_ADS = { pistol: '/img/fp/pistol-sight.svg', rifle: '/img/fp/rifle-sight.svg', smg: '/img/fp/smg-sight.svg', shotgun: '/img/fp/shotgun-sight.svg' };
@@ -1226,11 +1226,11 @@ let magT = 0;
 
 // التعبئة الواقعية: صور متتالية للإيدين والسلاح (img/rl) بتتشغّل مكان السلاح، بتتحمّل بس للسلاح اللي بإيدك
 // الأسلحة الـ3D: صورة السلاح العادية هي أول صورة من التعبئة (نفس الشكل والمكان)، فالتعبئة بتبلّش وبتخلص بدون أي قفزة
-const G3 = new Set(['pistol', 'smg', 'rifle', 'shotgun']);
+const G3 = new Set(['pistol', 'smg', 'rifle', 'shotgun', 'sniper']);
 // وقت التعبئة الطبيعي للحركة الـ3D (أسرع شوي من الفيديو): ما منضغطها بوقت أقصر عشان ما تقطّع
-const G3_MS = { pistol: 2300, smg: 2400, rifle: 2400, shotgun: 2400 };
+const G3_MS = { pistol: 2300, smg: 2400, rifle: 2400, shotgun: 2400, sniper: 2600 };
 const reloadMsOf = id => G3_MS[id] || cfg?.weapons[id]?.reloadMs || 0;
-const RL = { pistol: [58, []], rifle: [60, []], smg: [60, []], shotgun: [59, []], sniper: [40, [0, 8, 16, 24, 32]] };
+const RL = { pistol: [58, []], rifle: [60, []], smg: [60, []], shotgun: [59, []], sniper: [60, []] };
 const RL_IMG = {};
 function loadRL(id) {
   if (!RL[id] || RL_IMG[id] || !G3.has(id)) return;
@@ -1274,7 +1274,6 @@ function rlPlay(id, ms, partial) {
 
 function magFx(id, ms) {
   const vm = $('viewmodel'), gi = $('gunImg'); clearTimeout(magT);
-  if (id === 'sniper') { vm.querySelectorAll('.magfx').forEach(e => e.remove()); rlStop(); return; } // القناصة لحد ما تصير 3D: حركة وحدة ناعمة للسلاح نفسه (بدون صور بتتبدّل وتقطّع)
   if (document.body.classList.contains('fpimg') && rlReady(id)) { vm.querySelectorAll('.magfx').forEach(e => e.remove()); rlPlay(id, ms); return; }
   loadRL(id);
   if (G3.has(id)) { const got = RL_IMG[id].filter(im => im.complete && im.naturalWidth).length; if (got >= 6) { vm.querySelectorAll('.magfx').forEach(e => e.remove()); rlPlay(id, ms, true); } return; } // لسا بتتحمّل: منشغّل اللي جاهز منها // صور الـ3D لسا بتتحمّل: ما منعرض القصّ القديم لأنه شكله غير
