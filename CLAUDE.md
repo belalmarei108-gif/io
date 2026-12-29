@@ -1,3 +1,8 @@
+## RULE: never break old fixes
+Before EVERY commit/push run `bash tests/run.sh` and push only when it prints ALL PASS.
+It checks the old fixes: face scan saves, shooting hits a person (7+/8), no hits on an empty wall, every gun reloads with no errors, the grenade stays where it was thrown and explodes there.
+When a new fix lands, add a check for it to tests/run.sh so it can't break later.
+
 # طخطخة (Takhtakha) — Guide for Claude
 
 Read this first. It is the full handoff for anyone (Claude) continuing work on this game.
