@@ -1899,3 +1899,10 @@ body.g3.reloading #game #viewmodel{translate:none!important}
 /* عدّاد القنبلة: صغير جنب زر القنبلة (مش بنص الشاشة) — القنبلة نفسها بمكانها بالعالم، مش لاحقتك */
 #nadeTimer{left:auto!important;top:auto!important;right:calc(12px + var(--safe-r));bottom:calc(50% + 70px);transform:none!important;width:40px!important;height:40px!important;opacity:.9}
 #nadeTimer b{font-size:17px!important}
+
+/* الزوم الجديد: صورة السلاح من ورا مالية الشاشة، النيشان بالنص بالزبط */
+#adsGun{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;pointer-events:none;display:none;z-index:3;transition:transform .07s ease-out;animation:ads3In .14s ease-out}
+@keyframes ads3In{from{transform:translateY(8%) scale(1.04);opacity:.3}}
+body.ads.ads3d #adsGun{display:block}
+#adsGun.kick{transform:translateY(1.6%) scale(1.012)}
+body.ads3d #viewmodel,body.ads3d #scope,body.ads3d #adsSight,body.ads3d #rdsCenter,body.ads3d #rlv,body.ads3d #xhair{display:none!important}

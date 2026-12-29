@@ -1099,6 +1099,9 @@ const GUN_IMG = { pistol: { mx: .523, my: .56 }, rifle: { mx: .483, my: .65 }, s
 const GUN_ADS = { pistol: '/img/fp/pistol-sight.svg', rifle: '/img/fp/rifle-sight.svg', smg: '/img/fp/smg-sight.svg', shotgun: '/img/fp/shotgun-sight.svg' };
 for (const k of Object.keys(GUN_IMG)) { const im = new Image(); im.src = GUN_IMG[k].src || `/img/fp/${k}.webp`; }
 for (const k of Object.keys(GUN_ADS)) { const im = new Image(); im.src = GUN_ADS[k]; }
+// الزوم الجديد: السلاح من ورا (3D) والنيشان بنص الشاشة، والقناصة العدسة بتبين جوّاها الصورة مكبّرة
+const ADS3D = { pistol: 1, smg: 1, rifle: 1, shotgun: 1, sniper: 1 };
+for (const k in ADS3D) { const im = new Image(); im.src = `/img/fp/${k}-ads.webp`; }
 function gunLook(ads) {
   const id = me.weapon, rear = ads && GUN_ADS[id];
   const gi = $('gunImg'), m = rear ? { mx: .5, my: .3 } : (GUN_IMG[id] || GUN_IMG.pistol);
@@ -1185,7 +1188,7 @@ function fireOnce() {
 }
 function gauss() { const u = Math.random() || 1e-9, v = Math.random(); const r = Math.sqrt(-2 * Math.log(u)); return [r * Math.cos(2 * Math.PI * v), r * Math.sin(2 * Math.PI * v)]; }
 function kick(w) {
-  const vm = $('viewmodel'); vm.classList.remove('kick'); void vm.offsetWidth; vm.classList.add('kick');
+  const vm = document.body.classList.contains('ads3d') ? $('adsGun') : $('viewmodel'); vm.classList.remove('kick'); void vm.offsetWidth; vm.classList.add('kick');
   setTimeout(() => vm.classList.remove('kick'), Math.min(90, w.fireIntervalMs * 0.6));
   const mz = $('muzzle'); mz.classList.remove('go'); void mz.offsetWidth; mz.classList.add('go');
   if (me.weapon === 'shotgun' || me.weapon === 'sniper') { $('stage').classList.remove('shake'); void $('stage').offsetWidth; $('stage').classList.add('shake'); }
@@ -1314,6 +1317,7 @@ function doReload() {
   if (!practice && !mags[me.weapon]) { vibrate(30); toast('نفد الطلق — انتظر قليلًا وسيظهر طلق على الأرض'); return; }
   if (!practice) mags[me.weapon]--;
   const rms = reloadMsOf(me.weapon);
+  zoomOff(); // التعبئة بتبين من غير زوم
   me.reloadUntil = Date.now() + rms;
   sfx.reload(rms, me.weapon); if (!G3.has(me.weapon)) vmReload(rms); magFx(me.weapon, rms); // الـ3D: التعبئة كلها بالصور، بدون حركة السلاح القديمة فوقها
   send('reload');
@@ -1331,6 +1335,8 @@ function zoomOn() {
   adsOn = true; vmAds(true); $('ads').classList.add('on'); $('markBtn').classList.add('on'); document.body.classList.add('ads');
   if (hwZoom) { try { camTrack.applyConstraints({ advanced: [{ zoom: Math.min(hwZoom.max, Math.max(hwZoom.min, z)) }] }); } catch {} cropZoom = 1; video.style.transform = ''; }
   else { cropZoom = z; video.style.transform = `scale(${z})`; }
+  const a3 = ADS3D[me.weapon];
+  if (a3) { const src = `/img/fp/${me.weapon}-ads.webp`; if (!$('adsGun').src.endsWith(src)) $('adsGun').src = src; document.body.classList.add('ads3d'); $('scope').hidden = true; document.body.classList.remove('scoped'); return; }
   gunLook(true);
   $('scope').hidden = me.weapon !== 'sniper'; document.body.classList.toggle('scoped', me.weapon === 'sniper');
 }
@@ -1338,7 +1344,7 @@ function zoomOff() {
   if (!adsOn) return;
   adsOn = false; vmAds(false); $('ads').classList.remove('on'); $('markBtn').classList.remove('on'); document.body.classList.remove('ads');
   if (hwZoom) { try { camTrack.applyConstraints({ advanced: [{ zoom: Math.max(hwZoom.min, 1) }] }); } catch {} }
-  cropZoom = 1; video.style.transform = ''; $('scope').hidden = true; $('adsSight').hidden = true; document.body.classList.remove('scoped'); gunLook(false);
+  cropZoom = 1; video.style.transform = ''; $('scope').hidden = true; $('adsSight').hidden = true; document.body.classList.remove('scoped', 'ads3d'); gunLook(false);
 }
 
 // ---------- القنبلة ----------
