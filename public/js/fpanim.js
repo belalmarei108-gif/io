@@ -21,7 +21,14 @@ const st = {
   draw: 0, reload: 0, reloadDur: 1, // سحب السلاح وتعبئة (0..1)
 };
 // مدخلات الحركة
-let lookX = 0, lookY = 0, roll = 0, prevA = null, prevB = null, prevG = null, accel = 0, mouseX = 0, mouseY = 0;
+// مكان السلاح: 1 = يمين، 0 = بالنص، -1 = شمال. بيلحق لفّة التلفون وبيضل وين ما وقفت (ما بيرجع لحاله)
+const TURN = 20; // كم درجة لفّ من اليمين للنص
+const MID = { pistol: 1, smg: 1, rifle: 1, shotgun: 1, sniper: 1 }; // إلها صورة من ورا (السلاح بالنص)
+let pos = 1, posS = 1, side = 'r', mirDx = 0, prevH = null, prevE = null;
+export const vmPos = () => ({ pos, side });
+const adsSrc = () => gun === 'pistol' && side === 'm' ? '/img/fp/pistol-adsc.webp' : `/img/fp/${gun}-ads.webp`;
+function turn(d) { pos = Math.max(-1, Math.min(1, pos - d / TURN)); }
+let lookX = 0, lookY = 0, roll = 0, prevG = null, accel = 0, mouseX = 0, mouseY = 0;
 
 function reset() {
   for (const k of ['sx', 'sy', 'sr', 'rx', 'ry', 'rr', 'vx', 'vy', 'vr', 'bob', 'walk', 'reload']) st[k] = 0;
@@ -33,13 +40,17 @@ export function initViewmodel(node) {
   // التلفون: لما تلف التلفون السلاح بيتأخر شوي ورا الحركة (تمايل) وبيميل
   addEventListener('deviceorientation', e => {
     if (e.alpha == null) return;
-    if (prevA != null) {
-      let da = e.alpha - prevA; if (da > 180) da -= 360; if (da < -180) da += 360;
-      const db = e.beta - prevB;
-      lookX += Math.max(-8, Math.min(8, da)); lookY += Math.max(-8, Math.min(8, db));
+    // وين الكاميرا متجهة فعلاً (بيشتغل والتلفون بالعرض كمان، بدون قفزات)
+    const r = Math.PI / 180, sA = Math.sin(e.alpha * r), cA = Math.cos(e.alpha * r), sB = Math.sin(e.beta * r), cB = Math.cos(e.beta * r), sG = Math.sin(e.gamma * r), cG = Math.cos(e.gamma * r);
+    const h = Math.atan2(-(cG * sA * sB + cA * sG), -(sA * sG - cA * cG * sB)) / r, el2 = Math.asin(Math.max(-1, Math.min(1, -cB * cG))) / r;
+    if (prevH != null && Math.abs(el2) < 75) {
+      let dh = prevH - h; if (dh > 180) dh -= 360; if (dh < -180) dh += 360; // + = لفّ شمال
+      if (Math.abs(dh) < 40) turn(dh);
+      lookX += Math.max(-8, Math.min(8, dh)); lookY += Math.max(-8, Math.min(8, el2 - prevE));
     }
+    prevH = h; prevE = el2;
     roll = Math.max(-30, Math.min(30, (e.gamma || 0) - (prevG ?? e.gamma)));
-    prevA = e.alpha; prevB = e.beta; prevG = prevG == null ? e.gamma : prevG * 0.98 + e.gamma * 0.02;
+    prevG = prevG == null ? e.gamma : prevG * 0.98 + e.gamma * 0.02;
   }, { passive: true });
   // المشي: من اهتزاز التلفون
   addEventListener('devicemotion', e => {
@@ -49,17 +60,18 @@ export function initViewmodel(node) {
   // الكمبيوتر: الماوس
   addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
-    lookX += (e.clientX - mouseX) * 0.04; lookY += (e.clientY - mouseY) * 0.04; mouseX = e.clientX; mouseY = e.clientY;
+    turn(-(e.clientX - mouseX) * 0.04); lookX += (e.clientX - mouseX) * 0.04; lookY += (e.clientY - mouseY) * 0.04; mouseX = e.clientX; mouseY = e.clientY;
   }, { passive: true });
 }
 
 // حركة التلفون من صورة الكاميرا (لما حساس الحركة مش شغّال، متل الآيفون بدون إذن): dx/dy بالدرجات
-export function vmLook(dx, dy) { lookX += Math.max(-8, Math.min(8, dx)); lookY += Math.max(-8, Math.min(8, dy)); }
+export function vmLook(dx, dy) { turn(dx); lookX += Math.max(-8, Math.min(8, dx)); lookY += Math.max(-8, Math.min(8, dy)); }
 export function vmSetGun(id) {
-  gun = id; cfg = VM_CFG[id] || VM_CFG.pistol;
+  gun = id; posS = pos; cfg = VM_CFG[id] || VM_CFG.pistol;
   reset(); st.draw = 1; // يطلع من تحت
 }
 export function vmAds(on) { st.adsWant = on ? 1 : 0; }
+export const vmAdsSrc = () => adsSrc();
 export function vmFire() {
   const f = cfg.recoilForce * (st.ads > 0.5 ? 0.6 : 1);
   st.vy += cfg.kickBack * 60 * f; st.vx += (Math.random() - 0.3) * 40 * f; st.vr += -cfg.kickRot * 22 * f;
@@ -116,10 +128,42 @@ function loop(now) {
     else if (gun === 'shotgun') { ky = s1 * 9; kx = -s1 * 5; }                  // المضخة: لورا ولقدام (تشك تشك)
     else if (gun === 'sniper') { kr = s2 * 9; kx = -s1 * 4; ky = s1 * 3; }      // الترباس: لفوق، لورا، لقدام، لتحت
   }
-  const X = st.sx + bx + st.rx - st.ads * 3 + dr * 8 + rl * (cfg.reloadX ?? 4) + kx;
+  // ---- يمين / نص / شمال حسب لفّة التلفون ----
+  posS += (pos - posS) * Math.min(1, dt * 12);
+  const cl = document.body.classList, busy = cl.contains('reloading') || cl.contains('rlvid') || rl > 0;
+  let want = side;
+  if (MID[gun] && !(busy && !st.adsWant)) {
+    if (side === 'm') { if (posS > 0.6) want = 'r'; else if (posS < -0.6) want = 'l'; }
+    else if (Math.abs(posS) < 0.45) want = 'm'; else want = posS > 0 ? 'r' : 'l';
+  } else if (side === 'm') want = posS >= 0 ? 'r' : 'l'; // التعبئة بتبين من الجنب
+  else if (!MID[gun]) want = posS > 0.15 ? 'r' : posS < -0.15 ? 'l' : side; // السكين
+  if (want !== side || !loop.w || loop.w !== innerWidth || loop.g !== gun) {
+    side = want; loop.w = innerWidth; loop.g = gun;
+    cl.toggle('gm', side === 'm'); el.dataset.side = side;
+  }
+  if (side !== 'm') loop.mir = side === 'l'; // وهو بيختفي رايح عالنص بيضل عجهته
+  const u = loop.mir ? -1 : 1, near = 1 - Math.min(1, Math.abs(posS)); // قديش قرّب عالنص
+  const wx = st.sx * 0.35 + bx, X = u * wx + st.rx - st.ads * 3 + dr * 8 + rl * (cfg.reloadX ?? 4) + kx;
   const Y = st.sy + by + st.ry - st.ads * 4 + dr * 45 + rl * (cfg.reloadY ?? 22) + ky;
-  const R = st.sr + st.rr + dr * 14 + rl * (cfg.reloadRot ?? -18) + Math.sin(st.bob) * st.walk * 1.2 + kr;
-  const S = 1 + st.ads * 0.04 + rl * ((cfg.reloadS || 1) - 1); // التعبئة: السلاح بيقرب عالكاميرا وبيكبر (متل الحقيقة)
-  const ag = document.getElementById('adsGun'); if (ag) { ag.style.translate = `${(st.sx * 0.5).toFixed(2)}% ${(st.sy * 0.5).toFixed(2)}%`; ag.style.rotate = `${(st.sr * 0.35).toFixed(2)}deg`; } // بالزوم: حركة خفيفة بس عشان النيشان يضل عالنص
-  el.style.transform = `translate(${X.toFixed(2)}%,${Y.toFixed(2)}%) rotate(${R.toFixed(2)}deg) scale(${S.toFixed(3)})`;
+  const R = u * st.sr * 0.6 + st.rr + dr * 14 + rl * (cfg.reloadRot ?? -18) + Math.sin(st.bob) * st.walk * 1.2 + kr;
+  const G = busy ? 0 : near * 0.4; // وهو رايح عالنص بيقرب (وطرفه بيضل عحافة الشاشة)
+  const S = 1 + st.ads * 0.04 + rl * ((cfg.reloadS || 1) - 1) + G; // التعبئة: السلاح بيقرب عالكاميرا وبيكبر (متل الحقيقة)
+  let pre = '';
+  if (loop.mir) { // نفس السلاح معكوس عالجهة الشمال
+    const cs = loop.o !== el.offsetWidth ? (loop.o = el.offsetWidth, loop.ox = parseFloat(getComputedStyle(el).transformOrigin)) : loop.ox;
+    mirDx = 2 * (innerWidth / 2 - el.offsetLeft - cs); pre = `translateX(${mirDx.toFixed(1)}px) scaleX(-1) `;
+  }
+  const ag = document.getElementById('adsGun');
+  if (ag && cl.contains('ads3d')) { // بالزوم: النيشان بيضل بنص الشاشة، والسلاح بيلف حواليه يمين/شمال
+    const s = adsSrc(); if (!ag.src.endsWith(s)) ag.src = s;
+    ag.style.translate = `${(st.sx * 0.12).toFixed(2)}% ${(st.sy * 0.25).toFixed(2)}%`; ag.style.rotate = `${(st.sr * 0.2).toFixed(2)}deg`;
+    ag.style.setProperty('--sk', `${(gun === 'pistol' && side !== 'm' ? 0 : -posS * 13).toFixed(2)}deg`);
+    ag.style.setProperty('--fl', gun === 'pistol' && side === 'l' ? -1 : 1);
+  }
+  const mg = document.getElementById('midGun');
+  if (mg && MID[gun]) {
+    const im = mg.lastElementChild, s = `/img/fp/${gun}-mid.webp`; if (!im.src.endsWith(s)) im.src = s;
+    mg.style.transform = `translate(${(posS * 30 + wx * 0.3).toFixed(2)}%,${(13 + st.sy * 0.5 + by + st.ry * 0.8 + dr * 50).toFixed(2)}%) rotate(${(st.sr * 0.3).toFixed(2)}deg) skewX(${(posS * 26).toFixed(2)}deg)`;
+  }
+  el.style.transform = `${pre}translate(${(X - G * 28).toFixed(2)}%,${(Y - G * 22).toFixed(2)}%) rotate(${R.toFixed(2)}deg) scale(${S.toFixed(3)})`;
 }

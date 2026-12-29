@@ -9,7 +9,7 @@ import { setBoost, setDetW, setPoses, setPreferCpu, initVision, detect, hitAt, p
 import { GUNS_SVG, SIGHTS } from './guns.js';
 import { FP, ICONS } from './fpguns.js';
 import { applySeason, seasonSong } from './season.js';
-import { initViewmodel, vmSetGun, vmAds, vmFire, vmReload, vmStart, vmLook } from './fpanim.js';
+import { initViewmodel, vmSetGun, vmAds, vmFire, vmReload, vmStart, vmLook, vmAdsSrc } from './fpanim.js';
 for (const el of document.querySelectorAll('[data-ico]')) el.insertAdjacentHTML('afterbegin', ICONS[el.dataset.ico] || '');
 
 const $ = id => document.getElementById(id);
@@ -761,14 +761,19 @@ function applyQuality(fromDevice) {
 }
 { const r0 = applyQuality(true); if (!(+prefs.res >= 240) && r0) { prefs.res = r0; store.set('res', r0); } }
 // الآيباد: لما تلف الشاشة أو تطلع من الفل سكرين، أحياناً اللعبة بتضل نص/ربع الشاشة → منرجّع المقاس الصح
+// الآيفون (التطبيق عالشاشة الرئيسية): أول ما يفتح بالعرض، innerHeight بيطلع أصغر من الشاشة (ناقص 59) وبيضل شريط فاضي تحت.
+// 100vh بهاي الحالة صح دايماً، فمناخد الأكبر. بالمتصفح العادي 100vh أكبر من المبيّن، فبنضل على innerHeight.
+const vhProbe = document.createElement('div'); vhProbe.style.cssText = 'position:absolute;top:0;left:0;width:0;height:100vh;visibility:hidden;pointer-events:none'; document.body.append(vhProbe);
 function fixViewport() {
-  document.documentElement.style.setProperty('--app-h', innerHeight + 'px');
+  let h = innerHeight;
+  if (isApp()) { const v = vhProbe.offsetHeight; if (v > h && v - h < 140) h = v; }
+  document.documentElement.style.setProperty('--app-h', h + 'px');
   document.documentElement.style.setProperty('--app-w', innerWidth + 'px');
   if (scrollX || scrollY) scrollTo(0, 0);
 }
 for (const ev of ['resize', 'orientationchange', 'pageshow', 'fullscreenchange', 'webkitfullscreenchange']) addEventListener(ev, () => { fixViewport(); setTimeout(fixViewport, 250); setTimeout(fixViewport, 800); });
 visualViewport?.addEventListener('resize', fixViewport);
-fixViewport();
+fixViewport(); for (const d of [100, 400, 1000, 2000, 4000]) setTimeout(fixViewport, d); // أول ما تفتح المقاس بيتغيّر لحاله بدون ما يخبّرنا
 // إذا الفحص طلع بطيء وهو شغّال، منقلب للخفيف لحالنا ومننزّل دقة الكاميرا
 // «حسب كل جهاز»: وقت اللعب منراقب سرعة الفحص وسلاسة الشاشة. إذا علّق منخفّف خطوة خطوة لحالنا، ومنحفظها للمرة الجاية
 let perfBad = 0;
@@ -1101,7 +1106,8 @@ for (const k of Object.keys(GUN_IMG)) { const im = new Image(); im.src = GUN_IMG
 for (const k of Object.keys(GUN_ADS)) { const im = new Image(); im.src = GUN_ADS[k]; }
 // الزوم الجديد: السلاح من ورا (3D) والنيشان بنص الشاشة، والقناصة العدسة بتبين جوّاها الصورة مكبّرة
 const ADS3D = { pistol: 1, smg: 1, rifle: 1, shotgun: 1, sniper: 1 };
-for (const k in ADS3D) { const im = new Image(); im.src = `/img/fp/${k}-ads.webp`; }
+// منخلّيها محفوظة ومفكوكة جاهزة، عشان ما يختفي السلاح لحظة لما تتبدّل صورته
+const ADS_KEEP = [...Object.keys(ADS3D).flatMap(k => [`${k}-ads`, `${k}-mid`]), 'pistol-adsc'].map(n => { const im = new Image(); im.src = `/img/fp/${n}.webp`; im.decode?.().catch(() => {}); return im; });
 function gunLook(ads) {
   const id = me.weapon, rear = ads && GUN_ADS[id];
   const gi = $('gunImg'), m = rear ? { mx: .5, my: .3 } : (GUN_IMG[id] || GUN_IMG.pistol);
@@ -1190,6 +1196,7 @@ function gauss() { const u = Math.random() || 1e-9, v = Math.random(); const r =
 function kick(w) {
   const vm = document.body.classList.contains('ads3d') ? $('adsGun') : $('viewmodel'); vm.classList.remove('kick'); void vm.offsetWidth; vm.classList.add('kick');
   setTimeout(() => vm.classList.remove('kick'), Math.min(90, w.fireIntervalMs * 0.6));
+  if (document.body.classList.contains('gm')) { const mf = $('midGun').firstElementChild; mf.classList.remove('go'); void mf.offsetWidth; mf.classList.add('go'); }
   const mz = $('muzzle'); mz.classList.remove('go'); void mz.offsetWidth; mz.classList.add('go');
   if (me.weapon === 'shotgun' || me.weapon === 'sniper') { $('stage').classList.remove('shake'); void $('stage').offsetWidth; $('stage').classList.add('shake'); }
   vibrate(me.weapon === 'sniper' || me.weapon === 'shotgun' ? 40 : 15);
@@ -1330,13 +1337,14 @@ $('reload').onclick = doReload;
 let adsOn = false, cropZoom = 1;
 $('ads').onclick = () => { autoAds = false; adsOn ? zoomOff() : zoomOn(); };
 function zoomOn() {
+  for (const im of ADS_KEEP) if (im.src.includes(`/${me.weapon}-`)) im.decode?.().catch(() => {});
   if (W()?.melee) return;
   const z = Math.max(1.25, W()?.zoom || 1.25);
   adsOn = true; vmAds(true); $('ads').classList.add('on'); $('markBtn').classList.add('on'); document.body.classList.add('ads');
   if (hwZoom) { try { camTrack.applyConstraints({ advanced: [{ zoom: Math.min(hwZoom.max, Math.max(hwZoom.min, z)) }] }); } catch {} cropZoom = 1; video.style.transform = ''; }
   else { cropZoom = z; video.style.transform = `scale(${z})`; }
   const a3 = ADS3D[me.weapon];
-  if (a3) { const src = `/img/fp/${me.weapon}-ads.webp`; if (!$('adsGun').src.endsWith(src)) $('adsGun').src = src; document.body.classList.add('ads3d'); $('scope').hidden = true; document.body.classList.remove('scoped'); return; }
+  if (a3) { const src = vmAdsSrc(); if (!$('adsGun').src.endsWith(src)) $('adsGun').src = src; document.body.classList.add('ads3d'); $('scope').hidden = true; document.body.classList.remove('scoped'); return; }
   gunLook(true);
   $('scope').hidden = me.weapon !== 'sniper'; document.body.classList.toggle('scoped', me.weapon === 'sniper');
 }
@@ -2728,7 +2736,7 @@ fetch('/api/config').then(r => r.json()).then(c => { if (!cfg) { cfg = c; buildW
     sfx.click?.();
     if (recording()) return stop(true);
     const ok = startRec({
-      video, fx: $('fx'), gun: $('gunImg'), audio: recAudio,
+      video, fx: $('fx'), gun: $('gunImg'), mid: $('midGun').lastElementChild, ads: $('adsGun'), audio: recAudio,
       hud: () => { const mp = room?.players.find(p => p.id === meId); return `❤ ${Math.max(0, Math.round((me.hp || 0) * 5))}    ☠ ${mp?.kills || 0}`; },
       onTick: s => { $('recTime').textContent = fmt(s); if (s >= 180) stop(); } // أقصى شي 3 دقايق
     });

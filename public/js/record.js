@@ -11,7 +11,7 @@ function pickType() {
 }
 export const canRecord = () => !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream);
 
-export function startRec({ video, fx, gun, hud, audio, onTick }) {
+export function startRec({ video, fx, gun, mid, ads, hud, audio, onTick }) {
   if (rec || !canRecord()) return false;
   const W = innerWidth, H = innerHeight, k = Math.min(1, 960 / Math.max(W, H));
   const c = document.createElement('canvas'); c.width = Math.round(W * k / 2) * 2; c.height = Math.round(H * k / 2) * 2;
@@ -30,8 +30,14 @@ export function startRec({ video, fx, gun, hud, audio, onTick }) {
     try { if (fx.width) g.drawImage(fx, 0, 0, cw, ch); } catch {}
     // السلاح بالإيد
     try {
-      if (gun && gun.complete && gun.naturalWidth && gun.offsetParent) {
-        const r = gun.getBoundingClientRect(), vm = gun.closest('#viewmodel'), mir = vm && getComputedStyle(vm).scale.startsWith('-1');
+      // بالزوم أو والسلاح بالنص: الصورة مالية الشاشة
+      const bc = document.body.classList, full = bc.contains('ads3d') ? ads : bc.contains('gm') ? mid : null;
+      if (full?.complete && full.naturalWidth) {
+        const r = full.getBoundingClientRect(), s = Math.max(cw / full.naturalWidth, ch / full.naturalHeight), w = full.naturalWidth * s, h = full.naturalHeight * s;
+        g.save(); g.translate((r.x + r.width / 2) * k, (r.y + r.height / 2) * k); if (full.style.getPropertyValue('--fl') === '-1') g.scale(-1, 1);
+        g.drawImage(full, -w / 2, -h / 2, w, h); g.restore();
+      } else if (gun && gun.complete && gun.naturalWidth && gun.offsetParent) {
+        const r = gun.getBoundingClientRect(), vm = gun.closest('#viewmodel'), mir = vm && getComputedStyle(vm).scale.startsWith('-1') !== (vm.dataset.side === 'l');
         g.save();
         if (mir) { g.translate((r.x + r.width / 2) * k, 0); g.scale(-1, 1); g.translate(-(r.x + r.width / 2) * k, 0); }
         g.drawImage(gun, r.x * k, r.y * k, r.width * k, r.height * k); g.restore();

@@ -1902,7 +1902,19 @@ body.g3.reloading #game #viewmodel{translate:none!important}
 
 /* الزوم الجديد: صورة السلاح من ورا مالية الشاشة، النيشان بالنص بالزبط */
 #adsGun{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;pointer-events:none;display:none;z-index:3;transition:transform .07s ease-out;animation:ads3In .14s ease-out}
-@keyframes ads3In{from{transform:translateY(8%) scale(1.04);opacity:.3}}
+@keyframes ads3In{from{transform:translateY(8%) scale(1.04) skewX(var(--sk,0deg)) scaleX(var(--fl,1));opacity:.3}}
 body.ads.ads3d #adsGun{display:block}
-#adsGun.kick{transform:translateY(1.6%) scale(1.012)}
+#adsGun{transform:skewX(var(--sk,0deg)) scaleX(var(--fl,1))}
+#adsGun.kick{transform:translateY(1.6%) scale(1.012) skewX(var(--sk,0deg)) scaleX(var(--fl,1))}
 body.ads3d #viewmodel,body.ads3d #scope,body.ads3d #adsSight,body.ads3d #rdsCenter,body.ads3d #rlv,body.ads3d #xhair{display:none!important}
+
+/* السلاح بيلحق لفّة التلفون: يمين ← نص (من ورا) ← شمال (معكوس) — الحساب بـ fpanim.js */
+#midGun{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .13s linear;z-index:3;transform-origin:50% 60%;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+#midGun img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#midGun i{position:absolute;left:50%;top:54%;width:26vh;height:26vh;margin:-13vh;border-radius:50%;opacity:0;background:radial-gradient(circle,#fff 0 12%,#ffd36acc 26%,#ff7a1a66 48%,transparent 70%)}
+#midGun i.go{animation:midFl .09s ease-out}
+@keyframes midFl{0%{opacity:1;transform:scale(.7)}100%{opacity:0;transform:scale(1.15)}}
+body.fpimg #game #viewmodel{transition:opacity .13s linear!important}
+body.gm.fpimg:not(.ads) #midGun{opacity:1}
+body.gm.fpimg:not(.ads) #game #viewmodel{opacity:0!important}
+body.ads #midGun,body.dead #midGun,body[data-w=knife] #midGun{opacity:0!important;transition:none}

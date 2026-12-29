@@ -158,7 +158,7 @@
     <video id="cam" playsinline muted autoplay></video>
   </div>
   <canvas id="fx"></canvas>
-  <img id="adsGun" alt="" draggable="false" decoding="async"><div id="scope" hidden><div class="scope-ret"></div></div>
+  <img id="adsGun" alt="" draggable="false" decoding="sync"><div id="scope" hidden><div class="scope-ret"></div></div>
   <div id="vignette"></div>
   <div id="flash"></div>
 
@@ -213,6 +213,7 @@
   <!-- السلاح بالإيد (من عين اللاعب) -->
   <div id="nextRound" hidden><span>الجولة التالية بعد</span><b>3</b></div>
     <div id="nadeWarn" hidden role="alert"><b>⚠ اهرب! توجد قنبلة قريبة</b><small></small></div>
+    <div id="midGun" aria-hidden="true"><i></i><img alt="" draggable="false" decoding="sync"></div>
     <div id="viewmodel"><img id="gunImg" alt="" draggable="false" decoding="async"><svg id="gunSvg" viewBox="0 0 400 400"></svg><div id="muzzle"></div><div id="rds" aria-hidden="true"><i></i></div></div>
     <div id="rlv" aria-hidden="true" hidden><img class="a" alt="" draggable="false"><img class="b" alt="" draggable="false"></div>
 
