@@ -2371,7 +2371,10 @@ function releaseRearCam() { if (!camStream) return; camStream.getVideoTracks().f
 function renderFaceBtn() { const b = $('faceBtn'); if (!b) return; const ok = !!store.get('face', null); b.classList.toggle('done', ok); b.textContent = ok ? '✅ وجهك محفوظ — إعادة' : '🙂 صوّر وجهك'; }
 renderFaceBtn();
 // ننزّل ملفات قارئ الوجه بالخلفية أول ما تفتح اللعبة (تنزيل بس، بدون تشغيل، فما بيعلّق) — بتصير جاهزة لخطوة الوجه
-setTimeout(() => { for (const f of ['face-api.esm.js', 'tiny_face_detector_model.bin', 'face_landmark_68_tiny_model.bin', 'face_recognition_model.bin']) fetch('/vendor/face/' + f, { priority: 'low' }).catch(() => {}); }, 1500);
+// قارئ الوجه بيتجهّز كامل بالخلفية أول ما اللعبة تفتح (كان يتحمّل بس لما تفتح السكان = 6+ ثواني استنى).
+// هيك لما توصل لسكان الوجه بيكون جاهز وبياخذ ثانية. (ما منحمّله إذا إنت بنص اللعب)
+// بس إذا سكان الوجه جاي بهالزيارة (مش راجع لنص مباراة): تحميله بنص اللعب بيبطّئ التصويب كم ثانية
+setTimeout(() => { if (!playing && !skipVisit()) loadFace().catch(() => {}); }, 1200);
 let faceThen = null;
 // هل الكاميرا عم تعطي صورة فعلاً (مش سودا)؟
 async function camLive(v, ms) {

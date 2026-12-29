@@ -1,6 +1,6 @@
 ## RULE: never break old fixes
 Before EVERY commit/push run `bash tests/run.sh` and push only when it prints ALL PASS.
-It checks the old fixes: face scan saves, shooting hits a person (7+/8), no hits on an empty wall, every gun reloads with no errors, the grenade stays where it was thrown and explodes there.
+It checks the old fixes: face scan saves, face scan is fast (<5 s when opened after the game loads), shooting hits a person (7+/8), no hits on an empty wall, every gun reloads with no errors, the grenade stays where it was thrown and explodes there.
 When a new fix lands, add a check for it to tests/run.sh so it can't break later.
 
 # طخطخة (Takhtakha) — Guide for Claude
@@ -140,3 +140,4 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
 - Dec 29d: sniper is now 3D like the others (Belal's Tripo GLB, normalised ×0.525, rot +90°, tinted dark). Reload = mag swap + bolt rack (same anim.js timeline as rifle), 60 frames, 2600 ms; new rl_sniper.mp3 (mag out/in + bolt lift/back/fwd/down timed to it). GUN_IMG sniper muzzle .468/.579.
 - Dec 29e: new zoom (ADS) for every gun: #adsGun full-screen sprite /img/fp/{gun}-ads.webp (3D gun from behind, sight exactly at screen centre; sniper lens punched transparent with reticle, rifle holo red dot). body.ads3d hides viewmodel/scope/xhair; reload exits zoom; kick on fire.
 - Dec 29f: gun moves with the phone: fpanim sway bigger (±10%, follows the turn direction) and, when deviceorientation is missing (iPhone without permission), main.js measures camera-image motion (64×36 block match every 80 ms while playing) and feeds vmLook(). In zoom the 3D gun sprite sways at 25% so the sight stays centred. Pan test: +5% on right turn, −5% back.
+- Dec 29g: face scan fast again: the whole face reader (loadFace) now loads in the background 1.2 s after the page opens, but only when the face scan is coming this visit (skipVisit false) — loading it mid-game slowed aim for a few seconds (caught by tests: 5/8). Scan went 10.5 s → 3.4 s. New test: 'face scan fast (<5s)'.
