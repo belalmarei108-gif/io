@@ -53,6 +53,8 @@ export function initViewmodel(node) {
   }, { passive: true });
 }
 
+// حركة التلفون من صورة الكاميرا (لما حساس الحركة مش شغّال، متل الآيفون بدون إذن): dx/dy بالدرجات
+export function vmLook(dx, dy) { lookX += Math.max(-8, Math.min(8, dx)); lookY += Math.max(-8, Math.min(8, dy)); }
 export function vmSetGun(id) {
   gun = id; cfg = VM_CFG[id] || VM_CFG.pistol;
   reset(); st.draw = 1; // يطلع من تحت
@@ -83,7 +85,7 @@ function loop(now) {
   st.ads += (st.adsWant - st.ads) * Math.min(1, dt * cfg.adsSpeed);
   const swayK = cfg.swayAmount * (1 - st.ads * 0.7) / cfg.weight;
   // التمايل: السلاح بيتأخر عكس حركة النظر وبيرجع بنعومة
-  const tx = Math.max(-6, Math.min(6, -lookX * 0.35 * swayK)), ty = Math.max(-5, Math.min(5, lookY * 0.3 * swayK));
+  const tx = Math.max(-10, Math.min(10, -lookX * 0.6 * swayK)), ty = Math.max(-8, Math.min(8, lookY * 0.5 * swayK));
   lookX *= Math.pow(0.02, dt); lookY *= Math.pow(0.02, dt);
   const k = Math.min(1, dt * 10);
   st.sx += (tx - st.sx) * k; st.sy += (ty - st.sy) * k;
@@ -118,5 +120,6 @@ function loop(now) {
   const Y = st.sy + by + st.ry - st.ads * 4 + dr * 45 + rl * (cfg.reloadY ?? 22) + ky;
   const R = st.sr + st.rr + dr * 14 + rl * (cfg.reloadRot ?? -18) + Math.sin(st.bob) * st.walk * 1.2 + kr;
   const S = 1 + st.ads * 0.04 + rl * ((cfg.reloadS || 1) - 1); // التعبئة: السلاح بيقرب عالكاميرا وبيكبر (متل الحقيقة)
+  const ag = document.getElementById('adsGun'); if (ag) ag.style.translate = `${(st.sx * 0.25).toFixed(2)}% ${(st.sy * 0.25).toFixed(2)}%`; // بالزوم: حركة خفيفة بس عشان النيشان يضل عالنص
   el.style.transform = `translate(${X.toFixed(2)}%,${Y.toFixed(2)}%) rotate(${R.toFixed(2)}deg) scale(${S.toFixed(3)})`;
 }

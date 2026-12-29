@@ -9,7 +9,7 @@ import { setBoost, setDetW, setPoses, setPreferCpu, initVision, detect, hitAt, p
 import { GUNS_SVG, SIGHTS } from './guns.js';
 import { FP, ICONS } from './fpguns.js';
 import { applySeason, seasonSong } from './season.js';
-import { initViewmodel, vmSetGun, vmAds, vmFire, vmReload, vmStart } from './fpanim.js';
+import { initViewmodel, vmSetGun, vmAds, vmFire, vmReload, vmStart, vmLook } from './fpanim.js';
 for (const el of document.querySelectorAll('[data-ico]')) el.insertAdjacentHTML('afterbegin', ICONS[el.dataset.ico] || '');
 
 const $ = id => document.getElementById(id);
@@ -1468,6 +1468,26 @@ function flowStep() {
   const k = (video.videoWidth * coverScale()) / W; // من بكسل الصورة الصغيرة لبكسل الشاشة
   flow.x += bx * k; flow.y += by * k; // الصورة انزاحت: النقطة بالعالم بتنزاح معها
 }
+// السلاح بيتحرك مع حركة التلفون: إذا حساس الحركة مش واصل، منقيس الحركة من صورة الكاميرا (صورة صغيرة 64×36 كل 80ms — رخيصة)
+const sway = { prev: null, c: null, t: 0 };
+setInterval(() => {
+  if (oriA != null || !playing || document.hidden || !video.videoWidth || nadeFly) return;
+  const W = 64, H = 36;
+  if (!sway.c) { sway.c = document.createElement('canvas'); sway.c.width = W; sway.c.height = H; sway.g = sway.c.getContext('2d', { willReadFrequently: true }); }
+  sway.g.drawImage(video, 0, 0, W, H);
+  const d = sway.g.getImageData(0, 0, W, H).data, cur = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) cur[i] = (d[i * 4] + d[i * 4 + 1] * 2 + d[i * 4 + 2]) >> 2;
+  const pv = sway.prev; sway.prev = cur; if (!pv) return;
+  let best = 1e9, bx = 0, by = 0; const M = 8, MY = 5;
+  for (let sy = -MY; sy <= MY; sy++) for (let sx = -M; sx <= M; sx++) {
+    let sad = 0;
+    for (let y = MY; y < H - MY; y += 2) { const r0 = y * W, r1 = (y + sy) * W + sx; for (let x = M; x < W - M; x += 2) sad += Math.abs(cur[r1 + x] - pv[r0 + x]); }
+    if (sad < best) { best = sad; bx = sx; by = sy; }
+  }
+  if (!bx && !by) return;
+  const deg = (video.videoWidth * coverScale() / W) / nadePxPerDeg(); // بكسل الصورة الصغيرة → درجات
+  vmLook(bx * deg, by * deg);
+}, 80);
 function nadeAnchor(l) { const c = camLook(); return { x: l.x, y: l.y, h: c.h, el: c.el, on: l.on, fx: flow.x, fy: flow.y }; }
 function nadeNow(a) {
   const c = camLook(), k = nadePxPerDeg();
