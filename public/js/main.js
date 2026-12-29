@@ -1236,9 +1236,11 @@ function loadRL(id) {
   if (!RL[id] || RL_IMG[id] || !G3.has(id)) return;
   // وحدة ورا وحدة (مش كلهم مرة وحدة) عشان ما يعلق التلفون. بعد السلاح اللي بإيدك منحمّل باقي الأسلحة الـ3D
   // عشان أول تعبئة لما تبدّل سلاح تشتغل من أول مرة
+  // بالذاكرة بس صور السلاح اللي بإيدك (كانت الأربعة مع بعض: 240 صورة، تقيلة عالآيفون وبتعلّق)
+  for (const k in RL_IMG) if (k !== id) { for (const im of RL_IMG[k]) { im.onload = im.onerror = null; im.src = ''; } delete RL_IMG[k]; }
   const ims = RL_IMG[id] = Array.from({ length: RL[id][0] }, () => new Image());
   const ord = [0, 1, 2, 3].flatMap(r => ims.map((_, i) => i).filter(i => i % 4 === r)); // كل رابع صورة أول: إذا تعبّى قبل ما يخلص بتطلع التعبئة كاملة بس أقل نعومة
-  let n = 0, live = 2; const next = () => { if (n >= ims.length) { if (--live === 0) { const o = [...G3].find(g => !RL_IMG[g]); if (o) setTimeout(() => loadRL(o), 300); } return; } const im2 = ims[ord[n]]; im2.decoding = 'async'; im2.onload = im2.onerror = () => setTimeout(next, 30); im2.src = `img/rl/${id}-${ord[n++]}.webp`; };
+  let n = 0; const next = () => { if (RL_IMG[id] !== ims) return; if (n >= ims.length) { return; } const im2 = ims[ord[n]]; im2.decoding = 'async'; im2.onload = im2.onerror = () => setTimeout(next, 30); im2.src = `img/rl/${id}-${ord[n++]}.webp`; };
   next(); next();
 }
 const rlReady = id => RL_IMG[id]?.every(im => im.complete && im.naturalWidth);
@@ -2419,9 +2421,11 @@ async function faceGuide() {
     if (!skipShown && performance.now() - t0 > 15000) { skipShown = true; $('faceClose').hidden = false; } // بعد 15 ثانية: «لاحقًا» عشان ما يعلق
     try {
       // فحص خفيف أول (سريع)، والفحص الكامل التقيل بس لما الوجه يكون بمكانه — عشان ما يعلق التلفون
-      // فحص واحد بس كل مرة (كان فحصين ورا بعض وبطّأ كتير)
-      let r = cam.videoWidth ? await faceFull(cam) : { why: 'none' };
-      if (r.why === 'center') r = { why: where(r) };
+      // فحص خفيف (كاشف الوجه بس) كل مرة، والفحص التقيل (البصمة) بس لما الوجه يكون بمكانه — عشان ما يعلق ويسخّن التلفون
+      const q = cam.videoWidth ? await faceBox(cam) : null;
+      const pre = !q ? 'none' : Math.abs(q.cx - 0.5) > 0.36 || Math.abs(q.cy - 0.5) > 0.38 ? 'center' : (q.w < 0.12 && q.h < 0.12) ? 'far' : (q.w > 0.75 && q.h > 0.95) ? 'close' : null;
+      let r = pre ? { why: pre } : await faceFull(cam);
+      if (r.why === 'center') r = { why: where(r.cx != null ? r : q) };
       if (!r.d) faceSay(VOICE[r.why] || VOICE.none);
       if (!r.d) { if (++miss >= 2) good.length = 0; set(good.length ? 'bad' : 'bad', good.length ? '👌 ممتاز، خليك ثابت…' : MSG[r.why] || MSG.none); if (!good.length) mark(STEP[r.why] || 1); } // قراءة وحدة غلط ما بترجّعه من الأول
       else {
@@ -2435,7 +2439,7 @@ async function faceGuide() {
         }
       }
     } catch (e) { console.warn(e); set('bad', MSG.none); }
-    await new Promise(r => setTimeout(r, 60));
+    await new Promise(r => setTimeout(r, 150)); // استراحة للتلفون بين فحص وفحص
   }
   faceGuideOn = false;
 }
