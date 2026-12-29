@@ -120,6 +120,6 @@ function loop(now) {
   const Y = st.sy + by + st.ry - st.ads * 4 + dr * 45 + rl * (cfg.reloadY ?? 22) + ky;
   const R = st.sr + st.rr + dr * 14 + rl * (cfg.reloadRot ?? -18) + Math.sin(st.bob) * st.walk * 1.2 + kr;
   const S = 1 + st.ads * 0.04 + rl * ((cfg.reloadS || 1) - 1); // التعبئة: السلاح بيقرب عالكاميرا وبيكبر (متل الحقيقة)
-  const ag = document.getElementById('adsGun'); if (ag) ag.style.translate = `${(st.sx * 0.25).toFixed(2)}% ${(st.sy * 0.25).toFixed(2)}%`; // بالزوم: حركة خفيفة بس عشان النيشان يضل عالنص
+  const ag = document.getElementById('adsGun'); if (ag) { ag.style.translate = `${(st.sx * 0.5).toFixed(2)}% ${(st.sy * 0.5).toFixed(2)}%`; ag.style.rotate = `${(st.sr * 0.35).toFixed(2)}deg`; } // بالزوم: حركة خفيفة بس عشان النيشان يضل عالنص
   el.style.transform = `translate(${X.toFixed(2)}%,${Y.toFixed(2)}%) rotate(${R.toFixed(2)}deg) scale(${S.toFixed(3)})`;
 }
