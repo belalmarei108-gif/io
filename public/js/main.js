@@ -2377,6 +2377,7 @@ async function openFace(then, required) {
       await wait(tryN ? 700 : 350);
       faceStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', height: { ideal: 480 } }, audio: false });
       cam.srcObject = faceStream; await cam.play().catch(() => {});
+      loadFace().catch(() => {}); // بلّش تحميل قارئ الوجه بنفس وقت ما الكاميرا عم تشتغل (بيوفّر ثواني)
       if (await camLive(cam, 2500)) break;
       if (tryN === 0) { faceStream.getTracks().forEach(t => t.stop()); faceStream = null; cam.srcObject = null; } // سودا: منسكّرها ومنجرّب كمان مرة
     }
@@ -2432,7 +2433,7 @@ async function faceGuide() {
         if (good.length && faceDist(good[good.length - 1], r.d) > 0.5) good.length = 0; // مش نفس الوجه: من الأول
         miss = 0; good.push(r.d); if (good.length < 2) faceSay('ممتاز، خليك ثابت');
         mark(good.length >= 2 ? 4 : 3); set(good.length >= 2 ? 'ok' : 'bad', good.length >= 2 ? '✅ تم' : '👌 ممتاز، خليك ثابت…');
-        if (good.length >= 2 || r.score >= 0.7) { // وجه واضح: قراءة وحدة بتكفي
+        if (good.length >= 2 || r.score >= 0.55) { // وجه واضح: قراءة وحدة بتكفي
           const avg = good[0].map((_, k) => Math.round(good.reduce((a, d) => a + d[k], 0) / good.length * 1000) / 1000);
           store.set('face', avg); renderFaceBtn(); if (roomCode) send('profile', { face: avg });
           vibrate?.(30); toast('تم حفظ وجهك ✅'); faceSay('تمام! حفظنا وجهك', true); await new Promise(r => setTimeout(r, 450)); closeFace(); break;
