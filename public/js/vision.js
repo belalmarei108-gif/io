@@ -193,6 +193,14 @@ export function hitAt(nx, ny) {
     else if (inTorso && (noMask || mv > 70)) zone = 'body';
     else if (nearLimb && (noMask || mv > 90)) zone = 'limb';
     else if (mv >= 128) zone = inTorso ? 'body' : 'limb';
+    // بلال: أي طلقة جوّا إطار الإنسان (المربع حواليه) لازم تنحسب — الضو الضعيف/الأواعي الغامقة كانت تخلّي القناع ضعيف فما يصيب
+    if (!zone && p.box) {
+      const bx0 = p.box.x0 * w, bx1 = p.box.x1 * w, by0 = p.box.y0 * h, by1 = p.box.y1 * h, mx = (bx1 - bx0) * 0.04;
+      if (pt.x >= bx0 - mx && pt.x <= bx1 + mx && pt.y >= by0 - Math.max(mx, (by1 - by0) * 0.1) && pt.y <= by1) { // الإطار من المفاصل بيبلّش من العيون: منزيد فوق عشان راسه كله
+        const lm = p.lm, shY = lm && lm[11] && lm[12] ? (lm[11].y + lm[12].y) / 2 * h : by0 + (by1 - by0) * 0.18;
+        zone = pt.y < shY ? 'head' : 'body';
+      }
+    }
     if (!zone) return;
     const score = mv + p.size * 100 + (zone === 'head' ? 40 : zone === 'body' ? 30 : 0);
     if (!best || score > best.score) best = { pose: i, zone, score, size: p.size };
