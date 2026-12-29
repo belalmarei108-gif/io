@@ -85,11 +85,11 @@ function loop(now) {
   st.ads += (st.adsWant - st.ads) * Math.min(1, dt * cfg.adsSpeed);
   const swayK = cfg.swayAmount * (1 - st.ads * 0.7) / cfg.weight;
   // التمايل: السلاح بيتأخر عكس حركة النظر وبيرجع بنعومة
-  const tx = Math.max(-10, Math.min(10, -lookX * 0.6 * swayK)), ty = Math.max(-8, Math.min(8, lookY * 0.5 * swayK));
-  lookX *= Math.pow(0.02, dt); lookY *= Math.pow(0.02, dt);
+  const tx = Math.max(-15, Math.min(15, -lookX * 1.1 * swayK)), ty = Math.max(-10, Math.min(10, lookY * 0.8 * swayK));
+  lookX *= Math.pow(0.08, dt); lookY *= Math.pow(0.08, dt); // بيضل مايل طول ما إنت عم تلف، وبيرجع بنعومة لما توقف
   const k = Math.min(1, dt * 10);
   st.sx += (tx - st.sx) * k; st.sy += (ty - st.sy) * k;
-  st.sr += ((-roll * 0.25 * cfg.tilt - st.sx * 0.6 * cfg.tilt) - st.sr) * k;
+  st.sr += ((-roll * 0.25 * cfg.tilt - st.sx * 0.9 * cfg.tilt) - st.sr) * k; // بيميل باتجاه اللفة
   // المشي: هزّة شكل ∞
   const moving = Math.min(1, Math.max(0, (accel - 0.35) / 1.5));
   st.walk += (moving - st.walk) * Math.min(1, dt * 4);
