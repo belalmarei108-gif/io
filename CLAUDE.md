@@ -150,3 +150,4 @@ A multiplayer **AR shooting game in the phone browser**: you point the rear came
 - Jan 1d: Belal wants the loading screen seen: #boot now shows immediately on every open, minimum 1.2 s, fills to 100%, then fades (~1.8 s total). look.js waits up to 4 s for it to go.
 - Jan 1e: pistol zoom was yawed right (the model's slide top runs ~10° off its local z). t3d/adsp7.js fits the barrel line from the slide's top vertices (x = a0 + k·z), puts the RMR on it rotated to match, and looks down that line (extra yaw YW=-0.04). Re-rendered pistol-ads.webp.
 - Jan 1f: Belal: gun in zoom always straight → #adsGun never rotates (rotate 0), --fl always 1, small translate only (sx*0.15, sy*0.4).
+- Jan 1g: pistol zoom still leaned up-right (Belal). t3d/adsp8.js renders the slide alone (HIDE=1) and meas.py fits the centre-line slope; YW=-0.13 gives slope ~0, DX=0.038 centres it (cx 0). Final pistol-ads.webp from YW=-0.13 DX=0.038.
