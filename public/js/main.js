@@ -1327,7 +1327,8 @@ function doReload() {
   if (!practice && !mags[me.weapon]) { vibrate(30); toast('نفد الطلق — انتظر قليلًا وسيظهر طلق على الأرض'); return; }
   if (!practice) mags[me.weapon]--;
   const rms = reloadMsOf(me.weapon);
-  zoomOff(); // التعبئة بتبين من غير زوم
+  const backAds = adsOn, rw = me.weapon; zoomOff(); // التعبئة بتبين من غير زوم
+  if (backAds) setTimeout(() => { if (me.alive && me.weapon === rw && !adsOn && playing) zoomOn(); }, rms + 60); // كان عالعدسة: بيرجع عليها بعد التعبئة
   me.reloadUntil = Date.now() + rms;
   sfx.reload(rms, me.weapon); if (!G3.has(me.weapon)) vmReload(rms); magFx(me.weapon, rms); // الـ3D: التعبئة كلها بالصور، بدون حركة السلاح القديمة فوقها
   send('reload');

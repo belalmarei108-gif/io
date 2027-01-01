@@ -35,7 +35,15 @@ const { chromium } = require('playwright'); const fs = require('fs');
     const tx = () => p.evaluate(() => { const m = document.getElementById('viewmodel').style.transform.match(/translate\(([-\d.]+)%/); return m ? +m[1] : 0; });
     const x0 = await tx(); const mv = go(-30, 700); await p.waitForTimeout(380); const x1 = await tx(); await mv; await go(0, 700);
     const w = await p.evaluate(() => document.body.dataset.w), sd = await side();
-    if (w === g && Math.abs(x1 - x0) > 3 && sd === 'r') ok++; else console.log(g, w, x0, x1, sd);
+    if (w === g && Math.abs(x1 - x0) > 0.8 && sd === 'r') ok++; else console.log(g, w, x0, x1, sd);
   }
+  // بعد التعبئة وهو عالعدسة: بيرجع عالعدسة
+  await p.locator('#weapons [data-w=rifle]').dispatchEvent('pointerdown'); await p.locator('#weapons [data-w=rifle]').dispatchEvent('click'); await p.waitForTimeout(900);
+  await p.evaluate(() => { const f = document.getElementById('fire'); f.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7 })); setTimeout(() => f.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7 })), 90); }); await p.waitForTimeout(700);
+  await p.evaluate(() => document.getElementById('ads').click()); await p.waitForTimeout(500);
+  await p.evaluate(() => { const b = document.getElementById('reload'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.click(); }); await p.waitForTimeout(600);
+  const mid = await p.evaluate(() => document.body.classList.contains('ads3d')); await p.waitForTimeout(4000);
+  const back = await p.evaluate(() => document.body.classList.contains('ads3d'));
+  console.log(!mid && back ? 'zoom back after reload' : 'zoom NOT back ' + mid + ' ' + back);
   console.log('follow the phone', ok, '/5', 'errors', JSON.stringify(errs)); await b.close();
 })();

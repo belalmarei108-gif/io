@@ -15,6 +15,7 @@ chk "reload all guns, no errors" "$(timeout 900 node rec4.js 2>&1)"         "err
 chk "grenade stays on its spot"  "$(timeout 300 node nadev2.js 2>&1)"       "grenade HIT"
 L="$(timeout 300 node look.js 2>&1)"
 chk "start screen fills iPhone"  "$L" "start screen full"
+chk "zoom back after reload"      "$L" "zoom back after reload"
 chk "every gun follows the phone" "$L" "follow the phone 5 /5 errors \[\]"
 pkill -f "node server.js"; rm -rf "$W"
 [ $fail = 0 ] && echo "ALL PASS" || { echo "SOMETHING BROKE"; exit 1; }
