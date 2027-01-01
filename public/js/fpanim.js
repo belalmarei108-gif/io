@@ -156,9 +156,9 @@ function loop(now) {
   const ag = document.getElementById('adsGun');
   if (ag && cl.contains('ads3d')) { // بالزوم: النيشان بيضل بنص الشاشة، والسلاح بيلف حواليه يمين/شمال
     const s = adsSrc(); if (!ag.src.endsWith(s)) ag.src = s;
-    ag.style.translate = `${(st.sx * 0.5).toFixed(2)}% ${(st.sy * 0.5).toFixed(2)}%`; ag.style.rotate = `${(st.sr * 0.35).toFixed(2)}deg`;
+    ag.style.translate = `${(st.sx * 0.15).toFixed(2)}% ${(st.sy * 0.4).toFixed(2)}%`; ag.style.rotate = "0deg"; // بالزوم السلاح دايماً مستقيم: ما بيلف ولا بيميل، بس بيتحرك شوي مع إيدك
     ag.style.setProperty('--sk', '0deg');
-    ag.style.setProperty('--fl', gun === 'pistol' && side === 'l' ? -1 : 1);
+    ag.style.setProperty('--fl', 1);
   }
   const mg = document.getElementById('midGun');
   if (mg && MID[gun]) {
