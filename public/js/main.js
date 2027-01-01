@@ -1682,7 +1682,22 @@ function streakAnnounce() {
   if (map[streak]) { announce(map[streak]); sfx.streak(); }
 }
 let lowHpT = null;
-function onHurt({ by, amount, zone, kind }) {
+// سهم أحمر حوالين النص: من وين إجت الطلقة (rel بالدرجات: 0 = قدامك، 90 = يمينك، 180 = وراك)
+function hitDir(rel) {
+  const el = document.createElement('div'); el.className = 'hitDir'; el.style.setProperty('--a', `${Math.round(rel)}deg`);
+  el.innerHTML = '<i></i>'; $('dmgLayer').appendChild(el); setTimeout(() => el.remove(), 1600);
+}
+window.__hitDir = hitDir;
+function hurtBearing(from) {
+  if (!from || !compassOk) return null;
+  if (myPos) { // من مكانه بالـGPS إذا بعيد كفاية
+    const cosL = Math.cos(myPos.lat * Math.PI / 180), dx = (from.lon - myPos.lon) * 111320 * cosL, dy = (from.lat - myPos.lat) * 111320;
+    if (Math.hypot(dx, dy) > Math.max(10, (from.acc || 30) + (myPos.acc || 30)) * 0.6) return Math.atan2(dx, dy) * 180 / Math.PI;
+  }
+  return from.hd != null ? from.hd + 180 : null; // قريب: هو كان متجه عليك، يعني إنت قدامه
+}
+function onHurt({ by, amount, zone, kind, from }) {
+  { const b = hurtBearing(from); if (b != null) hitDir(((b - heading) % 360 + 540) % 360 - 180); }
   heartbeat(); // دقات القلب لما تنضرب
   sfx.hurt(); vibrate(kind === 'grenade' ? [100, 50, 150] : 80);
   { const el = document.createElement('b'); el.className = 'hurtN'; el.textContent = Math.round(amount * HP_X); $('dmgLayer').appendChild(el); setTimeout(() => el.remove(), 900);
@@ -2162,11 +2177,11 @@ function startGeo() {
     $('gpsNote').textContent = `±${Math.round(acc)}م`;
     if (p.coords.heading != null && !isNaN(p.coords.heading) && p.coords.speed > 1 && !compassOk) heading = p.coords.heading;
     const t = Date.now();
-    if (!practice && t - lastPosSent > 1000) { lastPosSent = t; socket.emit('pos', { lat: myPos.lat, lon: myPos.lon, acc: myPos.acc }); }
+    if (!practice && t - lastPosSent > 1000) { lastPosSent = t; socket.emit('pos', { lat: myPos.lat, lon: myPos.lon, acc: myPos.acc, hd: compassOk ? Math.round(heading) : null }); }
   }, () => { $('gpsNote').textContent = 'GPS مطفي'; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
 }
 // إذا اللاعب واقف بمكانه التلفون ما بيبعث موقع جديد، فمنعيد إرسال آخر موقع كل 3 ثواني
-setInterval(() => { if (playing && !practice && myPos && geoId != null && Date.now() - lastPosSent > 2500) { lastPosSent = Date.now(); socket.emit('pos', { lat: myPos.lat, lon: myPos.lon, acc: myPos.acc }); } }, 1000);
+setInterval(() => { if (playing && !practice && myPos && geoId != null && Date.now() - lastPosSent > 2500) { lastPosSent = Date.now(); socket.emit('pos', { lat: myPos.lat, lon: myPos.lon, acc: myPos.acc, hd: compassOk ? Math.round(heading) : null }); } }, 1000);
 function stopGeo() { if (geoId != null) navigator.geolocation.clearWatch(geoId); geoId = null; }
 let compassOk = false;
 function startCompass() {
@@ -2768,3 +2783,5 @@ function askLang() {
     }; });
   });
 }
+// اللعبة جهزت: شاشة التحميل بتختفي
+window.__bootDone?.();

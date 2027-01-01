@@ -19,6 +19,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   if (process.env.CAM) await c.addInitScript({ path: process.env.CAM });
   const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:3000/'); await p.waitForTimeout(1500);
+  console.log(await p.evaluate(() => !document.getElementById('boot')) ? 'loading screen gone' : 'loading screen STUCK');
   const gate = await p.evaluate(() => Math.round(document.getElementById('gate').getBoundingClientRect().bottom));
   console.log(gate >= 392 ? 'start screen full' : 'start screen CUT ' + gate);
   if (OUT) await p.screenshot({ path: OUT + '/start.png' });
@@ -37,6 +38,10 @@ const { chromium } = require('playwright'); const fs = require('fs');
     const w = await p.evaluate(() => document.body.dataset.w), sd = await side();
     if (w === g && Math.abs(x1 - x0) > 0.8 && sd === 'r') ok++; else console.log(g, w, x0, x1, sd);
   }
+  // السهم الأحمر: من وين إجت الطلقة
+  const hd = await p.evaluate(() => { window.__hitDir(90); const e = document.querySelector('.hitDir'); return e && getComputedStyle(e).rotate; });
+  if (OUT) { await p.waitForTimeout(300); await p.screenshot({ path: OUT + '/hitdir.png' }); }
+  console.log(hd === '90deg' ? 'hit arrow ok' : 'hit arrow BAD ' + hd);
   // بعد التعبئة وهو عالعدسة: بيرجع عالعدسة
   await p.locator('#weapons [data-w=rifle]').dispatchEvent('pointerdown'); await p.locator('#weapons [data-w=rifle]').dispatchEvent('click'); await p.waitForTimeout(900);
   await p.evaluate(() => { const f = document.getElementById('fire'); f.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7 })); setTimeout(() => f.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7 })), 90); }); await p.waitForTimeout(700);

@@ -24,11 +24,29 @@
 <meta name="apple-mobile-web-app-title" content="طخطخة">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><!-- الخط ما بيوقّف فتح الصفحة -->
 <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<!-- شاشة التحميل (النيشان): بتطلع بس إذا الفتح طوّل أكتر من ربع ثانية، وبتختفي أول ما اللعبة تجهز -->
+<div id="boot" aria-hidden="true"><style>
+#boot{position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 45%,#2a0606 0%,#0a0a0b 60%,#000 100%);color:#fff;display:flex;align-items:center;justify-content:center;gap:6vw;opacity:0;animation:bootIn .25s .25s forwards;transition:opacity .25s;font-family:Cairo,system-ui,sans-serif}
+#boot.out{opacity:0!important;animation:none;pointer-events:none}
+#boot svg{width:min(44vh,34vw);height:min(44vh,34vw);overflow:visible}
+#boot .r{transition:stroke-dashoffset .3s;filter:drop-shadow(0 0 6px #f00)}
+#boot .x{transition:transform .3s;transform-origin:0 0}
+#boot .t{text-align:center}#boot b{display:block;font-weight:900;font-size:min(15vh,11vw);line-height:1.05;text-shadow:0 .06em 0 #b3140f}
+#boot small{display:block;letter-spacing:.4em;color:#ff5a4e;font:600 min(2.6vh,2vw) Rajdhani,system-ui,sans-serif;direction:ltr}
+#boot em{display:block;margin-top:2vh;color:#ff5a4e;font:700 min(4.4vh,3.2vw) Rajdhani,system-ui,sans-serif;font-style:normal;direction:ltr}
+@keyframes bootIn{to{opacity:1}}@keyframes bootDot{50%{opacity:.3}}
+@media (orientation:portrait){#boot{flex-direction:column;gap:4vh}#boot svg{width:50vw;height:50vw}#boot b{font-size:16vw}#boot small{font-size:3vw}#boot em{font-size:5vw}}
+</style><svg viewBox="-150 -150 300 300"><circle r="132" fill="none" stroke="#333" stroke-width="6"/><circle class="r" r="132" fill="none" stroke="#ff3b2f" stroke-width="6" stroke-linecap="round" transform="rotate(-90)" stroke-dasharray="829" stroke-dashoffset="829"/><g class="x" stroke="#ff3b2f" stroke-width="2"><line x1="-118" x2="-22" y1="0" y2="0"/><line x1="22" x2="118" y1="0" y2="0"/><line y1="-118" y2="-22" x1="0" x2="0"/><line y1="22" y2="118" x1="0" x2="0"/></g><circle r="4" fill="#ff3b2f" style="animation:bootDot .8s infinite"/></svg><div class="t"><b>طخطخة</b><small>AR · STREET · SHOOTER</small><em>LOADING… 0%</em></div>
+<script>(function(){var b=document.getElementById('boot'),p=0,t0=Date.now(),r=b.querySelector('.r'),x=b.querySelector('.x'),e=b.querySelector('em');
+function set(v){p=Math.max(p,Math.min(1,v));r.style.strokeDashoffset=829*(1-p);x.style.transform='rotate('+p*90+'deg)';e.textContent=(p<1?'LOADING… ':'READY ✓ ')+Math.round(p*100)+'%';}
+var iv=setInterval(function(){set(p+(0.92-p)*0.06);},80); /* بيمشي لحاله لحد 92% والباقي لما تجهز اللعبة */
+window.__bootP=set;window.__bootDone=function(){if(!b.parentNode)return;clearInterval(iv);set(1);var w=Date.now()-t0<250?0:180;setTimeout(function(){b.classList.add('out');setTimeout(function(){b.remove();},260);},w);};
+addEventListener('load',function(){set(.8);});setTimeout(function(){window.__bootDone();},15000); /* ما بتضل أبداً أكتر من 15 ثانية */})();</script></div>
 
 <!-- ======= الشاشة الرئيسية ======= -->
 <section id="home" class="screen on">

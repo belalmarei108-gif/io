@@ -1918,3 +1918,8 @@ body.fpimg #game #viewmodel{transition:opacity .13s linear!important}
 body.gm.fpimg:not(.ads) #midGun{opacity:1}
 body.gm.fpimg:not(.ads) #game #viewmodel{opacity:0!important}
 body.ads #midGun,body.dead #midGun,body[data-w=knife] #midGun{opacity:0!important;transition:none}
+/* سهم أحمر: من وين إجت الطلقة (بعيد عن نص الشاشة) */
+.hitDir{position:absolute;left:50%;top:50%;width:0;height:0;rotate:var(--a);animation:hitDirF 1.6s ease-out forwards}
+.hitDir i{position:absolute;left:-34px;top:calc(-1 * min(34vh,30vw) - 26px);width:68px;height:52px;background:radial-gradient(60% 80% at 50% 100%,rgba(255,30,30,.95),rgba(255,30,30,0) 70%);clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%)}
+.hitDir{filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 7px #f00)}
+@keyframes hitDirF{0%{opacity:0;scale:.85}8%{opacity:1;scale:1}70%{opacity:.9}100%{opacity:0}}

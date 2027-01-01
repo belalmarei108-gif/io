@@ -432,7 +432,8 @@ function applyDamage(r, shooter, target, amount, kind, zone) {
   target.lastHurt = now;
   shooter.damage += amount;
   if (kind !== 'grenade') { shooter.hits = (shooter.hits || 0) + 1; if (zone === 'head') shooter.heads = (shooter.heads || 0) + 1; }
-  io.to(target.id).emit('hurt', { by: shooter.id, amount: Math.round(amount), zone, kind });
+  const sp = shooter.pos && now - shooter.pos.t < 20000 ? shooter.pos : null; // عشان السهم الأحمر: من وين إجت الطلقة
+  io.to(target.id).emit('hurt', { by: shooter.id, amount: Math.round(amount), zone, kind, from: sp ? { lat: sp.lat, lon: sp.lon, acc: sp.acc, hd: sp.hd } : null });
   io.to(shooter.id).emit('hitConfirm', { target: target.id, amount: Math.round(amount), zone, kind, kill: target.hp <= 0 });
   if (target.hp <= 0) {
     target.alive = false; target.hp = 0; target.deaths++; shooter.kills++; shooter.rk = (shooter.rk || 0) + 1;
@@ -733,7 +734,8 @@ io.on('connection', socket => {
     const { p } = ctx(); if (!p || !rateOk(socket, 10)) return;
     const lat = Number(msg?.lat), lon = Number(msg?.lon), acc = Number(msg?.acc);
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) { p.pos = null; return; }
-    p.pos = { lat, lon, acc: Math.min(500, Math.max(1, acc || 30)), t: Date.now() };
+    const hd = Number(msg?.hd);
+    p.pos = { lat, lon, acc: Math.min(500, Math.max(1, acc || 30)), t: Date.now(), hd: Number.isFinite(hd) ? ((hd % 360) + 360) % 360 : null };
   });
 
   // تحديد عدو: بيظهر لفريقك عالرادار وبالكاميرا لمدة 10 ثواني
