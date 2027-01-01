@@ -23,11 +23,11 @@ const st = {
 // مدخلات الحركة
 // مكان السلاح: 1 = يمين، 0 = بالنص، -1 = شمال. بيلحق لفّة التلفون وبيضل وين ما وقفت (ما بيرجع لحاله)
 const TURN = 20; // كم درجة لفّ من اليمين للنص
-const MID = { pistol: 1, smg: 1, rifle: 1, shotgun: 1, sniper: 1 }; // إلها صورة من ورا (السلاح بالنص)
+const MID = {}; // بلال (1 كانون الثاني): القلب يمين/نص/شمال طلع غريب وبيلف عطرف الشاشة — السلاح بيضل يمين وبيتحرك ويميل مع التلفون // إلها صورة من ورا (السلاح بالنص)
 let pos = 1, posS = 1, side = 'r', mirDx = 0, prevH = null, prevE = null;
 export const vmPos = () => ({ pos, side });
 const adsSrc = () => gun === 'pistol' && side === 'm' ? '/img/fp/pistol-adsc.webp' : `/img/fp/${gun}-ads.webp`;
-function turn(d) { pos = Math.max(-1, Math.min(1, pos - d / TURN)); }
+function turn(d) { /* ما في قلب جهات */ }
 let lookX = 0, lookY = 0, roll = 0, prevG = null, accel = 0, mouseX = 0, mouseY = 0;
 
 function reset() {
@@ -136,16 +136,16 @@ function loop(now) {
     if (side === 'm') { if (posS > 0.6) want = 'r'; else if (posS < -0.6) want = 'l'; }
     else if (Math.abs(posS) < 0.45) want = 'm'; else want = posS > 0 ? 'r' : 'l';
   } else if (side === 'm') want = posS >= 0 ? 'r' : 'l'; // التعبئة بتبين من الجنب
-  else if (!MID[gun]) want = posS > 0.15 ? 'r' : posS < -0.15 ? 'l' : side; // السكين
+  else if (!MID[gun]) want = 'r';
   if (want !== side || !loop.w || loop.w !== innerWidth || loop.g !== gun) {
     side = want; loop.w = innerWidth; loop.g = gun;
     cl.toggle('gm', side === 'm'); el.dataset.side = side;
   }
   if (side !== 'm') loop.mir = side === 'l'; // وهو بيختفي رايح عالنص بيضل عجهته
   const u = loop.mir ? -1 : 1, near = 1 - Math.min(1, Math.abs(posS)); // قديش قرّب عالنص
-  const wx = st.sx * 0.35 + bx, X = u * wx + st.rx - st.ads * 3 + dr * 8 + rl * (cfg.reloadX ?? 4) + kx;
+  const wx = st.sx + bx, X = u * wx + st.rx - st.ads * 3 + dr * 8 + rl * (cfg.reloadX ?? 4) + kx;
   const Y = st.sy + by + st.ry - st.ads * 4 + dr * 45 + rl * (cfg.reloadY ?? 22) + ky;
-  const R = u * st.sr * 0.6 + st.rr + dr * 14 + rl * (cfg.reloadRot ?? -18) + Math.sin(st.bob) * st.walk * 1.2 + kr;
+  const R = u * st.sr + st.rr + dr * 14 + rl * (cfg.reloadRot ?? -18) + Math.sin(st.bob) * st.walk * 1.2 + kr;
   const G = busy ? 0 : near * 0.4; // وهو رايح عالنص بيقرب (وطرفه بيضل عحافة الشاشة)
   const S = 1 + st.ads * 0.04 + rl * ((cfg.reloadS || 1) - 1) + G; // التعبئة: السلاح بيقرب عالكاميرا وبيكبر (متل الحقيقة)
   let pre = '';
@@ -156,8 +156,8 @@ function loop(now) {
   const ag = document.getElementById('adsGun');
   if (ag && cl.contains('ads3d')) { // بالزوم: النيشان بيضل بنص الشاشة، والسلاح بيلف حواليه يمين/شمال
     const s = adsSrc(); if (!ag.src.endsWith(s)) ag.src = s;
-    ag.style.translate = `${(st.sx * 0.12).toFixed(2)}% ${(st.sy * 0.25).toFixed(2)}%`; ag.style.rotate = `${(st.sr * 0.2).toFixed(2)}deg`;
-    ag.style.setProperty('--sk', `${(gun === 'pistol' && side !== 'm' ? 0 : -posS * 13).toFixed(2)}deg`);
+    ag.style.translate = `${(st.sx * 0.5).toFixed(2)}% ${(st.sy * 0.5).toFixed(2)}%`; ag.style.rotate = `${(st.sr * 0.35).toFixed(2)}deg`;
+    ag.style.setProperty('--sk', '0deg');
     ag.style.setProperty('--fl', gun === 'pistol' && side === 'l' ? -1 : 1);
   }
   const mg = document.getElementById('midGun');

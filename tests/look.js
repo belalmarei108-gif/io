@@ -30,15 +30,12 @@ const { chromium } = require('playwright'); const fs = require('fs');
   await p.evaluate(() => yaw(0)); if (OUT) fs.mkdirSync(OUT, { recursive: true });
   let ok = 0; const guns = ['pistol', 'smg', 'rifle', 'shotgun', 'sniper'];
   if (process.env.VIDEO) { await require(process.env.VIDEO)(p, go, guns); await b.close(); return; }
-  for (const g of guns) {
+  for (const g of guns) { // السلاح بيضل يمين وبيتحرك/بيميل مع لفّة التلفون
     await p.locator(`#weapons [data-w=${g}]`).dispatchEvent('pointerdown'); await p.locator(`#weapons [data-w=${g}]`).dispatchEvent('click'); await p.waitForTimeout(700);
-    const seq = [];
-    for (const [n, h] of [['r', 0], ['m', -20], ['l', -45], ['m2', -20 - 5 + 0], ['r2', 5]]) {
-      await go(h); seq.push(await side());
-      if (OUT && n.length === 1) { await p.screenshot({ path: `${OUT}/${g}-${n}.png` }); await p.evaluate(() => document.getElementById('ads').click()); await p.waitForTimeout(450); await p.screenshot({ path: `${OUT}/${g}-${n}-ads.png` }); await p.evaluate(() => document.getElementById('ads').click()); await p.waitForTimeout(250); }
-    }
-    await go(0, 100); await go(5, 100); await go(0, 100); await p.evaluate(() => yaw(window.__yaw));
-    const w = await p.evaluate(() => document.body.dataset.w); if (w === g && seq.join('') === 'rmlmr') ok++; else console.log(g, w, seq.join(''));
+    const tx = () => p.evaluate(() => { const m = document.getElementById('viewmodel').style.transform.match(/translate\(([-\d.]+)%/); return m ? +m[1] : 0; });
+    const x0 = await tx(); const mv = go(-30, 700); await p.waitForTimeout(380); const x1 = await tx(); await mv; await go(0, 700);
+    const w = await p.evaluate(() => document.body.dataset.w), sd = await side();
+    if (w === g && Math.abs(x1 - x0) > 3 && sd === 'r') ok++; else console.log(g, w, x0, x1, sd);
   }
-  console.log('guns follow the phone', ok, '/5', 'errors', JSON.stringify(errs)); await b.close();
+  console.log('follow the phone', ok, '/5', 'errors', JSON.stringify(errs)); await b.close();
 })();

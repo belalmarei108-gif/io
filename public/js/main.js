@@ -3,7 +3,7 @@ import { lang, setLang, T, liveEn } from './i18n.js';
 import { initAudio, setVolume, setMuted, setBusVolume, musicBus, say, line, voice as voiceLine, sfx, getCtx, winSong, stopWinSong, recAudio, heartbeat, stopHeart, killConfirm } from './audio.js';
 import { SKINS, drawSkin } from './skins.js';
 import { initVoice, setMicGain, setVoiceVolume, startTalk, stopTalk, playVoice, setMicStream, wakeAudio } from './voice.js';
-import { loadFace, faceDescriptor, faceDist, faceReady, faceBox , faceFull } from './face.js';
+import { loadFace, loadFaceLite, faceDescriptor, faceDist, faceReady, faceBox , faceFull } from './face.js';
 import { startRec, stopRec, saveClip, recording, canRecord } from './record.js';
 import { setBoost, setDetW, setPoses, setPreferCpu, initVision, detect, hitAt, predShift, headBox, torsoColor, centerColor, colorDist, shirtDist, hexRgb, chroma, rgbHex, state as vis } from './vision.js';
 import { GUNS_SVG, SIGHTS } from './guns.js';
@@ -1047,6 +1047,7 @@ function goFull(lockIt = true) {
 // ---------- الدخول للعب ----------
 function enterGame(title) {
   enterGame.t = performance.now();
+  setTimeout(() => { if (playing) loadRL(me.weapon || loadRL.wait); }, 2500); // صور التعبئة بعد ما اللعبة تشتغل وتستقر
   refillMags();
   playing = true; streak = 0; marks.clear(); if (!room || (room.round || 1) <= 1) { bestStreak = 0; matchXp = 0; } nextRoundAt = 0; lastBeep = -1; warned = {};
   $('feed').innerHTML = '';
@@ -1244,6 +1245,8 @@ const RL = { pistol: [58, []], rifle: [60, []], smg: [60, []], shotgun: [59, []]
 const RL_IMG = {};
 function loadRL(id) {
   if (!RL[id] || RL_IMG[id] || !G3.has(id)) return;
+  // قبل اللعب (فتح اللعبة/سكان الوجه) ما منحمّل صور التعبئة: كانت تاكل ذاكرة الآيفون وقت الفتح وتعلّقه
+  if (!playing) { loadRL.wait = id; return; }
   // وحدة ورا وحدة (مش كلهم مرة وحدة) عشان ما يعلق التلفون. بعد السلاح اللي بإيدك منحمّل باقي الأسلحة الـ3D
   // عشان أول تعبئة لما تبدّل سلاح تشتغل من أول مرة
   // بالذاكرة بس صور السلاح اللي بإيدك (كانت الأربعة مع بعض: 240 صورة، تقيلة عالآيفون وبتعلّق)
@@ -2382,7 +2385,7 @@ renderFaceBtn();
 // قارئ الوجه بيتجهّز كامل بالخلفية أول ما اللعبة تفتح (كان يتحمّل بس لما تفتح السكان = 6+ ثواني استنى).
 // هيك لما توصل لسكان الوجه بيكون جاهز وبياخذ ثانية. (ما منحمّله إذا إنت بنص اللعب)
 // بس إذا سكان الوجه جاي بهالزيارة (مش راجع لنص مباراة): تحميله بنص اللعب بيبطّئ التصويب كم ثانية
-setTimeout(() => { if (!playing && !skipVisit()) loadFace().catch(() => {}); }, 1200);
+// (كان يبلّش أول ما تنفتح الصفحة — وقت الفتح نفسه تقيل عالآيفون. هلأ بيبلّش بخطوة لون الأواعي، قبل السكان بشوي)
 let faceThen = null;
 // هل الكاميرا عم تعطي صورة فعلاً (مش سودا)؟
 async function camLive(v, ms) {
@@ -2445,7 +2448,7 @@ async function faceGuide() {
   const set = (st, txt) => { ov.dataset.st = st; const hn = $('faceHint'); hn.textContent = st === 'ok' ? '✅ تم' : st === 'try' ? 'حط وجهك بنص الدائرة' : txt; hn.dataset.st = st; if (!b.dataset.busy) { if (st === 'ok' || st === 'try') b.dataset.ready = '1'; b.disabled = !b.dataset.ready; b.textContent = b.dataset.ready ? '📸 اضغط الآن' : txt; } };
   b.dataset.ready = '1'; faceSnap = null; set('wait', 'ضع وجهك داخل الدائرة'); // الزر شغّال من أول لحظة
   faceSay('قرّب أو بعّد التلفون، لحد ما وجهك كله يعبّي الدائرة', true);
-  try { await loadFace(); } catch { set('bad', 'تعذّر التحميل — تأكد من الإنترنت'); $('faceClose').hidden = false; faceGuideOn = false; return; }
+  try { await loadFaceLite(); loadFace().catch(() => {}); } catch { set('bad', 'تعذّر التحميل — تأكد من الإنترنت'); $('faceClose').hidden = false; faceGuideOn = false; return; }
   // لازم يقرأ الوجه كامل مرتين ورا بعض (ونفس الشخص) قبل ما يحفظ — مش عين أو نص وجه
   const t0 = performance.now(); const good = []; let miss = 0; let skipShown = false;
   const VOICE = { none: 'حط وجهك جوّا الدائرة', weak: 'روح لمكان فيه ضو', far: 'قرّب التلفون من وجهك', close: 'بعّد التلفون شوي', turn: 'طلّع قدّام عالكاميرا', partial: 'خلّي وجهك كله يبيّن', left: 'زيح وجهك شوي لليسار', right: 'زيح وجهك شوي لليمين', up: 'ارفع التلفون شوي', down: 'نزّل التلفون شوي' };

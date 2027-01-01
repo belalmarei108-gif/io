@@ -1,19 +1,26 @@
 // التعرّف بالوجه (للزي الموحّد بالمدرسة): كل لاعب بيصوّر وجهه مرة بالغرفة،
 // وباللعب لما توجّه على حدا اللعبة بتقارن وجهه بوجوه اللاعبين وبتعرف مين هو حتى لو الكل لابسين نفس اللبس.
 // المكتبة كبيرة شوي (~8MB) فما منحمّلها إلا لما الغرفة تشغّل وضع الوجه.
-let api = null, loading = null;
+let api = null, loading = null, lite = null, liteP = null;
 const BASE = '/vendor/face/';
-export async function loadFace() {
-  if (api) return api;
-  if (!loading) loading = (async () => {
+// الجزء الصغير (كاشف الوجه + نقاطه، ~300KB): بيشتغل بسرعة عشان الدائرة تشوف وجهك فوراً
+export async function loadFaceLite() {
+  if (lite) return lite;
+  if (!liteP) liteP = (async () => {
     const m = await import('/vendor/face/face-api.esm.js');
     try { await m.tf.setBackend('webgl'); } catch { try { await m.tf.setBackend('cpu'); } catch {} }
     await m.tf.ready();
-    await Promise.all([
-      m.nets.tinyFaceDetector.loadFromUri(BASE),
-      m.nets.faceLandmark68TinyNet.loadFromUri(BASE),
-      m.nets.faceRecognitionNet.loadFromUri(BASE),
-    ]);
+    await Promise.all([m.nets.tinyFaceDetector.loadFromUri(BASE), m.nets.faceLandmark68TinyNet.loadFromUri(BASE)]);
+    lite = m; return m;
+  })().catch(e => { liteP = null; throw e; });
+  return liteP;
+}
+// الكل (مع قارئ البصمة الكبير 6MB): بيتحمّل بالخلفية وإنت عم تظبط وجهك
+export async function loadFace() {
+  if (api) return api;
+  if (!loading) loading = (async () => {
+    const m = await loadFaceLite();
+    await m.nets.faceRecognitionNet.loadFromUri(BASE);
     // تسخين: أول تشغيل بيجهّز كرت الشاشة (بياخذ ثانية)، منعمله هون باللوبي مش بنص اللعب
     const warm = async () => { const w = document.createElement('canvas'); w.width = w.height = 160; w.getContext('2d').fillRect(0, 0, 160, 160); await m.detectSingleFace(w, new m.TinyFaceDetectorOptions({ inputSize: 224 })).withFaceLandmarks(true); await m.computeFaceDescriptor(w); };
     try { await warm(); } catch (e) { console.warn('face webgl failed, cpu', e); try { await m.tf.setBackend('cpu'); await m.tf.ready(); await warm(); } catch {} }
@@ -58,7 +65,7 @@ export function faceDist(a, b) {
 }
 // كشف سريع للوجه بس (بدون بصمة) — للدائرة الخضرا وقت التصوير
 export async function faceBox(video) {
-  const m = await loadFace();
+  const m = await loadFaceLite();
   const c = frame(video, 320); if (!c) return null;
   const r = await m.detectSingleFace(c, new m.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.3 }));
   if (!r) return null;
