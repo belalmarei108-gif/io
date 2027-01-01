@@ -29,9 +29,9 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<!-- شاشة التحميل (النيشان): بتطلع بس إذا الفتح طوّل أكتر من ربع ثانية، وبتختفي أول ما اللعبة تجهز -->
+<!-- شاشة التحميل (النيشان): بتطلع دايماً أول ما تفتح اللعبة (ثانية وشوي على الأقل عشان اللاعب يشوفها)، وبتختفي لما اللعبة تجهز -->
 <div id="boot" aria-hidden="true"><style>
-#boot{position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 45%,#2a0606 0%,#0a0a0b 60%,#000 100%);color:#fff;display:flex;align-items:center;justify-content:center;gap:6vw;opacity:0;animation:bootIn .25s .25s forwards;transition:opacity .25s;font-family:Cairo,system-ui,sans-serif}
+#boot{position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 45%,#2a0606 0%,#0a0a0b 60%,#000 100%);color:#fff;display:flex;align-items:center;justify-content:center;gap:6vw;transition:opacity .3s;font-family:Cairo,system-ui,sans-serif}
 #boot.out{opacity:0!important;animation:none;pointer-events:none}
 #boot svg{width:min(44vh,34vw);height:min(44vh,34vw);overflow:visible}
 #boot .r{transition:stroke-dashoffset .3s;filter:drop-shadow(0 0 6px #f00)}
@@ -44,8 +44,8 @@
 </style><svg viewBox="-150 -150 300 300"><circle r="132" fill="none" stroke="#333" stroke-width="6"/><circle class="r" r="132" fill="none" stroke="#ff3b2f" stroke-width="6" stroke-linecap="round" transform="rotate(-90)" stroke-dasharray="829" stroke-dashoffset="829"/><g class="x" stroke="#ff3b2f" stroke-width="2"><line x1="-118" x2="-22" y1="0" y2="0"/><line x1="22" x2="118" y1="0" y2="0"/><line y1="-118" y2="-22" x1="0" x2="0"/><line y1="22" y2="118" x1="0" x2="0"/></g><circle r="4" fill="#ff3b2f" style="animation:bootDot .8s infinite"/></svg><div class="t"><b>طخطخة</b><small>AR · STREET · SHOOTER</small><em>LOADING… 0%</em></div>
 <script>(function(){var b=document.getElementById('boot'),p=0,t0=Date.now(),r=b.querySelector('.r'),x=b.querySelector('.x'),e=b.querySelector('em');
 function set(v){p=Math.max(p,Math.min(1,v));r.style.strokeDashoffset=829*(1-p);x.style.transform='rotate('+p*90+'deg)';e.textContent=(p<1?'LOADING… ':'READY ✓ ')+Math.round(p*100)+'%';}
-var iv=setInterval(function(){set(p+(0.92-p)*0.06);},80); /* بيمشي لحاله لحد 92% والباقي لما تجهز اللعبة */
-window.__bootP=set;window.__bootDone=function(){if(!b.parentNode)return;clearInterval(iv);set(1);var w=Date.now()-t0<250?0:180;setTimeout(function(){b.classList.add('out');setTimeout(function(){b.remove();},260);},w);};
+var MIN=1200,iv=setInterval(function(){set(Math.min(0.92,Math.max(p+(0.92-p)*0.04,(Date.now()-t0)/MIN*0.92)));},50); /* بيمشي لحاله لحد 92% والباقي لما تجهز اللعبة */
+window.__bootP=set;window.__bootDone=function(){if(!b.parentNode||b.dataset.d)return;b.dataset.d=1;var w=Math.max(0,MIN-(Date.now()-t0));setTimeout(function(){clearInterval(iv);set(1);setTimeout(function(){b.classList.add('out');setTimeout(function(){b.remove();},320);},250);},w);};
 addEventListener('load',function(){set(.8);});setTimeout(function(){window.__bootDone();},15000); /* ما بتضل أبداً أكتر من 15 ثانية */})();</script></div>
 
 <!-- ======= الشاشة الرئيسية ======= -->
