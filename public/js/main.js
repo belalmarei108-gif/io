@@ -1998,25 +1998,43 @@ function toScreen(nx, ny) { const s = coverScale(); return [innerWidth / 2 + (nx
 let lockInfo = { pose: -1, who: null, t: 0 };
 let lockStart = 0, lastOnTarget = 0, autoAds = false;
 const shotFx = [];
+// طخة واقعية: لهب قصير مسنّن من فم السلاح، دخان خفيف، والفشكة بتطير من جنب السلاح
+function realShot(f, age, cx, cy) {
+  const [mx, my] = f.m, S = Math.min(innerWidth, innerHeight) / 400 * (f.ads ? 0.75 : 1), ang = Math.atan2(cy - my, cx - mx);
+  if (age < 60) { // اللهب (لمحة)
+    const a = 1 - age / 60, R = (f.big ? 46 : 34) * S;
+    g.save(); g.translate(mx, my); g.rotate(f.rot); g.globalCompositeOperation = 'lighter';
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, R * 1.5); gr.addColorStop(0, `rgba(255,250,225,${a})`); gr.addColorStop(0.25, `rgba(255,210,110,${0.9 * a})`); gr.addColorStop(0.6, `rgba(255,120,30,${0.45 * a})`); gr.addColorStop(1, 'rgba(255,90,20,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * 1.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = `rgba(255,225,150,${0.85 * a})`;
+    for (const sp of f.spikes) { const L = R * sp.l, w = R * 0.16; g.save(); g.rotate(sp.a); g.beginPath(); g.moveTo(0, -w); g.lineTo(L, 0); g.lineTo(0, w); g.closePath(); g.fill(); g.restore(); }
+    g.restore();
+    g.save(); g.translate(mx, my); g.rotate(ang); g.globalCompositeOperation = 'lighter'; // لسان لقدّام
+    const L2 = R * (f.big ? 3 : 2.2), g3 = g.createLinearGradient(0, 0, L2, 0); g3.addColorStop(0, `rgba(255,235,170,${a})`); g3.addColorStop(1, 'rgba(255,140,40,0)');
+    g.fillStyle = g3; g.beginPath(); g.moveTo(0, -R * 0.35); g.quadraticCurveTo(L2 * 0.5, -R * 0.5, L2, 0); g.quadraticCurveTo(L2 * 0.5, R * 0.5, 0, R * 0.35); g.fill(); g.restore();
+  }
+  for (const p of f.smoke) { // دخان
+    const t = (age - p.d) / 1000; if (t < 0 || t > 0.9) continue;
+    const r = (8 + 60 * t) * S * p.s, x = mx + Math.cos(ang) * p.v * t * S + p.vx * t * S, y = my + Math.sin(ang) * p.v * t * S - 38 * t * S;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(210,210,210,${0.38 * (1 - t / 0.9)})`); gr.addColorStop(1, 'rgba(215,215,215,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  const c = f.shell; if (c) { const t = (age - c.d) / 1000; if (t >= 0 && t < 0.75) { // الفشكة
+    const x = c.x + c.vx * t * S, y = c.y + (c.vy * t + 900 * t * t) * S;
+    g.save(); g.translate(x, y); g.rotate(c.spin * t); g.globalAlpha = Math.min(1, (0.75 - t) * 5);
+    g.fillStyle = c.red ? '#b3261e' : '#d9a441'; g.fillRect(-c.l * S / 2, -c.w * S / 2, c.l * S, c.w * S);
+    g.fillStyle = c.red ? '#c9a13a' : '#f3d27a'; g.fillRect(-c.l * S / 2, -c.w * S / 2, c.l * S * 0.3, c.w * S);
+    g.restore(); } }
+}
 function drawShots(now) {
   for (let i = shotFx.length - 1; i >= 0; i--) {
     const f = shotFx[i], age = now - f.t;
-    const arr = f.m ? 80 : 0; // أثر الإصابة بيبين لما توصل الطلقة
-    if (age > 220 + arr) { shotFx.splice(i, 1); continue; }
-    const k = 1 - Math.max(0, age - arr) / 220, cx = innerWidth / 2 + f.dx, cy = innerHeight / 2 + f.dy;
-    // خط الطلقة من السلاح للهدف
-    // الطلقة: بتطلع من فم السلاح وبتمشي لحد الهدف (بتصغر كل ما بعدت)
-    if (age < 110 && f.m) {
-      const [mx, my] = f.m, q = Math.min(1, age / 90), e = 1 - (1 - q) * (1 - q);
-      const hx = mx + (cx - mx) * e, hy = my + (cy - my) * e, q0 = Math.max(0, e - 0.45), tx = mx + (cx - mx) * q0, ty = my + (cy - my) * q0;
-      const a = age < 90 ? 1 : 1 - (age - 90) / 20;
-      const g2 = g.createLinearGradient(tx, ty, hx, hy);
-      g2.addColorStop(0, 'rgba(255,200,110,0)'); g2.addColorStop(1, `rgba(255,245,210,${0.95 * a})`);
-      g.save(); g.shadowColor = 'rgba(255,170,60,.9)'; g.shadowBlur = 8;
-      g.strokeStyle = g2; g.lineCap = 'round'; g.lineWidth = 3.2 - 2 * e; g.beginPath(); g.moveTo(tx, ty); g.lineTo(hx, hy); g.stroke(); g.restore();
-    }
+    const arr = f.m ? 30 : 0; // أثر الإصابة بيبين لما توصل الطلقة (الطلقة الحقيقية ما بتنشاف)
+    if (age > Math.max(220 + arr, f.m ? 1100 : 0)) { shotFx.splice(i, 1); continue; }
+    const k = Math.max(0, 1 - Math.max(0, age - arr) / 220), cx = innerWidth / 2 + f.dx, cy = innerHeight / 2 + f.dy;
+    if (f.m) realShot(f, age, cx, cy);
     // أثر الإصابة: دم أحمر على الجسم، أو شرار/غبار إذا ما صاب
-    if (age >= arr) for (const p of f.parts) {
+    if (age >= arr && k > 0) for (const p of f.parts) {
       const d = (age - arr) / 1000 * p.v;
       g.fillStyle = f.hit ? `rgba(${f.head ? '255,40,40' : '200,0,0'},${k})` : `rgba(230,220,200,${k * 0.8})`;
       g.beginPath(); g.arc(cx + Math.cos(p.a) * d, cy + Math.sin(p.a) * d + d * d * 0.002, p.r * k + 0.5, 0, Math.PI * 2); g.fill();
@@ -2033,7 +2051,13 @@ function muzzlePt() {
 }
 function addShotFx(dx, dy, hit, head, melee) {
   const n = hit ? (head ? 16 : 10) : 6;
-  shotFx.push({ t: performance.now(), dx, dy, hit, head, melee, m: melee ? null : muzzlePt(), parts: Array.from({ length: n }, () => ({ a: Math.random() * Math.PI * 2, v: 60 + Math.random() * 180, r: 1.5 + Math.random() * 3 })) });
+  const wid = me.weapon, ads = document.body.classList.contains('ads3d'), m = melee ? null : muzzlePt(), S0 = Math.min(innerWidth, innerHeight) / 400;
+  const big = wid === 'shotgun' || wid === 'sniper', rnd = (a, b) => a + Math.random() * (b - a);
+  const ej = !m ? null : ads ? [innerWidth / 2 + 60 * S0, innerHeight / 2 + 70 * S0] : [m[0] + 40 * S0, m[1] - 4 * S0]; // فتحة الفشك (ورا فم السلاح، عاليمين)
+  const fx = !m ? {} : { ads, big, rot: Math.random() * Math.PI, spikes: Array.from({ length: 5 + (Math.random() * 3 | 0) }, (_, i) => ({ a: i / 6 * Math.PI * 2 + rnd(-0.3, 0.3), l: rnd(0.9, big ? 2.4 : 1.8) })),
+    smoke: Array.from({ length: big ? 5 : 3 }, (_, i) => ({ d: 30 + i * 40, v: rnd(20, 60), vx: rnd(-15, 15), s: rnd(0.7, 1.3) * (big ? 1.4 : 1) })),
+    shell: { x: ej[0], y: ej[1], vx: rnd(130, 210), vy: rnd(-430, -330), spin: rnd(12, 22), d: wid === 'shotgun' ? 300 : wid === 'sniper' ? 650 : 0, l: wid === 'shotgun' ? 17 : wid === 'pistol' ? 10 : 13, w: wid === 'shotgun' ? 7 : 4.2, red: wid === 'shotgun' } };
+  shotFx.push({ t: performance.now(), dx, dy, hit, head, melee, m, ...fx, parts: Array.from({ length: n }, () => ({ a: Math.random() * Math.PI * 2, v: 60 + Math.random() * 180, r: 1.5 + Math.random() * 3 })) });
 }
 function drawFx() {
   // برا اللعب: ما منرسم 60 مرة بالثانية عالفاضي (سخونة وشحن)، منتفقّد كل نص ثانية بس
