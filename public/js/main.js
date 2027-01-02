@@ -808,7 +808,7 @@ function startDetectLoop() {
     const ev2 = document.body.classList.contains('vweak') ? Math.max(3, every) : every;
     // حد أعلى لعدد الفحوصات بالثانية: التلفون ما بيحتاج أكثر من ~15 بالثانية، وهيك ما بيسخن وما بيخلص شحنه بسرعة
     const t = performance.now(), busyAim = held || adsOn || t - lastFire < 1500;
-    const gap = document.body.classList.contains('vweak') ? (busyAim ? 120 : 200) : devKind === 'pc' ? 33 : (busyAim ? 70 : 130);
+    const gap = document.body.classList.contains('vweak') ? (busyAim ? 120 : 200) : devKind === 'pc' ? 33 : (busyAim ? 70 : 170);
     if (skip++ % ev2 === 0 && t - lastDet >= gap) {
       lastDet = t;
       // بدون زوم: الفحص بيركّز على نص الشاشة (وين النيشان) بدقة أعلى، عشان الناس البعاد ينطخوا (نفس الحِمل عالتلفون)
@@ -1502,7 +1502,7 @@ setInterval(() => {
   if (!bx && !by) return;
   const deg = (video.videoWidth * screenScale() / W) / nadePxPerDeg(); // بكسل الصورة الصغيرة → درجات
   vmLook(bx * deg, by * deg);
-}, 80);
+}, 110);
 function nadeAnchor(l) { const c = camLook(); return { x: l.x, y: l.y, h: c.h, el: c.el, on: l.on, fx: flow.x, fy: flow.y }; }
 function nadeNow(a) {
   const c = camLook(), k = nadePxPerDeg();
@@ -2525,6 +2525,8 @@ async function faceGuide() {
       // فحص خفيف (كاشف الوجه بس) كل مرة، والفحص التقيل (البصمة) بس لما الوجه يكون بمكانه — عشان ما يعلق ويسخّن التلفون
       const q = cam.videoWidth ? await faceBox(cam) : null;
       const pre = !q ? 'none' : Math.abs(q.cx - 0.5) > 0.36 || Math.abs(q.cy - 0.5) > 0.38 ? 'center' : (q.w < 0.12 && q.h < 0.12) ? 'far' : (q.w > 0.75 && q.h > 0.95) ? 'close' : null;
+      // قارئ البصمة (6MB) لسا عم يتحمّل (نت بطيء): ما منوقف — الدائرة بتضل تتابع وجهك بالكاشف الخفيف
+      if (!pre && !faceReady()) { miss = 0; mark(3); set('bad', '👌 ممتاز، خليك ثابت… لحظة عم نجهّز'); await new Promise(r => setTimeout(r, 200)); continue; }
       let r = pre ? { why: pre } : await faceFull(cam);
       if (r.why === 'center') r = { why: where(r.cx != null ? r : q) };
       if (!r.d) faceSay(VOICE[r.why] || VOICE.none);
@@ -2830,3 +2832,6 @@ function askLang() {
 }
 // اللعبة جهزت: شاشة التحميل بتختفي
 window.__bootDone?.();
+// قارئ الوجه: منزّل ملفاته (تنزيل بس، بدون تشغيل — ما بيعلّق التلفون) بعد ما الصفحة تفتح بشوي،
+// عشان لما تفتح تصوير الوجه يكون جاهز فوراً حتى لو النت بطيء
+setTimeout(() => { const go = () => ['face-api.esm.js', 'tiny_face_detector_model.bin', 'face_landmark_68_tiny_model.bin', 'face_recognition_model.bin'].forEach(f => fetch('/vendor/face/' + f, { priority: 'low' }).catch(() => {})); window.requestIdleCallback ? requestIdleCallback(go, { timeout: 3000 }) : go(); }, 4000);
