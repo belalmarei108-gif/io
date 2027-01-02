@@ -811,7 +811,8 @@ function startDetectLoop() {
     const gap = document.body.classList.contains('vweak') ? (busyAim ? 120 : 200) : devKind === 'pc' ? 33 : (busyAim ? 70 : 130);
     if (skip++ % ev2 === 0 && t - lastDet >= gap) {
       lastDet = t;
-      try { detect(video, cropZoom); } catch (e) { console.warn(e); }
+      // بدون زوم: الفحص بيركّز على نص الشاشة (وين النيشان) بدقة أعلى، عشان الناس البعاد ينطخوا (نفس الحِمل عالتلفون)
+      try { detect(video, me.weapon === 'knife' || nadeBusy || nadeAim || nadeFly || nadeBoomFx ? cropZoom : Math.max(cropZoom, FAR_CROP)); } catch (e) { console.warn(e); } // القنبلة والسكين: الشاشة كلها
     }
     if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(step); else requestAnimationFrame(step);
   };
@@ -1198,7 +1199,9 @@ function kick(w) {
   const vm = document.body.classList.contains('ads3d') ? $('adsGun') : $('viewmodel'); vm.classList.remove('kick'); void vm.offsetWidth; vm.classList.add('kick');
   setTimeout(() => vm.classList.remove('kick'), Math.min(90, w.fireIntervalMs * 0.6));
   if (document.body.classList.contains('gm')) { const mf = $('midGun').firstElementChild; mf.classList.remove('go'); void mf.offsetWidth; mf.classList.add('go'); }
-  const mz = $('muzzle'); mz.classList.remove('go'); void mz.offsetWidth; mz.classList.add('go');
+  const mz = document.body.classList.contains('ads3d') ? $('adsFlash') : $('muzzle');
+  if (mz.id === 'adsFlash') { const [fx, fy] = muzzlePt(); mz.style.left = fx + 'px'; mz.style.top = fy + 'px'; }
+  mz.classList.remove('go'); void mz.offsetWidth; mz.classList.add('go');
   if (me.weapon === 'shotgun' || me.weapon === 'sniper') { $('stage').classList.remove('shake'); void $('stage').offsetWidth; $('stage').classList.add('shake'); }
   vibrate(me.weapon === 'sniper' || me.weapon === 'shotgun' ? 40 : 15);
 }
@@ -1477,7 +1480,7 @@ function flowStep() {
     for (let y = MY; y < H - MY; y += 2) { const r0 = y * W, r1 = (y + sy) * W + sx; for (let x = M; x < W - M; x += 2) { sad += Math.abs(cur[r1 + x] - pv[r0 + x]); n++; } }
     sad /= n; if (sx === -M && sy === -MY || sad < best) { best = sad; bx = sx; by = sy; }
   }
-  const k = (video.videoWidth * coverScale()) / W; // من بكسل الصورة الصغيرة لبكسل الشاشة
+  const k = (video.videoWidth * screenScale()) / W; // من بكسل الصورة الصغيرة لبكسل الشاشة
   flow.x += bx * k; flow.y += by * k; // الصورة انزاحت: النقطة بالعالم بتنزاح معها
 }
 // السلاح بيتحرك مع حركة التلفون: إذا حساس الحركة مش واصل، منقيس الحركة من صورة الكاميرا (صورة صغيرة 64×36 كل 80ms — رخيصة)
@@ -1497,7 +1500,7 @@ setInterval(() => {
     if (sad < best) { best = sad; bx = sx; by = sy; }
   }
   if (!bx && !by) return;
-  const deg = (video.videoWidth * coverScale() / W) / nadePxPerDeg(); // بكسل الصورة الصغيرة → درجات
+  const deg = (video.videoWidth * screenScale() / W) / nadePxPerDeg(); // بكسل الصورة الصغيرة → درجات
   vmLook(bx * deg, by * deg);
 }, 80);
 function nadeAnchor(l) { const c = camLook(); return { x: l.x, y: l.y, h: c.h, el: c.el, on: l.on, fx: flow.x, fy: flow.y }; }
@@ -1979,7 +1982,11 @@ function relayout() { resizeFx(); for (const d of [60, 250, 600]) setTimeout(res
 for (const ev of ['orientationchange', 'fullscreenchange', 'webkitfullscreenchange', 'pageshow']) addEventListener(ev, relayout);
 document.addEventListener('fullscreenchange', relayout);
 window.visualViewport?.addEventListener('resize', resizeFx);
-function coverScale() { const vw = vis.vw || video.videoWidth || 1, vh = vis.vh || video.videoHeight || 1; return Math.max(innerWidth / vw, innerHeight / vh); }
+const FAR_CROP = 2;
+// من صورة الفحص لبكسل الشاشة: إذا الفحص مقرّب أكتر من الصورة اللي عالشاشة (FAR_CROP) منصغّر
+// الفيديو كامل عالشاشة (للقنبلة وحركة الكاميرا): بدون تقريب الفحص
+function screenScale() { const vw = vis.vw || video.videoWidth || 1, vh = vis.vh || video.videoHeight || 1; return Math.max(innerWidth / vw, innerHeight / vh); }
+function coverScale() { const vw = vis.vw || video.videoWidth || 1, vh = vis.vh || video.videoHeight || 1; return Math.max(innerWidth / vw, innerHeight / vh) * (cropZoom || 1) / (vis.crop || 1); }
 // نسخة من الشخص بمكانه المتوقّع هلق (عشان الإطار يمشي معه وما يعلق وراه)
 function shiftPose(p) {
   const [dx, dy] = predShift(p); if (!dx && !dy) return p;
@@ -1994,25 +2001,38 @@ const shotFx = [];
 function drawShots(now) {
   for (let i = shotFx.length - 1; i >= 0; i--) {
     const f = shotFx[i], age = now - f.t;
-    if (age > 220) { shotFx.splice(i, 1); continue; }
-    const k = 1 - age / 220, cx = innerWidth / 2 + f.dx, cy = innerHeight / 2 + f.dy;
+    const arr = f.m ? 80 : 0; // أثر الإصابة بيبين لما توصل الطلقة
+    if (age > 220 + arr) { shotFx.splice(i, 1); continue; }
+    const k = 1 - Math.max(0, age - arr) / 220, cx = innerWidth / 2 + f.dx, cy = innerHeight / 2 + f.dy;
     // خط الطلقة من السلاح للهدف
-    if (age < 70 && !f.melee) {
-      const g2 = g.createLinearGradient(innerWidth * 0.62, innerHeight * 0.86, cx, cy);
-      g2.addColorStop(0, 'rgba(255,220,140,0)'); g2.addColorStop(1, `rgba(255,240,200,${0.9 * k})`);
-      g.strokeStyle = g2; g.lineWidth = 3; g.beginPath(); g.moveTo(innerWidth * 0.62, innerHeight * 0.86); g.lineTo(cx, cy); g.stroke();
+    // الطلقة: بتطلع من فم السلاح وبتمشي لحد الهدف (بتصغر كل ما بعدت)
+    if (age < 110 && f.m) {
+      const [mx, my] = f.m, q = Math.min(1, age / 90), e = 1 - (1 - q) * (1 - q);
+      const hx = mx + (cx - mx) * e, hy = my + (cy - my) * e, q0 = Math.max(0, e - 0.45), tx = mx + (cx - mx) * q0, ty = my + (cy - my) * q0;
+      const a = age < 90 ? 1 : 1 - (age - 90) / 20;
+      const g2 = g.createLinearGradient(tx, ty, hx, hy);
+      g2.addColorStop(0, 'rgba(255,200,110,0)'); g2.addColorStop(1, `rgba(255,245,210,${0.95 * a})`);
+      g.save(); g.shadowColor = 'rgba(255,170,60,.9)'; g.shadowBlur = 8;
+      g.strokeStyle = g2; g.lineCap = 'round'; g.lineWidth = 3.2 - 2 * e; g.beginPath(); g.moveTo(tx, ty); g.lineTo(hx, hy); g.stroke(); g.restore();
     }
     // أثر الإصابة: دم أحمر على الجسم، أو شرار/غبار إذا ما صاب
-    for (const p of f.parts) {
-      const d = age / 1000 * p.v;
+    if (age >= arr) for (const p of f.parts) {
+      const d = (age - arr) / 1000 * p.v;
       g.fillStyle = f.hit ? `rgba(${f.head ? '255,40,40' : '200,0,0'},${k})` : `rgba(230,220,200,${k * 0.8})`;
       g.beginPath(); g.arc(cx + Math.cos(p.a) * d, cy + Math.sin(p.a) * d + d * d * 0.002, p.r * k + 0.5, 0, Math.PI * 2); g.fill();
     }
   }
 }
+// وين فم السلاح عالشاشة (من وين بتطلع الطلقة)
+const ADS_MZ = { pistol: 46, smg: 62, rifle: 72, shotgun: 62, sniper: 120 }; // بالزوم: تحت النيشان (بكسل بصورة 1280×720)
+function muzzlePt() {
+  if (document.body.classList.contains('ads3d')) { const s = Math.max(innerWidth / 1280, innerHeight / 720); return [innerWidth / 2, innerHeight / 2 + (ADS_MZ[me.weapon] || 60) * s]; }
+  const r = $('muzzle').getBoundingClientRect();
+  return r.width ? [r.left + r.width / 2, r.top + r.height / 2] : [innerWidth * 0.62, innerHeight * 0.8];
+}
 function addShotFx(dx, dy, hit, head, melee) {
   const n = hit ? (head ? 16 : 10) : 6;
-  shotFx.push({ t: performance.now(), dx, dy, hit, head, melee, parts: Array.from({ length: n }, () => ({ a: Math.random() * Math.PI * 2, v: 60 + Math.random() * 180, r: 1.5 + Math.random() * 3 })) });
+  shotFx.push({ t: performance.now(), dx, dy, hit, head, melee, m: melee ? null : muzzlePt(), parts: Array.from({ length: n }, () => ({ a: Math.random() * Math.PI * 2, v: 60 + Math.random() * 180, r: 1.5 + Math.random() * 3 })) });
 }
 function drawFx() {
   // برا اللعب: ما منرسم 60 مرة بالثانية عالفاضي (سخونة وشحن)، منتفقّد كل نص ثانية بس

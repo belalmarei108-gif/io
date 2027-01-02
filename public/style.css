@@ -1923,3 +1923,8 @@ body.ads #midGun,body.dead #midGun,body[data-w=knife] #midGun{opacity:0!importan
 .hitDir i{position:absolute;left:-34px;top:calc(-1 * min(34vh,30vw) - 26px);width:68px;height:52px;background:radial-gradient(60% 80% at 50% 100%,rgba(255,30,30,.95),rgba(255,30,30,0) 70%);clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%)}
 .hitDir{filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 7px #f00)}
 @keyframes hitDirF{0%{opacity:0;scale:.85}8%{opacity:1;scale:1}70%{opacity:.9}100%{opacity:0}}
+
+/* لهب الطلقة بالزوم: قدّام السلاح تحت النيشان (مش عالنص) */
+#adsFlash{position:absolute;left:50%;top:60%;width:min(16vh,12vw);aspect-ratio:1;translate:-50% -50%;pointer-events:none;z-index:4;opacity:0;display:none;background:radial-gradient(circle,#fff 0,#ffe08a 16%,#ff8a2a 36%,transparent 66%);mix-blend-mode:screen}
+body.ads.ads3d #adsFlash{display:block}
+#adsFlash.go{animation:mz .07s linear}
