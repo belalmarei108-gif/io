@@ -1925,6 +1925,6 @@ body.ads #midGun,body.dead #midGun,body[data-w=knife] #midGun{opacity:0!importan
 @keyframes hitDirF{0%{opacity:0;scale:.85}8%{opacity:1;scale:1}70%{opacity:.9}100%{opacity:0}}
 
 /* لهب الطلقة بالزوم: قدّام السلاح تحت النيشان (مش عالنص) */
-#adsFlash{position:absolute;left:50%;top:60%;width:min(16vh,12vw);aspect-ratio:1;translate:-50% -50%;pointer-events:none;z-index:4;opacity:0;display:none;background:radial-gradient(circle,#fff 0,#ffe08a 16%,#ff8a2a 36%,transparent 66%);mix-blend-mode:screen}
+#adsFlash{position:absolute;left:40%;top:60%;width:min(13vh,10vw);aspect-ratio:1;translate:-50% -50%;pointer-events:none;z-index:4;opacity:0;display:none;background:radial-gradient(circle,#fff 0,#ffe08a 16%,#ff8a2a 36%,transparent 66%);mix-blend-mode:screen}
 body.ads.ads3d #adsFlash{display:block}
 #adsFlash.go{animation:mz .07s linear}

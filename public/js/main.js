@@ -2025,8 +2025,9 @@ function drawShots(now) {
 }
 // وين فم السلاح عالشاشة (من وين بتطلع الطلقة)
 const ADS_MZ = { pistol: 46, smg: 62, rifle: 72, shotgun: 62, sniper: 120 }; // بالزوم: تحت النيشان (بكسل بصورة 1280×720)
+const ADS_MZX = { pistol: -82, smg: -115, rifle: -150, shotgun: -110, sniper: -165 }; // بلال: اللهب بالزوم عالجهة الشمال، ما بيغطي العدسة
 function muzzlePt() {
-  if (document.body.classList.contains('ads3d')) { const s = Math.max(innerWidth / 1280, innerHeight / 720); return [innerWidth / 2, innerHeight / 2 + (ADS_MZ[me.weapon] || 60) * s]; }
+  if (document.body.classList.contains('ads3d')) { const s = Math.max(innerWidth / 1280, innerHeight / 720); return [innerWidth / 2 + (ADS_MZX[me.weapon] || -170) * s, innerHeight / 2 + (ADS_MZ[me.weapon] || 60) * s]; }
   const r = $('muzzle').getBoundingClientRect();
   return r.width ? [r.left + r.width / 2, r.top + r.height / 2] : [innerWidth * 0.62, innerHeight * 0.8];
 }
